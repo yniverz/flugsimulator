@@ -11,5 +11,6 @@ protected:
 };
 struct TerrMap { Canvas tcv; int tb0 = -99999, tb1 = 0; const Canvas &get(const World &W, const Aircraft &ac); }; // terrain relative to the flight altitude as a pattern of dots
 struct BoeingPanel : Panel { using Panel::Panel; void init() override; void draw(Aircraft &ac, const PanelIn &S, double dt) override; struct Impl; std::shared_ptr<Impl> d; };
+struct DialPanel : Panel { using Panel::Panel; void init() override; void draw(Aircraft &ac, const PanelIn &S, double dt) override; struct Impl; std::shared_ptr<Impl> d; }; // gauges.cpp: round gauges described in the plane file
 struct GlassPanel : Panel { using Panel::Panel; void init() override; void draw(Aircraft &ac, const PanelIn &S, double dt) override; struct Impl; std::shared_ptr<Impl> d; };
 void ptxt(Ctx2D &g, const std::string &s, double x, double y, double sz, Col c = rgb(0xf1f1ec), Align al = A_CENTER, int wt = 600);

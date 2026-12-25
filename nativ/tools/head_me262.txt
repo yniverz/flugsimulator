@@ -1,0 +1,245 @@
+# Messerschmitt Me 262 A-1a - Flugzeugdatei für den Flugsimulator Nordhaven. Aufbau der Datei: FORMAT.md
+# Written by tools/shape_me262.py; the numbers up to [crash] come from tools/head_me262.txt
+[info]
+id me262
+name "Messerschmitt Me 262"
+type jet                # propeller or jet
+displays dials          # analog, dials, airbus or boeing
+
+[physics]               # metres, kilograms, newtons, degrees, knots where named
+S 21.7                  # wing area, span, mean chord, aspect ratio, efficiency
+b 12.5
+c 1.83
+AR 7.2
+e 0.76
+emptyMass 4050          # with guns and armour
+crew 270                # pilot and ammunition
+fuelMax 2130
+fuel0 1500
+Ixx 14500               # moments of inertia: roll, pitch, yaw
+Iyy 22500
+Izz 35500
+flaps 0 20 55
+flapnames "0°" "20°" "55°"
+flapRate 6
+vfe 540 216 189
+hgt 1.75                # height of the reference point with the wheels just touching, and resting on its gear
+rideY 1.67
+penMax 0.42             # gear: longest travel, stiffening, strongest force, fastest touchdown in m/s
+penNl 0.24
+fnMax 3.4e5
+vnMax 5.0
+gMax 9
+gMin -5
+vmax 562                # breaks up at 1,040 km/h
+vmo 513                 # 950 km/h
+wheelR 0.42
+steerMax 38
+steerHi 0.10
+steerV 4 30
+hullAgl 14
+T0 8830                 # thrust of one engine, Junkers Jumo 004 B
+wheel 0 -1.75 -3.50 1.15e5 1.2e4 steer      # x, y, z, spring, damper
+wheel -1.27 -1.75 0.42 3.0e5 3.3e4 brake
+wheel 1.27 -1.75 0.42 3.0e5 3.3e4 brake
+touch "Bug" 0 -.35 -4.6                     # points that may touch the ground
+touch "Heck" 0 0 4.9
+touch "linke Tragfläche" -6.2 .15 1.2
+touch "rechte Tragfläche" 6.2 .15 1.2
+touch "linkes Triebwerk" -2.05 -1.05 0
+touch "rechtes Triebwerk" 2.05 -1.05 0
+touch "Rumpf" 0 -.61 -2.6
+touch "Rumpf" 0 -.60 1
+touch "Kabine" 0 1.0 -.5
+touch "Leitwerk" 0 1.85 4.9
+yoke 1                  # stick and cables, no computers
+engines 2 .62 .60       # number, how fast they spool up: the Jumo is slow
+mref 5600               # reference mass for the speeds below
+gdot 162                # best speed without flaps
+toflap 15
+landflap 45
+amax 14.5 14.5 13.5     # per flap step: highest angle of attack, lift coefficient, speed, more lift, more drag, stall angle
+cls 1.38 1.68 1.95
+man 270 162 135
+dcl 0 .40 .82
+dcd 0 .016 .070
+astall 17.6 17.4 16.6
+st 4.1                  # tailplane: area, arm, lift slope, elevator effect, incidence, height
+xt 4.55
+clt 3.8
+tau .50
+it -.2
+tz .75
+xf 4.5                  # fin
+zf .95
+sf 2.6
+clf 2.6
+tauf .50
+eleup 27                # controls
+eledn 15
+elerate 70
+ailk .135
+aildamp .46
+ailrate 5
+rollrate 60
+adverse .003
+rudmax 24
+rudv 215
+tailstrike 14
+geartime 9
+sbfull 0
+idle 35                 # engines, 3,000 of 8,700 rpm
+idleair 38
+idleapp 6
+n1max 100
+spool 13
+ram .030
+lapse1 .38
+lapse2 .36
+ff0 330
+ff1 950
+thrustarm .45
+revk 0                  # no reverser, no autobrake, no airbrakes
+revn1 35
+fanrate .9
+lift 4.7                # wing
+inc 1.9
+wash 1.2
+flapspan .55
+cmw .010
+cmf .12
+wx .02
+wz .3
+geh 1.6
+spl 0
+sbl 0
+sbd 0
+spd 0
+cd0 .0068
+cdp .0147
+cdgear .030
+mdd .68
+mdk 11
+cyb .42
+cma .60
+cnb .055
+clb .055
+clbl .04
+dragz 9
+dragy 5
+dampr 700
+dampq 700
+epsk .060
+epsl 4.4
+vsel 500                # autopilot and limits
+mmo .82
+vclimb 300
+mcruise .68
+vle 216
+vlo 216
+vrot 97
+brakelo 0
+brakemed 0
+fuellow 350
+flare 16                # height in m where the autopilot starts to flare
+
+[start]
+cruiseV 212
+cruisePit 2
+cruiseThr .85
+cruiseN1 92
+cruiseAlt 24000
+airV 178
+airPit 1.5
+airThr .72
+airN1 82
+autoV 125
+finalV 138
+finalFlaps 2
+finalThr .50
+finalN1 68
+toFlaps 1
+vr 100
+
+[lights]
+landing -.9 -.45 -1.1
+wingtip 6.27 .19 1.2
+tail 0 .20 5.42
+beacon 0 1.88 4.9
+power .8
+
+[effects]
+exhaust -2.05 -.62 1.75
+exhaust 2.05 -.62 1.75
+contrail -2.05 -.62 1.8
+contrail 2.05 -.62 1.8
+flapvortex -3.1 -.15 1.3
+flapvortex 3.1 -.15 1.3
+tipvortex -6.25 .18 1.6
+tipvortex 6.25 .18 1.6
+vortexspan 9.8
+nozzle .27
+contrailwidth .5
+
+[sound]
+fan 3600                # the Jumo screams higher than a big fan and has a rough roar
+buzz 145
+volume .9
+low 1.25
+horn 0                  # no stall warning, the pilot feels it
+
+[view]
+shadow 10
+near .03
+far 40
+ambient .72
+scale 1.15
+size 12.6
+debris .6
+
+[paint]
+colour .034 .052 .021
+registration 8
+skintop .034 .052 .021 .16          # painted skin: main colour and gloss, second colour in splinters, lower colour and its height, engines
+skincamo .080 .125 .042 1
+skinlow .25 .32 .33 -.02
+skinlow2 -.62 .60                   # ; from this distance on a level surface is wing
+skinnose .25 .32 .33 -99
+skinline 0 0 0 0
+mottle .85 .36                      # spots along the sides: strength, width of the border
+crosshull 2.12 .02 .72              # Balkenkreuz on the hull: z, height, size; on the wings: x, z, size, black core below
+crosswing 4.45 .72 .92 1
+reghull -4.55 -2.55 -.24 .26        # number on the hull: z from, to, height from, to
+letters .80 .42 .01 1
+panelcolour .040 .043 .046 1        # inside of the cockpit
+cabin -2 9
+
+[crash]                 # part, hangs on, centre, half size, mass, speed in m/s at which it breaks off
+radius .8
+shatter 25
+part mid - 0 0 .2 .6 .6 2.0 1500 11
+part nose mid 0 -.05 -3.6 .5 .45 1.4 700 10 wear=700
+part tail mid 0 .15 3.0 .4 .4 1.3 260 8.5 wear=700
+part emp tail 0 1.0 4.4 1.7 .8 .9 160 7
+part wL mid -1.9 -.27 .2 1.3 .15 1.0 420 10 fuel=.2 wear=700
+part wR mid 1.9 -.27 .2 1.3 .15 1.0 420 10 fuel=.2 wear=700
+part oL wL -4.7 .02 .75 1.5 .1 .7 150 5.5 fuel=.05 wear=90
+part oR wR 4.7 .02 .75 1.5 .1 .7 150 5.5 fuel=.05 wear=90
+part eL wL -2.05 -.62 -.2 .43 .43 1.8 745 5.5 wear=170 engine
+part eR wR 2.05 -.62 -.2 .43 .43 1.8 745 5.5 wear=170 engine
+part gL wL -1.27 -1.1 .42 .2 .6 .42 180 5 wear=1e9 gear
+part gR wR 1.27 -1.1 .42 .2 .6 .42 180 5 wear=1e9 gear
+part gN nose 0 -1.1 -3.5 .12 .6 .33 90 4.6 wear=1e9 gear
+take e% eng fan         # which piece of the wreck a triangle belongs to: first match wins, x counts from the centre
+take g% mg mw md
+take gN ng nw nd
+take o% fo ail sl x=3.2,99 jag=.2
+take w% fi fo ail sl
+take emp elev rud
+take emp * z=3.4,99 y=.42,9
+take emp * z=4.3,99 jag=.12
+take o% * x=3.2,99 z=-99,3 jag=.2
+take w% * x=.62,3.2 z=-99,3 jag=.1
+take nose * z=-99,-2.1 jag=.15
+take tail * z=1.9,99 jag=.15
+take mid *

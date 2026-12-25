@@ -9,9 +9,11 @@ The game's interface is in German.
 
 ![Boeing 747-8 in flight and its cockpit](nativ/bilder/747-8.png)
 
+![Bücker Bü 131 and Messerschmitt Me 262, from outside and from the cockpit](nativ/bilder/bu131-me262.jpg)
+
 ## What is in it
 
-- **Three planes:** Cessna 172, Airbus A320 and Boeing 747-8 (native version only), each with its own flight model, 3D cockpit, clickable controls and working displays
+- **Five planes:** Cessna 172 and Airbus A320, and in the native version also the Boeing 747-8, the Bücker Bü 131 Jungmann (a biplane of 1936 with two open cockpits) and the Messerschmitt Me 262 (the first jet fighter in service), each with its own flight model, 3D cockpit, clickable controls and working displays
 - **Autopilot** with ILS approach and automatic landing in the jets; Airbus fly-by-wire or a conventional yoke
 - **Air traffic:** planes of the computer park, taxi, take off, fly and land at all three airports, airliners pass high above. Click one in an outside view (or press Tab) and the cameras follow it
 - **Multiplayer:** everybody on a server flies in the same world, with shared weather, time and air traffic; own plane files are passed on automatically. See [server/README.md](server/README.md)
@@ -19,7 +21,7 @@ The game's interface is in German.
 - **Crashes** with break-up, fire and debris, contrails, exhaust shimmer, Doppler sound
 - **Cameras:** cockpit, chase, orbit, a spectator with a telephoto lens and a free camera
 
-The native version contains things the browser version does not: the 747, planes as files, better clouds and edges, and more.
+The native version contains things the browser version does not: the 747, the Bü 131, the Me 262, planes as files, better clouds and edges, and more.
 
 ## Building the native version
 
@@ -94,4 +96,4 @@ The browser version stays frozen: the native build reads its shaders and `make c
 
 ## Accuracy
 
-This is a game, not training software. Main dimensions, weights and engine data follow published sources; fine handling values are estimates. The outline of the 747-8 is measured from the drawings in Boeing's airport planning document D6-58326-3 (rev. E). The airline is fictional. The project is not connected to Cessna, Airbus or Boeing.
+This is a game, not training software. Main dimensions, weights and engine data follow published sources; fine handling values are estimates. The outline of the 747-8 is measured from the drawings in Boeing's airport planning document D6-58326-3 (rev. E). The airline is fictional. The project is not connected to Cessna, Airbus or Boeing. Bü 131 and Me 262: main dimensions, weights, engine power and speeds follow published figures, their outline is drawn by eye. The Me 262 wears the plain Balkenkreuz and, on purpose, no emblem on the fin.

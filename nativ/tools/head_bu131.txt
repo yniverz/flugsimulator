@@ -1,0 +1,178 @@
+# Bücker Bü 131 B "Jungmann" - Flugzeugdatei für den Flugsimulator Nordhaven. Aufbau der Datei: FORMAT.md
+# Written by tools/shape_bu131.py; the numbers up to [crash] come from tools/head_bu131.txt
+[info]
+id bu131
+name "Bücker Bü 131"
+type propeller          # propeller or jet
+displays dials          # analog, dials, airbus or boeing
+
+[physics]               # metres, kilograms, newtons, degrees, knots where named
+S 13.5                  # both wings together, span, mean chord, aspect ratio of the monoplane with the same induced drag, efficiency
+b 7.4
+c .97
+AR 4.4
+e 0.74
+emptyMass 380
+crew 100                # pilot with parachute, front seat empty
+fuelMax 65
+fuel0 50
+Ixx 470                 # moments of inertia: roll, pitch, yaw
+Iyy 880
+Izz 1180
+propD 1.96
+propI 1.5
+flaps 0                 # no flaps
+flapnames "keine"
+flapRate 5
+vfe 170
+hgt 1.13                # height of the reference point with the wheels just touching, and resting on its gear
+rideY 1.10
+ridePitch 11.6          # attitude on the ground, it stands on a tailwheel
+penMax 0.34             # gear: longest travel, stiffening, strongest force, fastest touchdown in m/s
+penNl 0.18
+fnMax 45000
+vnMax 5.0
+gMax 9
+gMin -6
+vmax 185
+vmo 0
+wheelR 0.21
+steerMax 26
+steerHi 0.22
+steerV 5 22
+hullAgl 12
+wheel 0 -.30 4.20 15000 900 steer           # x, y, z, spring, damper
+wheel -.88 -1.30 -.60 34000 2600 brake
+wheel .88 -1.30 -.60 34000 2600 brake
+touch "Propeller" 0 -0.94 -1.90             # points that may touch the ground
+touch "Heck" 0 -0.06 4.2
+touch "linke Tragfläche" -3.68 -.26 .9
+touch "rechte Tragfläche" 3.68 -.26 .9
+touch "linke obere Tragfläche" -3.68 1.07 .2
+touch "rechte obere Tragfläche" 3.68 1.07 .2
+touch "Rumpf" 0 -.55 0
+touch "Kabine" 0 1.02 -.4
+touch "Leitwerk" 0 .95 4.2
+qmax 352                # engine: torque in Nm, share left at idle, torque of the starter
+qidle 0.17
+qstart 110
+ff 0.31                 # fuel per kWh
+rpmfly 2250
+rpmidle 650
+propj 0 .08 .16 .24 .32 .40 .48 .56 .64 .72 .80 .88 1.04 1.6
+propct .091 .089 .086 .082 .077 .070 .061 .050 .038 .025 .0115 -.002 -.028 -.085
+propcp .0430 .0435 .0440 .0445 .0445 .0435 .0410 .0370 .0312 .0235 .0150 .0050 -.008 -.025
+lift 4.0                # wing: lift slope, stall angles, incidence and washout, flap and aileron span
+stall 21.8
+stallneg 17
+inc 4.2
+wash 0
+flapspan 0.42
+ailspan 0.97
+ailk 0.28
+aildeg 21
+dcl 0
+dcd 0
+cd0 0.0125
+cdp 0.0325
+cdside 0.45
+dragz 3.0
+dragy 1.6
+cmw 0.045
+cmf 0
+cyb 0.24
+cma 0.15
+cnb 0.040
+clb 0.038
+dampr 30
+dampq 30
+wx 0.02
+wz -0.25
+eleup 28                # tail
+eledn 24
+trimk 9
+ruddeg 27
+xt 3.75
+st 2.25
+it 1.0
+tau 0.55
+clt 3.7
+epsk 0.085
+epsl 3.7
+xf 4.0
+zf 0.40
+sf 1.05
+clf 2.7
+tauf 0.60
+
+[start]
+airV 44
+airPit 1
+airThr .72
+finalV 61
+finalFlaps 0
+finalThr .30
+vr 50
+
+[lights]
+landing 0 -.35 -1.8
+wingtip 3.72 1.08 -.1
+tail 0 .95 4.52
+beacon 0 .97 4.5
+power .25
+
+[effects]
+smoke .33 -.40 -.85
+
+[sound]
+horn 0                  # no stall warning, the pilot feels it
+
+[view]
+shadow 6
+near .03
+far 40
+ambient .72
+scale .80
+size 7.6
+debris .4
+
+[paint]
+colour .36 .022 .016
+registration D-EBUE
+skintop .62 .47 .235 .85            # painted skin: main colour and gloss, lower colour and its height, nose colour and where it ends
+skinlow .62 .47 .235 -9
+skinlow2 0 .40 .4 .58                # ; level surfaces from here on are wing; lettering only on top of the upper and below the lower wing, moved back there
+skinnose .36 .022 .016 -.95
+skinline -.10 .030 .030 3.6         # stripe: height, slope, half width; ribs per metre in the wings
+reghull 1.78 3.02 -.18 .22          # registration on the hull: z from, to, height from, to
+regwing 1.10 3.20 -.33 .20          # and on the wings: x from, to, z from, to
+letters .015 .015 .017 0
+panelcolour .33 .33 .27 1           # inside of the hull
+cabin -9 -8
+
+[crash]                 # part, hangs on, centre, half size, mass, speed in m/s at which it breaks off
+radius .55
+shatter 22
+part mid - 0 0 .45 .37 .5 1.1 235 10
+part eng mid 0 -.1 -1.35 .27 .35 .45 130 8 wear=300 engine
+part prop eng 0 0 -1.9 .1 .9 .08 12 2.5 wear=2
+part tail mid 0 .05 2.9 .2 .25 1.1 35 7.5 wear=300
+part emp tail 0 .4 4.0 1.2 .4 .5 22 6
+part wL mid -2.0 -.33 .5 1.7 .12 .6 36 6 fuel=.2 wear=50
+part wR mid 2.0 -.33 .5 1.7 .12 .6 36 6 fuel=.2 wear=50
+part oL mid -2.0 1.0 -.2 1.7 .12 .6 34 5 fuel=.3 wear=40
+part oR mid 2.0 1.0 -.2 1.7 .12 .6 34 5 fuel=.3 wear=40
+part gL mid -.6 -.85 -.6 .3 .4 .22 18 5 wear=1e9 gear
+part gR mid .6 -.85 -.6 .3 .4 .22 18 5 wear=1e9 gear
+take prop prop          # which piece of the wreck a triangle belongs to: first match wins, x counts from the centre
+take g% gear
+take emp elev rud tailw
+take emp * z=3.4,99 jag=.06
+take w% al
+take o% au
+take w% * x=.42,99 y=-1,.28
+take o% * x=.30,99 y=.62,9 z=-99,2
+take o% * x=.42,99 y=.28,9 z=-99,2
+take eng * z=-99,-1.0 jag=.08
+take tail * z=1.95,99 jag=.08
+take mid *

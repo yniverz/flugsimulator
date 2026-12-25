@@ -21,9 +21,9 @@ V3 Weather::step(double dt, double agl, double tas, double slopeLift) {
 }
 
 void Aircraft::reset(const StartState &o) {
-  pos = prevPos = o.pos; q = prevQ = Q::euler(o.hdg, o.pitch, 0); vel = {std::sin(o.hdg) * o.speed, o.vs, -std::cos(o.hdg) * o.speed}; om = {};
-  ctl.pitch = ctl.roll = ctl.yaw = 0; ctl.throttle = o.throttle; ctl.trim = o.trim; ctl.flaps = o.flaps; ctl.brake = 0; ctl.park = o.park;
-  flapPos = K().flapStops[o.flaps]; gearPos = 1; gearDown = true; engineOn = true; starter = 0; Om = (o.rpm ? o.rpm : o.speed > 10 ? pl->pp.rpmfly : pl->pp.rpmidle) * PI / 30;
+  const int fl = std::min(o.flaps, K().nFlap - 1); const bool rest = o.speed < 1 && !o.pitch && K().ridePitch; pos = prevPos = o.pos; q = prevQ = Q::euler(o.hdg, rest ? K().ridePitch * DEG : o.pitch, 0); vel = {std::sin(o.hdg) * o.speed, o.vs, -std::cos(o.hdg) * o.speed}; om = {};
+  ctl.pitch = ctl.roll = ctl.yaw = 0; ctl.throttle = o.throttle; ctl.trim = o.trim; ctl.flaps = fl; ctl.brake = 0; ctl.park = o.park;
+  flapPos = K().flapStops[fl]; gearPos = 1; gearDown = true; engineOn = true; starter = 0; Om = (o.rpm ? o.rpm : o.speed > 10 ? pl->pp.rpmfly : pl->pp.rpmidle) * PI / 30;
   eps = 0; crashed.clear(); for (int i = 0; i < 5; i++) comp[i] = wheelW[i] = wheelA[i] = 0; airTime = o.speed > 10 ? 10 : 0; landing = landEvt = {}; stall = 0; G = 1; ay = 0; gSm = 1; aySm = 0; propAng = 0; power = 0; thrust = 0; scrape = 0;
   tas = ias = o.speed; alpha = beta = 0; onGround = o.speed < 10; skid = 0; maxG = 1; surf = {}; accB = {0, 9.81, 0}; t = 0; agl = jsMax(0, pos.y - jsMax(env->height(pos.x, pos.z), 0) - K().hgt); derive();
 }
@@ -52,7 +52,7 @@ void Aircraft::step(double dt) {
     if (vn < -K.vnMax || pen > K.penMax) return crash(fmt("Zu harter Aufprall (%.0f ft/min): Fahrwerk gebrochen.", jsRound(-vn / FT * 60)));
     double fn = clamp(wh.k * pen * (1 + sq(pen / K.penNl)) - wh.c * vn, 0, K.fnMax); gnd++;
     if (i > 0 || airTime > 1.5) touch(-vn);
-    V3 f = fwdW; if (wh.steer) { double a = -clamp(c.yaw * 1.0 + c.steer, -1, 1) * K.steerMax * DEG * lerp(1, K.steerHi, smooth(K.steerV[0], K.steerV[1], Vt)); f = R3::mul(R, {-std::sin(a), 0, -std::cos(a)}); }
+    V3 f = fwdW; if (wh.steer) { double a = (wh.p.z > 0 ? 1 : -1) /* a tailwheel turns the other way */ * clamp(c.yaw * 1.0 + c.steer, -1, 1) * K.steerMax * DEG * lerp(1, K.steerHi, smooth(K.steerV[0], K.steerV[1], Vt)); f = R3::mul(R, {-std::sin(a), 0, -std::cos(a)}); }
     f = V::norm(V::mad(f, nrm, -V::dot(f, nrm))); V3 sd = V::cross(f, nrm); double vf = V::dot(vp, f), vs = V::dot(vp, sd); int rough = env->onPavement(P.x, P.z) ? 0 : 1;
     double br = wh.brake ? jsMax(jsMax(c.brake, c.abr), c.park ? 1 : 0) : 0, muR = 0.016 + rough * 0.045, muB = br * (rough ? 0.32 : 0.55), muS = rough ? 0.55 : 0.85;
     double ff = -(muR * clamp(vf / 0.3, -1, 1) + muB * clamp(vf / 0.25, -1, 1)), slip = std::atan2(vs, std::fabs(vf) + 0.8), fs = -muS * std::tanh(slip * 11), tot = hyp(ff, fs); if (tot > muS) { ff *= muS / tot; fs *= muS / tot; }
@@ -202,7 +202,7 @@ std::string AutoflightA::arm(Aircraft &ac, Env &env) { if (!appr.empty()) { appr
 AutoflightA::Geo AutoflightA::geo(const Aircraft &ac) const { const Runway &r = *rw; double h = r.hdg * DEG, dx = r.x - ac.pos.x, dz = r.z - ac.pos.z, al = dx * std::sin(h) - dz * std::cos(h), cr = dx * std::cos(h) + dz * std::sin(h); return {al, cr, ac.pos.y - ac.K().hgt - r.elev - jsMax(al + 290, 0) * std::tan(3 * DEG), wrapPi((r.hdg - ac.trk) * DEG)}; }
 void AutoflightA::tick(Aircraft &ac, double dt) {
   { const double ft = ac.pos.y / FT; const bool m = ft > (mach ? 28000 : 29000); if (m != mach) { if (m && !nil(sel)) { selM = clamp(jsRound(machOf(ac, sel) * 100) / 100, .4, ac.pl->jp.mmo); sel = NIL; } else if (!m && !nil(selM)) { sel = clamp(jsRound(machIas(ac, selM)), 110, ac.pl->jp.vsel); selM = NIL; } mach = m; } }
-  if (ac.protA && !ac.onGround && ac.agl > 30 && ac.alpha > ac.aMax() - 1.6 * DEG) ac.floor = true; if (ac.floor) { ac.ctl.throttle = jsMin(1, ac.ctl.throttle + dt * .8); ath = true; if (ac.ias > (ac.speeds().vls + 8) * KT) ac.floor = false; }
+  if (ac.protA && !ac.pl->dials() && !ac.onGround && ac.agl > 30 && ac.alpha > ac.aMax() - 1.6 * DEG) ac.floor = true; if (ac.floor) { ac.ctl.throttle = jsMin(1, ac.ctl.throttle + dt * .8); ath = true; if (ac.ias > (ac.speeds().vls + 8) * KT) ac.floor = false; }
   else if (ath && ac.engineOn) { const bool land = on && ver == "FLARE", rt = land && ac.agl < 9; if (rt || ac.onGround) { if (ac.landing || rt) { ac.ctl.throttle = jsMax(0, ac.ctl.throttle - dt * .45); if (ac.onGround && ac.ctl.throttle <= 0) ath = false; } } else { const double e = target(ac) * KT - ac.ias, want = clamp(e * .13, -1.0, 1.1), k = lerp(.10, .045, smooth(0, 6, std::fabs(e))); ac.ctl.throttle = clamp(ac.ctl.throttle + clamp((want - ac.dIas) * k, -.09, .11) * dt, 0, 1); } }
   if (!on) { ac.apc.on = false; return; } step(ac, dt);
 }

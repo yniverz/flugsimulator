@@ -1,7 +1,7 @@
-// Hull shader for any plane: every place, colour and radius that used to be written into the shader for the A320 and the Cessna comes from the plane file ([paint], numbers uG[0..59], names in core/plane.cpp).
+// Hull shader for any plane: every place, colour and radius that used to be written into the shader for the A320 and the Cessna comes from the plane file ([paint], numbers uG[0..71], names in core/plane.cpp).
 module.exports = R => {
   const S = R['shaders.js'], P = (a, b) => S.push([a, b]);
-  P('uniform vec3 uBase; uniform float uAerial;', 'uniform vec3 uBase; uniform vec4 uG[60]; uniform float uAerial;');
+  P('uniform vec3 uBase; uniform float uAerial;', 'uniform vec3 uBase; uniform vec4 uG[72]; uniform float uAerial;');
   // ---- reflections of the own aircraft: simplified bodies
   S.push([text => { const a = text.indexOf('float fusT(vec3 o,vec3 d){'), b = text.indexOf('// Eigenes Licht i am Punkt p', a), c = text.indexOf('vec4 selfR(vec3 p,vec3 d,int m){', b), d = text.indexOf("if(T>=FAR*.5) return vec4(0);", c); if (a < 0 || b < 0 || c < 0 || d < 0) throw new Error('patches_planes: reflections not found');
     return text.slice(0, a) + `float fusT(vec3 o,vec3 d){ float t=FAR; for(int i=20;i<25;i++) if(uG[i+1].z>0.) t=min(t,cone(o,d,uG[i].x,uG[i].y,uG[i].z,uG[i+1].x,uG[i+1].y,uG[i+1].z)); if(uG[26].z>0.) for(int i=26;i<28;i++) t=min(t,cone(o,d,uG[i].x,uG[i].y,uG[i].z,uG[i+1].x,uG[i+1].y,uG[i+1].z)); return t; }
@@ -48,4 +48,22 @@ vec3 paintF(vec3 p,out vec3 em){ em=vec3(0); vec3 a=vec3(.74,.75,.76); a=mix(a,v
   P('d=smoothstep(-.35,-1.35,vL.y)*', 'vec4 eg=uG[18+int(eIdx(vL))]; d=smoothstep(uG[6].x+.25,uG[6].x-.75,vL.y)*'); P('+.42*smoothstep(19.4,20.8,vL.z)+', '+.42*smoothstep(uG[17].w,uG[17].w+1.4,vL.z)+'); P('d+=.13*smoothstep(1.5,3.,vL.z)*smoothstep(11.,5.,vL.z)*lo*', 'd+=.13*smoothstep(uG[53].x,uG[53].y,vL.z)*smoothstep(uG[53].w,uG[53].z,vL.z)*lo*');
   P('if(vL.z<8.) d+=.17*lo*(.6+.6*n1.r)*exp(-pow((abs(vL.x)-5.75)*1.5,2.))*smoothstep(-2.,.8,vL.z); }', 'vec4 eg=uG[18+int(eIdx(vL))]; float ez=vL.z-eg.z; if(vL.z<uG[53].z+3.) d+=.17*lo*(.6+.6*n1.r)*exp(-pow((abs(vL.x)-eg.x)*1.5,2.))*smoothstep(-2.,.8,ez); }');
   P('d=smoothstep(-.4,-1.1,vL.y+1.72)*(.04+.20*st)*smoothstep(-4.8,-3.,vL.z)+.12*smoothstep(-3.1,-2.2,vL.z)*st; }', 'vec4 eg=uG[18+int(eIdx(vL))]; float ez=vL.z-eg.z; d=smoothstep(-.4,-1.1,vL.y-eg.y)*(.04+.20*st)*smoothstep(-4.8,-3.,ez)+.12*smoothstep(-3.1,-2.2,ez)*st; }');
+  // ---- painted planes of the thirties and forties: materials 60 (hull, wings, fin), 62 (the same for engine pods, own height of the lower colour), 61 (canopy glass)
+  P('else if(m==20){ // Propellerscheibe', `else if(m==60||m==62){ vec3 n0=normalize(transpose(mat3(uModel))*N); float aa=.003+length(fwidth(vL))*.5, y=vL.y, z=vL.z, x=abs(vL.x), yb=m==62?uG[71].x:uG[62].w; vec3 top=uG[60].rgb, low=uG[62].rgb;
+    if(uG[61].w>.5){ vec2 q=vec2(vL.x,z); vec2 k=mat2(.86,.51,-.51,.86)*q; float s=abs(fract(k.x*.31+.2)-.5)*2.+abs(fract(k.y*.23+k.x*.09+.4)-.5)*1.7-abs(fract(q.y*.19-q.x*.13)-.5)*1.1; top=mix(top,uG[61].rgb,smoothstep(-aa*.4,aa*.4,s-1.12)); }
+    float xf=uG[71].y>0.?uG[71].y:.75; bool flat_=abs(n0.y)>.72&&x>xf; float n1=texture(uNoise,vL.zy*vec2(.55,.8)+vL.x*.3).r, n2=texture(uNoise,vL.zy*2.1+.37).r, mo=uG[70].x; float f=flat_?step(0.,n0.y):smoothstep(-aa,aa,y-yb); if(mo>0.&&!flat_){ float h=(y-yb)/uG[70].y; f=smoothstep(-.10,.10,h-(n1-.5)*1.5-(n2-.5)*1.3-.15); f=max(f*mo+(1.-mo)*smoothstep(-.3,.3,h),smoothstep(.7,1.1,h)); f*=smoothstep(-1.1,-.6,h); }
+    a=mix(low,top,f); vec4 ln=uG[64]; if(ln.z>0.&&x<xf) a=mix(a,uBase,smoothstep(aa,-aa,abs(y-ln.x-ln.y*z)-ln.z)); if(m==60&&x<.75) a=mix(a,uG[63].rgb,smoothstep(aa,-aa,z-uG[63].w)); ro=mix(.62,.30,uG[60].w); coat=uG[60].w;
+    if(ln.w>0.&&abs(n0.y)>.5){ float rb=abs(fract(vL.x*ln.w+.5)-.5)/ln.w; a*=1.-.13*smoothstep(.016+aa,.004,rb)*step(.4,x); }
+    vec4 ch=uG[65], cw=uG[66]; vec2 c=vec2(9.); float cs=1.; if(ch.z>0.&&!flat_&&x<1.1&&m==60){ c=vec2(z-ch.x,y-ch.y); cs=ch.z; } if(cw.z>0.&&flat_&&m==60){ c=vec2(x-cw.x,z-cw.y); cs=cw.z; if(n0.y<0.) cs*=.85; }
+    { vec2 q=abs(c)/cs*2.; float lg=max(q.x,q.y), sh_=min(q.x,q.y), e=aa/cs*2.; float in_=smoothstep(e,-e,lg-1.); float w=in_*smoothstep(e,-e,sh_-.36)*(1.-smoothstep(e,-e,sh_-.24)); bool blk=!(flat_&&n0.y>0.)&&cw.w>.5; a=mix(a,vec3(.70),w); if(blk) a=mix(a,vec3(.018),in_*smoothstep(e,-e,sh_-.24)); }
+    vec4 rh=uG[67], rw=uG[68]; vec2 tq=vec2(-1.); vec2 gx=vec2(0.), gy=vec2(0.); if(rh.y>rh.x&&!flat_&&x<1.1&&m==60&&z>rh.x&&z<rh.y&&y>rh.z&&y<rh.w){ vec2 ts=vec2(rh.y-rh.x,rh.w-rh.z); tq=vec2(n0.x<0.?(z-rh.x)/ts.x:(rh.y-z)/ts.x,1.-(y-rh.z)/ts.y); gx=vec2(dFdx(z),dFdx(y))/ts; gy=vec2(dFdy(z),dFdy(y))/ts; }
+    if(n0.y<0.) rw.zw+=uG[71].w; if(rw.y>rw.x&&flat_&&x>rw.x&&x<rw.y&&z>rw.z&&z<rw.w&&(uG[71].z<=0.||(n0.y>0.)==(y>uG[71].z))){ vec2 ts=vec2(rw.y-rw.x,rw.w-rw.z); float u=(x-rw.x)/ts.x; tq=vec2(vL.x*n0.y>0.?u:1.-u,(z-rw.z)/ts.y); gx=vec2(dFdx(vL.x),dFdx(z))/ts; gy=vec2(dFdy(vL.x),dFdy(z))/ts; }
+    if(tq.x>.01&&tq.x<.99&&tq.y>.01&&tq.y<.99){ float k=uG[69].w>.5?textureGrad(uReg,vec2(tq.x*.5,.5+tq.y*.5),gx*.5,gy*.5).r:textureGrad(uReg,tq,gx,gy).r; a=mix(a,uG[69].rgb,k); } }
+  else if(m==61){ if(in0) discard; float F=.04+.75*pow(1.-abs(dot(N,vd)),3.5); gl_SampleMask[0]=1; o=vec4(env(reflect(vd,N))*min(F*4.,1.4)+uAmbUp.rgb*.05,1.); return; } // one of four samples: the rest of the pixel shows what is behind the glass
+  else if(m==63){ float g=texture(uNoise,vec2(vL.x*9.+vL.y*.8,vL.y*.8-vL.x*9.)*1.3).r; a=mix(vec3(.17,.065,.020),vec3(.36,.17,.06),g); ro=.32; coat=.8; } // varnished wood
+  else if(m==64){ float g=texture(uNoise,vL.xz*5.+vL.y*4.).r, h=texture(uNoise,vL.zy*17.+vL.x*13.).g; a=vec3(.105,.045,.020)*(.55+.9*g)*(.85+.3*h); ro=.50; } // leather
+  else if(m==20){ // Propellerscheibe`);
+  P('void main(){ vec3 N=normalize(vN); vec3 vd=normalize(vRel); vec3 fn=', 'void main(){ gl_SampleMask[0]=-1; vec3 N=normalize(vN); vec3 vd=normalize(vRel); vec3 fn=');
+  P('if(m<=2||(m>=30&&m<=36)){ vec3 nq=', 'if(m<=2||(m>=30&&m<=36)||m==60||m==62){ vec3 nq='); P('bool jt=m>=30;', 'bool jt=m>=30&&m<60;'); P('else if(m==1) d=.012*pt', 'else if(m==1||m>=60) d=.012*pt');
+  P('||(vM>5.5&&vM<6.5)) discard;', '||(vM>5.5&&vM<6.5)||(vM>60.5&&vM<61.5)) discard;'); P('in0&&m!=0&&m!=1&&m!=2&&vL.z>-1.0&&abs(vL.x)<.62', 'in0&&m!=0&&m!=1&&m!=2&&m<60&&vL.z>uG[59].x+.03&&abs(vL.x)<.62');
 };
