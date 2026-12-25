@@ -14,9 +14,9 @@ struct Bot {
 };
 struct AirTraffic {
   World &W; std::vector<std::unique_ptr<Bot>> b; Rng R{1}; int level = 0; double now = 0; std::function<void(const std::string &)> log;
-  explicit AirTraffic(World &w) : W(w) {} void start(int level, double seed); void step(double dt, const Aircraft &me); Bot *find(int id) const { for (auto &q : b) if (q->id == id) return q->hidden() ? nullptr : q.get(); return nullptr; }
-  bool hits(Aircraft &me); /* touches the player's plane */ std::string text(const Bot &q) const; // what it is doing, for the display
+  explicit AirTraffic(World &w) : W(w) {} void start(int level, double seed); void step(double dt, const std::vector<const Aircraft *> &players); void step(double dt, const Aircraft &p) { step(dt, std::vector<const Aircraft *>(size_t(!p.hidden), &p)); } Bot *find(int id) const { for (auto &q : b) if (q->id == id) return q->hidden() ? nullptr : q.get(); return nullptr; }
+  int hits(Aircraft &me); /* touches the player's plane: which one */ void lose(Bot &q) { q.ph = Bot::Lost; q.T = 40; q.slot = false; } void adopt(Bot &q, bool nothing); /* goes on flying a plane whose state came from another computer */ std::string text(const Bot &q) const; // what it is doing, for the display
 private:
-  struct Me { bool on = false, ground = false; V3 p; double r = 0; } me; V3 meV; double lastTo[NAIR] = {}; Runway const *land(int ap) const { return &W.runways[size_t(ap * 2 + (ap == 1))]; }
+  struct Me { bool ground = false; V3 p, v; double r = 0; }; std::vector<Me> me; double lastTo[NAIR] = {}; Runway const *land(int ap) const { return &W.runways[size_t(ap * 2 + (ap == 1))]; }
   V2 uv(int ap, const V3 &p) const; GPath road(int ap, const std::vector<V2> &c, double r, double vmax, double vend) const; void init(Bot &q, bool first); void spawnFar(Bot &q); void tick(Bot &q, double dt); void finish(Bot &q, double dt, const V3 &p0); void air(Bot &q, double dt, double trk, double vs, double ias, double bank, double gr); bool follow(Bot &q, double dt, bool back); bool blocked(const Bot &q, double d) const; double contact(const Bot &q, double pit) const; void plan(Bot &q, int to); int freeStand(int ap, int kind) const; bool rwyBusy(int ap, const Bot *not_) const; double eta(const Bot &q) const, meEta(int ap) const; bool mayLand(const Bot &q) const, mayGo(const Bot &q) const; void config(Bot &q, double kt, int flaps, bool gear); double speed(const Bot &q, int flaps) const;
 };

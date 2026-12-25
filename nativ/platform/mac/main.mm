@@ -41,7 +41,8 @@ static bool readPlane(NSURL *u, PlatFile &f) { NSNumber *n; [u getResourceValue:
 - (void)mouseUp:(NSEvent *)e { [self send:Event::MouseUp ev:e]; } - (void)rightMouseUp:(NSEvent *)e { [self send:Event::MouseUp ev:e]; } - (void)otherMouseUp:(NSEvent *)e { [self send:Event::MouseUp ev:e]; }
 - (void)mouseMoved:(NSEvent *)e { [self send:Event::MouseMove ev:e]; } - (void)mouseDragged:(NSEvent *)e { [self send:Event::MouseMove ev:e]; } - (void)rightMouseDragged:(NSEvent *)e { [self send:Event::MouseMove ev:e]; } - (void)otherMouseDragged:(NSEvent *)e { [self send:Event::MouseMove ev:e]; }
 - (void)scrollWheel:(NSEvent *)n { Event e{Event::Wheel}; mods(e, n.modifierFlags); NSPoint p = [self convertPoint:n.locationInWindow fromView:nil]; e.x = p.x; e.y = self.bounds.size.height - p.y; double k = n.hasPreciseScrollingDeltas ? 1 : 40; e.dx = -n.scrollingDeltaX * k; e.dy = -n.scrollingDeltaY * k; e.up = (n.isDirectionInvertedFromDevice ? -1 : 1) * n.scrollingDeltaY; appEvent(e); }
-- (void)keyDown:(NSEvent *)n { Event e{Event::KeyDown}; mods(e, n.modifierFlags); e.code = codeOf(n.keyCode); e.repeat = n.isARepeat; appEvent(e); }
+- (void)keyDown:(NSEvent *)n { Event e{Event::KeyDown}; mods(e, n.modifierFlags); e.code = codeOf(n.keyCode); e.repeat = n.isARepeat; appEvent(e); NSString *s = n.characters; if (!s.length || (n.modifierFlags & (NSEventModifierFlagCommand | NSEventModifierFlagControl))) return; const unichar c = [s characterAtIndex:0]; if (c < 32 || c == 127 || (c >= 0xF700 && c <= 0xF8FF)) return; Event t{Event::Text}; t.text = s.UTF8String; if (t.text) appEvent(t); }
+- (BOOL)performKeyEquivalent:(NSEvent *)n { if (n.type == NSEventTypeKeyDown && n.keyCode == 9 && (n.modifierFlags & NSEventModifierFlagCommand)) { [self keyDown:n]; return YES; } return [super performKeyEquivalent:n]; } // Cmd + V in a text field
 - (void)keyUp:(NSEvent *)n { Event e{Event::KeyUp}; mods(e, n.modifierFlags); e.code = codeOf(n.keyCode); appEvent(e); }
 - (void)flagsChanged:(NSEvent *)n { static const struct { int k; NSEventModifierFlags f; } M[] = {{56, 2}, {60, 4}, {58, 0x20}, {61, 0x40}, {59, 1}, {62, 0x2000}, {55, 8}, {54, 0x10}}; for (auto &m : M) if (m.k == n.keyCode) { Event e{n.modifierFlags & m.f ? Event::KeyDown : Event::KeyUp}; mods(e, n.modifierFlags); e.code = codeOf(n.keyCode); appEvent(e); } }
 - (NSDragOperation)draggingEntered:(id<NSDraggingInfo>)s { for (NSURL *u in [s.draggingPasteboard readObjectsForClasses:@[NSURL.class] options:nil]) if ([u.pathExtension isEqualToString:@"flugzeug"]) return NSDragOperationCopy; return NSDragOperationNone; }
@@ -87,6 +88,7 @@ static void testStep() {
 }
 static void pump() { for (;;) @autoreleasepool { NSEvent *e = [NSApp nextEventMatchingMask:NSEventMaskAny untilDate:nil inMode:NSDefaultRunLoopMode dequeue:YES]; if (!e) break; if (e.type == NSEventTypeKeyDown && !(e.modifierFlags & NSEventModifierFlagCommand)) [win.contentView keyDown:e]; else [NSApp sendEvent:e]; } }
 void platPresent() { if (ctx) [ctx flushBuffer]; if (win) pump(); if (quit) exit(0); }
+std::string platClipboard() { NSString *s = [NSPasteboard.generalPasteboard stringForType:NSPasteboardTypeString]; return s ? std::string(s.UTF8String ?: "") : std::string(); }
 void platQuit() { quit = true; }
 void platLog(const char *m) { fprintf(stdout, "%s\n", m); fflush(stdout); }
 void platFatal(const char *m) { platLog(m); if (!appHeadless) @autoreleasepool { NSAlert *a = [NSAlert new]; a.messageText = @"Flugsimulator kann nicht starten"; a.informativeText = @(m); [a runModal]; } exit(1); }

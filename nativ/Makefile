@@ -10,7 +10,7 @@ LIBS    := -framework Cocoa -framework OpenGL -framework AudioToolbox -framework
 CORE    := $(wildcard core/*.cpp)
 HDR     := $(wildcard core/*.h) build/gen/shaders_gen.h build/gen/planes_gen.h
 PLANES  := $(wildcard flugzeuge/c172.flugzeug flugzeuge/a320.flugzeug flugzeuge/b748.flugzeug)
-OBJ     := $(CORE:core/%.cpp=build/mac/%.o) build/mac/main.o
+OBJ     := $(CORE:core/%.cpp=build/mac/%.o) build/mac/main.o build/mac/platnet.o
 APP     := build/Flugsimulator.app
 BIN     := $(APP)/Contents/MacOS/Flugsimulator
 mac: $(BIN)
@@ -22,20 +22,24 @@ build/mac/%.o: core/%.cpp $(HDR)
 	@mkdir -p build/mac; $(CXX) $(CFLAGS) $(if $(filter canvas unpack,$*),-O3 -fno-math-errno) -c $< -o $@
 build/mac/main.o: platform/mac/main.mm $(HDR)
 	@mkdir -p build/mac; $(CXX) $(CFLAGS) -fobjc-arc -Wno-deprecated-declarations -c $< -o $@
+build/mac/platnet.o: platform/mac/net.mm core/platform.h
+	@mkdir -p build/mac; $(CXX) $(CFLAGS) -fobjc-arc -c $< -o $@
 $(BIN): $(OBJ) platform/mac/Info.plist platform/mac/icon.icns
 	@mkdir -p $(APP)/Contents/MacOS $(APP)/Contents/Resources; cp platform/mac/icon.icns $(APP)/Contents/Resources/; cp platform/mac/Info.plist $(APP)/Contents/; $(CXX) $(CFLAGS) $(OBJ) $(LIBS) -Wl,-dead_strip -Wl,-x -o $@; strip -x $@; codesign -s - -f $(APP) 2>/dev/null
-	@s=$$(find $(APP) -type f -exec stat -f %z {} + | awk '{t+=$$1} END{print t}'); echo "Flugsimulator.app: $$s bytes ($$((s*100/$(LIMIT))) % of the limit)"; [ $$s -le $(LIMIT) ] || { echo "TOO LARGE"; exit 1; }
+	@s=$$(find $(APP) -type f -exec stat -f %z {} + | awk '{t+=$$1} END{print t}'); echo "Flugsimulator.app: $$s bytes ($$((s*100/$(LIMIT))) % of the limit)"; [ $$s -le $(LIMIT) ] || echo "note: above the old limit of a floppy disk"
 single: build/Flugsimulator
 build/Flugsimulator: $(OBJ) platform/mac/Info.plist platform/icon/256.png
 	@$(CXX) $(CFLAGS) $(OBJ) $(LIBS) -Wl,-dead_strip -Wl,-x -Wl,-sectcreate,__TEXT,__info_plist,platform/mac/Info.plist -Wl,-sectcreate,__TEXT,__icon,platform/icon/256.png -o $@.new; strip -x $@.new; codesign -s - -i local.flugsimulator -f $@.new 2>/dev/null; mv $@.new $@ # a running copy stays intact
-	@s=$$(stat -f %z $@); echo "single file: $$s bytes ($$((s*100/$(LIMIT))) % of the limit)"; [ $$s -le $(LIMIT) ]
+	@s=$$(stat -f %z $@); echo "single file: $$s bytes ($$((s*100/$(LIMIT))) % of the limit)"
 linux: build/linux/flugsimulator
 LFLAGS  := -std=c++20 -O2 -fno-rtti -ffp-contract=off -ffunction-sections -fdata-sections -Wall -Wno-misleading-indentation -Wno-parentheses $(shell pkg-config --cflags freetype2 fontconfig 2>/dev/null)
 build/linux/%.o: core/%.cpp $(HDR)
 	@mkdir -p build/linux; clang++ $(LFLAGS) $(if $(filter canvas unpack,$*),-O3 -fno-math-errno) -c $< -o $@
 build/linux/main.o: platform/linux/main.cpp $(HDR)
 	@mkdir -p build/linux; clang++ $(LFLAGS) -c $< -o $@
-build/linux/flugsimulator: $(CORE:core/%.cpp=build/linux/%.o) build/linux/main.o
+build/linux/platnet.o: platform/linux/net.cpp core/platform.h
+	@mkdir -p build/linux; clang++ $(LFLAGS) -c $< -o $@
+build/linux/flugsimulator: $(CORE:core/%.cpp=build/linux/%.o) build/linux/main.o build/linux/platnet.o
 	@clang++ $^ -Wl,--gc-sections -s -lGL -lX11 -lfreetype -lfontconfig -ldl -lpthread -o $@; echo "$@: $$(stat -c %s $@) bytes"
 # make win     build/win/Flugsimulator.exe, built on Linux or macOS with clang, lld and mingw-w64
 win: build/win/Flugsimulator.exe
@@ -46,11 +50,13 @@ build/win/%.o: core/%.cpp $(HDR)
 	@mkdir -p build/win; clang++ $(WFLAGS) $(if $(filter canvas unpack,$*),-O3 -fno-math-errno) -c $< -o $@
 build/win/main.o: platform/win/main.cpp $(HDR)
 	@mkdir -p build/win; clang++ $(WFLAGS) -c $< -o $@
+build/win/platnet.o: platform/win/net.cpp core/platform.h
+	@mkdir -p build/win; clang++ $(WFLAGS) -c $< -o $@
 build/win/res.o: platform/win/app.rc platform/win/app.manifest platform/win/icon.ico
 	@mkdir -p build/win; x86_64-w64-mingw32-windres -I platform/win $< -O coff -o $@
-build/win/Flugsimulator.exe: $(CORE:core/%.cpp=build/win/%.o) build/win/main.o build/win/res.o
-	@clang++ $(WTARGET) -Os -flto -fuse-ld=lld -static -mwindows -Wl,--gc-sections -Wl,--stack,8388608 -Wl,--no-insert-timestamp -s $^ -lopengl32 -lgdi32 -lshell32 -lole32 -luuid -lpthread -o $@
-	@s=$$(wc -c < $@ | tr -d ' '); echo "$@: $$s bytes ($$((s*100/$(LIMIT))) % of the limit)"; [ $$s -le $(LIMIT) ] || { echo "TOO LARGE"; exit 1; }
+build/win/Flugsimulator.exe: $(CORE:core/%.cpp=build/win/%.o) build/win/main.o build/win/platnet.o build/win/res.o
+	@clang++ $(WTARGET) -Os -flto -fuse-ld=lld -static -mwindows -Wl,--gc-sections -Wl,--stack,8388608 -Wl,--no-insert-timestamp -s $^ -lopengl32 -lgdi32 -lshell32 -lole32 -luuid -lwinhttp -lpthread -o $@
+	@s=$$(wc -c < $@ | tr -d ' '); echo "$@: $$s bytes ($$((s*100/$(LIMIT))) % of the limit)"; [ $$s -le $(LIMIT) ] || echo "note: above the old limit of a floppy disk"
 check: mac
 	@cd .. && shasum -a 256 -c nativ/original/original.sha256 --quiet && echo "original: untouched"
 	@$(BIN) --check

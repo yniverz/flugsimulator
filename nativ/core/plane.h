@@ -19,7 +19,7 @@ struct CrashPart { std::string k, p; V3 c, h; double m = 0, vn = 5, fuel = 0, we
 struct CrashRule { std::string to; std::vector<std::string> parts; double lo[3], hi[3]; double jag = 0; }; // first match wins; x counts as |x|
 struct Plane {
   std::string id, name, file /* empty: built in */, text, err; bool jet = false; std::string disp = "analog"; ACType ac{}; PropP pp{}; JetP jp{}; PlaneLook look; PlaneSound snd; StartVals start; std::vector<CrashPart> crash; std::vector<CrashRule> rules; double crashR = 1.9, shatter = 26; std::vector<std::string> flapN;
-  std::map<std::string, Section> sec; bool parsed = false, old = false; /* old: replaced by a newer version of the same file */
+  std::map<std::string, Section> sec; bool parsed = false, old = false; /* old: replaced by a newer version of the same file, or the plane of another player */ mutable std::string sha;
   bool load(const std::string &t); // reads all numbers; shape and cockpit stay text until the plane is chosen
 };
 extern std::vector<std::unique_ptr<Plane>> PLANES; int planeIndex(const Aircraft &a); const Plane &builtin(int i);

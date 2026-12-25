@@ -25,7 +25,10 @@ void *platGL(const char *fn);           // GL function pointer (Windows)
 
 // ---- implemented by the core
 // Key names are the browser's e.code strings ("KeyA", "ArrowUp"), so the original key handling carries over unchanged.
-struct Event { enum Kind { KeyDown, KeyUp, MouseDown, MouseUp, MouseMove, Wheel, Blur, Resize, Hide } kind; const char *code = ""; bool repeat = false, shift = false, ctrl = false, meta = false, alt = false; int button = 0; double x = 0, y = 0, dx = 0, dy = 0, t = 0, up = 0; /* wheel: fingers or wheel pushed up, whatever the system's scroll direction */ };
+// one WebSocket connection (ws:// or wss://) in the background; whole binary messages
+void platNetOpen(const char *url); void platNetSend(const std::string &m); bool platNetPoll(std::string &m); /* next message received */ int platNetState(); /* 0 closed, 1 connecting, 2 open */ std::string platNetError(); void platNetClose();
+std::string platClipboard(); // text for pasting
+struct Event { enum Kind { KeyDown, KeyUp, MouseDown, MouseUp, MouseMove, Wheel, Blur, Resize, Hide, Text } kind; const char *code = ""; bool repeat = false, shift = false, ctrl = false, meta = false, alt = false; int button = 0; const char *text = ""; /* Text: typed characters */ double x = 0, y = 0, dx = 0, dy = 0, t = 0, up = 0; /* wheel: fingers or wheel pushed up, whatever the system's scroll direction */ };
 bool appArgs(int argc, char **argv);    // false: finish at once (command-line checks need no window)
 void appInit();
 void appFrame();

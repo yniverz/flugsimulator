@@ -1,0 +1,71 @@
+# Multiplayer server
+
+One file, needs [Node.js](https://nodejs.org) 18 or later and no packages. Everybody who knows the address flies in the same world.
+
+```bash
+node server.js
+```
+
+It listens on port 8747. In the game: menu, *Mehrspieler*, enter name and address, *Verbinden*. In a browser the address shows how many players are online.
+
+| Option | Meaning |
+|---|---|
+| `--port 8747`, `--host 0.0.0.0` | where it listens (also `PORT` and `HOST` as environment variables) |
+| `--max 64` | highest number of players |
+| `--wx 1 --hour 10 --wind 6 --wdir 100 --turb 0.15 --ai 2` | world at the start: weather 0 to 6 as in the menu, time, wind in knots and direction, turbulence 0 to 1, traffic 0 to 3 |
+| `--fixed` | players cannot change weather, time and traffic |
+
+## Which address to type in
+
+- `flug.example.de` connects encrypted (`wss://`, port 443), so a web server with a certificate has to stand in front, see below.
+- `192.168.1.20`, `localhost` or `name.local` connect without encryption on port 8747, for the home network.
+- `ws://...` or `wss://...` with port and path forces one of them.
+
+## Behind a web server
+
+Caddy (fetches the certificate itself):
+
+```
+flug.example.de {
+    reverse_proxy 127.0.0.1:8747
+}
+```
+
+nginx:
+
+```nginx
+location / {
+    proxy_pass http://127.0.0.1:8747;
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_read_timeout 120s;
+}
+```
+
+Start it with `--host 127.0.0.1` then, so that it can only be reached through the web server.
+
+## Keep it running (systemd)
+
+`/etc/systemd/system/flugsimulator.service`:
+
+```ini
+[Service]
+ExecStart=/usr/bin/node /opt/flugsimulator/server.js --host 127.0.0.1
+Restart=always
+DynamicUser=yes
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+sudo systemctl enable --now flugsimulator
+```
+
+## Good to know
+
+- There are no accounts and no password: whoever knows the address can join, and change the weather unless `--fixed` is set.
+- The server simulates nothing and trusts what the games say about their planes. One player's game flies the planes of the computer for everybody; if that player leaves, another one takes over.
+- Weather, time and shared plane files are kept in memory and are gone after a restart. Games reconnect by themselves.
+- Traffic: about 1 KB/s from each player (10 KB/s more from the one who flies the traffic), and to each player about 1 KB/s for every other one plus up to 10 KB/s for the air traffic.

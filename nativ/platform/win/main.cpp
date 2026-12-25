@@ -77,7 +77,7 @@ static LRESULT CALLBACK proc(HWND w, UINT msg, WPARAM wp, LPARAM lp) {
     case WM_SETFOCUS: view.focused = true; return 0; case WM_KILLFOCUS: view.focused = false; appEvent({Event::Blur}); return 0; case WM_CAPTURECHANGED: if (HWND(lp) != w) btn = 0; return 0;
     case WM_SETCURSOR: if (LOWORD(lp) == HTCLIENT) { SetCursor(cursor()); return 1; } break;
     case WM_SYSKEYDOWN: case WM_KEYDOWN: { if (msg == WM_SYSKEYDOWN && wp == VK_F4) break; const bool rep = lp & (1 << 30); if (wp == VK_F11 || (wp == VK_RETURN && msg == WM_SYSKEYDOWN)) { if (!rep) platFullscreen(!platIsFullscreen()); return 0; } Event e{Event::KeyDown}; mods(e); e.code = codeOf(lp); e.repeat = rep; appEvent(e); return 0; }
-    case WM_SYSKEYUP: case WM_KEYUP: { Event e{Event::KeyUp}; mods(e); e.code = codeOf(lp); appEvent(e); return 0; } case WM_SYSCHAR: return 0; case WM_SYSCOMMAND: if ((wp & 0xFFF0) == SC_KEYMENU) return 0; break; // the Alt key must not open the window menu
+    case WM_SYSKEYUP: case WM_KEYUP: { Event e{Event::KeyUp}; mods(e); e.code = codeOf(lp); appEvent(e); return 0; } case WM_SYSCHAR: return 0; case WM_CHAR: { static wchar_t hi = 0; const wchar_t c = wchar_t(wp); if (IS_HIGH_SURROGATE(c)) { hi = c; return 0; } const std::wstring w = IS_LOW_SURROGATE(c) ? std::wstring{hi, c} : std::wstring(1, c); if (c >= 32 && c != 127) { const std::string t = utf(w.c_str()); Event e{Event::Text}; e.text = t.c_str(); appEvent(e); } return 0; } case WM_SYSCOMMAND: if ((wp & 0xFFF0) == SC_KEYMENU) return 0; break; // the Alt key must not open the window menu
     case WM_LBUTTONDOWN: mouse(Event::MouseDown, 0); return 0; case WM_LBUTTONUP: mouse(Event::MouseUp, 0); return 0; case WM_MBUTTONDOWN: mouse(Event::MouseDown, 1); return 0; case WM_MBUTTONUP: mouse(Event::MouseUp, 1); return 0; case WM_RBUTTONDOWN: mouse(Event::MouseDown, 2); return 0; case WM_RBUTTONUP: mouse(Event::MouseUp, 2); return 0;
     case WM_MOUSEMOVE: { const int x = GET_X_LPARAM(lp), y = GET_Y_LPARAM(lp); if (x == lx && y == ly) return 0; Event e{Event::MouseMove}; mods(e); e.x = x / k; e.y = y / k; e.dx = (x - lx) / k; e.dy = (y - ly) / k; e.t = now(); lx = x; ly = y; appEvent(e); return 0; }
     case WM_INPUT: { // turning the camera goes on when the pointer has reached the edge of the screen
@@ -100,6 +100,7 @@ void platFullscreen(bool on) {
   else { SetWindowLongPtrW(win, GWL_STYLE, LONG_PTR(st | WS_OVERLAPPEDWINDOW)); SetWindowPlacement(win, &place); SetWindowPos(win, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_FRAMECHANGED); }
 }
 void platCursor(int k) { if (k == curKind || !win) return; curKind = k; POINT p; RECT r; GetCursorPos(&p); GetClientRect(win, &r); ScreenToClient(win, &p); if (GetCapture() == win || PtInRect(&r, p)) SetCursor(cursor()); }
+std::string platClipboard() { std::string s; if (!OpenClipboard(win)) return s; if (HANDLE h = GetClipboardData(CF_UNICODETEXT)) if (auto *p = (const wchar_t *)GlobalLock(h)) { s = utf(p); GlobalUnlock(h); } CloseClipboard(); return s; }
 void platTitle(const char *t) { if (win) SetWindowTextW(win, wide(t).c_str()); }
 
 // ---------------------------------------------------------------- files: settings in %APPDATA%\Flugsimulator, planes in Flugzeuge there and next to the program

@@ -64,7 +64,7 @@ void platSleep(double s) { if (s <= 0) return; timespec t{time_t(s), long(std::f
 static void mods(Event &e, unsigned s) { e.shift = s & ShiftMask; e.ctrl = s & ControlMask; e.meta = s & Mod4Mask; e.alt = s & Mod1Mask; }
 static void pump() {
   static double lx, ly; static bool down[256]; const double k = view.scale; while (!quit && XPending(dpy)) { XEvent x; XNextEvent(dpy, &x); switch (x.type) {
-    case KeyPress: { Event e{Event::KeyDown}; mods(e, x.xkey.state); const unsigned c = x.xkey.keycode & 255; e.code = codeOf(c); e.repeat = down[c]; down[c] = true; if (!strcmp(e.code, "F11")) { if (!e.repeat) platFullscreen(!platIsFullscreen()); break; } appEvent(e); break; }
+    case KeyPress: { Event e{Event::KeyDown}; mods(e, x.xkey.state); const unsigned c = x.xkey.keycode & 255; e.code = codeOf(c); e.repeat = down[c]; down[c] = true; if (!strcmp(e.code, "F11")) { if (!e.repeat) platFullscreen(!platIsFullscreen()); break; } appEvent(e); char b[16]; KeySym y = 0; XLookupString(&x.xkey, b, sizeof b, &y, nullptr); uint32_t q = (y >= 32 && y < 127) || (y >= 160 && y < 256) ? uint32_t(y) : (y >> 24) == 1 ? uint32_t(y & 0xffffff) : y == 0x20ac ? 0x20ac : y >= XK_KP_0 && y <= XK_KP_9 ? uint32_t('0' + (y - XK_KP_0)) : 0; if (e.ctrl || e.alt || e.meta) q = 0; std::string t; if (q && q < 128) t += char(q); else if (q && q < 0x800) { t += char(0xC0 | q >> 6); t += char(0x80 | (q & 63)); } else if (q && q < 0x10000) { t += char(0xE0 | q >> 12); t += char(0x80 | (q >> 6 & 63)); t += char(0x80 | (q & 63)); } if (!t.empty()) { Event k{Event::Text}; k.text = t.c_str(); appEvent(k); } break; }
     case KeyRelease: { Event e{Event::KeyUp}; mods(e, x.xkey.state); const unsigned c = x.xkey.keycode & 255; down[c] = false; e.code = codeOf(c); appEvent(e); break; }
     case ButtonPress: case ButtonRelease: { const unsigned b = x.xbutton.button; const bool dn = x.type == ButtonPress; Event e{dn ? Event::MouseDown : Event::MouseUp}; mods(e, x.xbutton.state); e.x = x.xbutton.x / k; e.y = x.xbutton.y / k; e.t = x.xbutton.time / 1000.; if (b >= 4 && b <= 7) { if (!dn) break; e.kind = Event::Wheel; e.dy = b == 4 ? -40 : b == 5 ? 40 : 0; e.dx = b == 6 ? -40 : b == 7 ? 40 : 0; e.up = -e.dy; } else if (b <= 3) e.button = int(b) - 1; else break; appEvent(e); break; }
     case MotionNotify: { Event e{Event::MouseMove}; mods(e, x.xmotion.state); e.x = x.xmotion.x / k; e.y = x.xmotion.y / k; e.t = x.xmotion.time / 1000.; e.dx = e.x - lx; e.dy = e.y - ly; lx = e.x; ly = e.y; appEvent(e); break; }
@@ -73,6 +73,9 @@ static void pump() {
   } }
 }
 void platPresent() { if (ctx) glXSwapBuffers(dpy, win); if (!appHeadless) pump(); if (quit) exit(0); }
+std::string platClipboard() {
+  if (!win) return {}; const Atom sel = XInternAtom(dpy, "CLIPBOARD", False), u = XInternAtom(dpy, "UTF8_STRING", False), pr = XInternAtom(dpy, "FLUG_CLIP", False); XConvertSelection(dpy, sel, u, pr, win, CurrentTime); XFlush(dpy); XEvent e; for (int i = 0; i < 60; i++) { if (XCheckTypedWindowEvent(dpy, win, SelectionNotify, &e)) { std::string s; if (e.xselection.property) { Atom t; int f; unsigned long n = 0, r; unsigned char *d = nullptr; if (!XGetWindowProperty(dpy, win, pr, 0, 1024, True, u, &t, &f, &n, &r, &d) && d) { if (f == 8) s.assign((char *)d, n); XFree(d); } } return s; } usleep(5000); } return {};
+}
 void platQuit() { quit = true; }
 void platLog(const char *m) { fprintf(stdout, "%s\n", m); fflush(stdout); }
 void platFatal(const char *m) { platLog(m); exit(1); }
