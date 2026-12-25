@@ -1,3 +1,4 @@
+#include <algorithm>
 #include "plane.h"
 #include "cockpits.h"
 #include "plate.h"
