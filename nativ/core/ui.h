@@ -7,7 +7,7 @@ struct Painter;
 struct UiHit { std::string id; double x, y, w, h; };
 struct UiLayer { Canvas cv; GLuint tex = 0; std::string key; int X = 0, Y = 0, W = 0, H = 0; double alpha = 1, ox = 0, oy = 0; bool shown = false; std::vector<UiHit> hits; };
 struct Ui {
-  enum Id { FPS, HUD, WARN, CTL, MAP, ARROW, FC, SMK, TIP, TOAST, CARD, END, MENU, HELP, POP, LOAD, FOC, TAG, N = TAG + 14 }; UiLayer L[N]; Game *g = nullptr; GLuint target = 0;
+  enum Id { FPS, HUD, WARN, CTL, MAP, ARROW, FC, SMK, TIP, TOAST, CARD, END, MENU, HELP, POP, LOAD, FOC, ASK, TAG, N = TAG + 24 }; UiLayer L[N]; Game *g = nullptr; GLuint target = 0;
   void loading(const char *text, double p); void draw(double now); bool event(const Event &e); // true: the interface has used the event
 private:
   GLuint prog = 0, vao = 0; GLint uR = -1, uC = -1, uM = -1, uS = -1; Tex b1, b2; GLuint f1 = 0, f2 = 0; std::string hover, focus, grab, cap, edit; int own = 0; double fpsT = 0; int fpsN = 0; std::string fps; double grabOff = 0, menuY = 0, menuMax = 0, helpY = 0, helpMax = 0, sbK = 0, mx = -1, my = -1, last = 0, hudT = 0, toastA = 0; bool sel = false; std::string toastV, hud[7], warn, apl; std::vector<Place> plc;

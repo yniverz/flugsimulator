@@ -21,6 +21,16 @@ The game's interface is in German.
 
 The native version contains things the browser version does not: the 747, planes as files, better clouds and edges, and more.
 
+## Download
+
+Ready-made versions are on the [release page](https://github.com/yniverz/flugsimulator/releases/latest): `Flugsimulator.exe` for Windows, `Flugsimulator-Mac.zip` (or the plain executable `Flugsimulator-Mac`) for Macs with Apple Silicon, `Flugsimulator-Linux` for x86-64. Inside the game, *Version* at the bottom of the menu looks for a newer one and installs it.
+
+They are not signed by Apple or Microsoft, so the system warns about a file downloaded with a browser. On a Mac this removes the block:
+
+```bash
+xattr -dr com.apple.quarantine Flugsimulator.app
+```
+
 ## Building the native version
 
 You need a Mac with Apple Silicon, the Xcode command line tools and [Node.js](https://nodejs.org) (only for building and testing).
@@ -74,7 +84,9 @@ Every plane is a readable text file, see [`nativ/flugzeuge/`](nativ/flugzeuge/) 
 | Space, B | brakes |
 | K, 6 | autopilot, ILS approach with autoland (jets) |
 | C, 1 to 4, 0 | cameras, free camera |
+| Shift + 4 | camera on the closest tower |
 | Click, Tab, X | from outside: look at another plane, next plane, back to your own |
+| Y, Shift + Y | name tags; way of the computer's plane you are watching |
 | N, P, R, Esc | map, parking brake, restart, menu |
 
 The full list is in the game's help.

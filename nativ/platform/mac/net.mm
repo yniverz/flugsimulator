@@ -23,3 +23,28 @@ bool platNetPoll(std::string &m) { if (!cur) return false; std::lock_guard<std::
 int platNetState() { if (!cur) return 0; std::lock_guard<std::mutex> g(cur->m); return cur->state; }
 std::string platNetError() { if (!cur) return {}; std::lock_guard<std::mutex> g(cur->m); return cur->err; }
 void platNetClose() { @autoreleasepool { if (!cur) return; Conn *c = cur; cur = nil; [c->task cancelWithCloseCode:NSURLSessionWebSocketCloseCodeNormalClosure reason:nil]; [c->ses finishTasksAndInvalidate]; } }
+// ---------------------------------------------------------------- updates: the app is exchanged as a whole, the single file by renaming; the running program keeps the old file until it ends
+#include <sys/stat.h>
+#include <unistd.h>
+namespace { std::mutex gm; std::string gd, ge; int gs = 0, gn = 0; size_t gmax = 0; NSURLSessionDataTask *gt; }
+static bool isApp() { return [NSBundle.mainBundle.bundlePath.pathExtension isEqualToString:@"app"]; }
+void platGet(const char *url, size_t max) { @autoreleasepool {
+  int id; { std::lock_guard<std::mutex> g(gm); gs = 1; gd.clear(); ge.clear(); gmax = max; id = ++gn; } NSURLRequest *q = [NSURLRequest requestWithURL:[NSURL URLWithString:@(url)] cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:30];
+  gt = [NSURLSession.sharedSession dataTaskWithRequest:q completionHandler:^(NSData *d, NSURLResponse *r, NSError *e) { std::lock_guard<std::mutex> g(gm); if (id != gn) return; const NSInteger c = [r isKindOfClass:NSHTTPURLResponse.class] ? ((NSHTTPURLResponse *)r).statusCode : 0; if (!e && c == 200 && d.length <= gmax) { gd.assign((const char *)d.bytes, d.length); gs = 2; } else { gs = 3; ge = e ? "Die Update-Seite ist nicht erreichbar." : c == 404 ? "Auf der Update-Seite liegt noch keine Version." : "Das Laden hat nicht geklappt."; } }]; [gt resume];
+} }
+int platGetPoll(std::string &d, std::string &err, size_t &got) { std::lock_guard<std::mutex> g(gm); got = gs == 1 ? size_t(gt.countOfBytesReceived) : gd.size(); const int s = gs; if (s == 2) d = std::move(gd); if (s == 3) err = ge; if (s > 1) gs = 0; return s; }
+const char *platAsset() {
+#ifdef __arm64__
+  return isApp() ? "Flugsimulator-Mac.zip" : "Flugsimulator-Mac";
+#else
+  return "";
+#endif
+}
+std::string platInstall(const std::string &d) { @autoreleasepool {
+  NSString *p = isApp() ? NSBundle.mainBundle.bundlePath : NSBundle.mainBundle.executablePath; NSFileManager *fm = NSFileManager.defaultManager; const std::string no = "Das Programm lässt sich hier nicht ersetzen: "; NSError *e = nil;
+  if (!isApp()) { NSString *t = [p stringByAppendingString:@".neu"]; if (![[NSData dataWithBytes:d.data() length:d.size()] writeToFile:t options:0 error:&e]) return no + e.localizedDescription.UTF8String; if (chmod(t.fileSystemRepresentation, 0755) || rename(t.fileSystemRepresentation, p.fileSystemRepresentation)) { unlink(t.fileSystemRepresentation); return no + p.UTF8String; } return {}; }
+  NSURL *u = [NSURL fileURLWithPath:p], *dir = [fm URLForDirectory:NSItemReplacementDirectory inDomain:NSUserDomainMask appropriateForURL:u create:YES error:&e]; if (!dir) return no + e.localizedDescription.UTF8String; NSURL *z = [dir URLByAppendingPathComponent:@"neu.zip"]; if (![[NSData dataWithBytes:d.data() length:d.size()] writeToURL:z options:0 error:&e]) return no + e.localizedDescription.UTF8String;
+  NSTask *t = [NSTask new]; t.executableURL = [NSURL fileURLWithPath:@"/usr/bin/ditto"]; t.arguments = @[@"-x", @"-k", z.path, dir.path]; if (![t launchAndReturnError:&e]) return no + e.localizedDescription.UTF8String; [t waitUntilExit]; NSURL *n = [dir URLByAppendingPathComponent:@"Flugsimulator.app"]; if (t.terminationStatus || ![fm isExecutableFileAtPath:[n.path stringByAppendingPathComponent:@"Contents/MacOS/Flugsimulator"]]) return "Die geladene Datei lässt sich nicht auspacken. Es wurde nichts verändert.";
+  NSURL *o = nil; if (![fm replaceItemAtURL:u withItemAtURL:n backupItemName:nil options:0 resultingItemURL:&o error:&e]) return no + e.localizedDescription.UTF8String; return {};
+} }
+std::string platRestart() { @autoreleasepool { NSTask *t = [NSTask new]; NSError *e = nil; if (isApp()) { t.executableURL = [NSURL fileURLWithPath:@"/usr/bin/open"]; t.arguments = @[@"-n", NSBundle.mainBundle.bundlePath]; } else t.executableURL = [NSURL fileURLWithPath:NSBundle.mainBundle.executablePath]; if (![t launchAndReturnError:&e]) return "Der Neustart hat nicht geklappt. Bitte das Programm selbst neu starten."; return {}; } }

@@ -28,6 +28,8 @@ void *platGL(const char *fn);           // GL function pointer (Windows)
 // one WebSocket connection (ws:// or wss://) in the background; whole binary messages
 void platNetOpen(const char *url); void platNetSend(const std::string &m); bool platNetPoll(std::string &m); /* next message received */ int platNetState(); /* 0 closed, 1 connecting, 2 open */ std::string platNetError(); void platNetClose();
 std::string platClipboard(); // text for pasting
+// updates: one download at a time in the background, putting the new program in the place of this one, starting it
+void platGet(const char *url, size_t max); int platGetPoll(std::string &data, std::string &err, size_t &got); /* 0 nothing, 1 running, 2 done (gives the data once), 3 failed */ const char *platAsset(); /* name of the file for this system on the release page */ std::string platInstall(const std::string &data); std::string platRestart(); /* both: empty or what went wrong */
 struct Event { enum Kind { KeyDown, KeyUp, MouseDown, MouseUp, MouseMove, Wheel, Blur, Resize, Hide, Text } kind; const char *code = ""; bool repeat = false, shift = false, ctrl = false, meta = false, alt = false; int button = 0; const char *text = ""; /* Text: typed characters */ double x = 0, y = 0, dx = 0, dy = 0, t = 0, up = 0; /* wheel: fingers or wheel pushed up, whatever the system's scroll direction */ };
 bool appArgs(int argc, char **argv);    // false: finish at once (command-line checks need no window)
 void appInit();

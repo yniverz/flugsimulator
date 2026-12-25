@@ -93,7 +93,7 @@ static std::string appDir() { if (const char *e = getenv("FLUGSIMULATOR_DIR")) r
 // Starts again from a copy in memory, so the stick with the program can be unmounted and pulled out while playing. Where that is forbidden, the program is locked in memory instead.
 static void holdInMemory(char **argv) {
   if (getenv("FLUGSIMULATOR_DIR")) return; const std::string d = appDir(); const int in = open("/proc/self/exe", O_RDONLY | O_CLOEXEC), m = memfd_create("flugsimulator", MFD_CLOEXEC); struct stat st; bool ok = in >= 0 && m >= 0 && !fstat(in, &st); for (off_t n = 0; ok && n < st.st_size;) ok = sendfile(m, in, &n, size_t(st.st_size - n)) > 0;
-  if (ok) { setenv("FLUGSIMULATOR_DIR", d.c_str(), 1); fexecve(m, argv, environ); unsetenv("FLUGSIMULATOR_DIR"); } if (in >= 0) close(in); if (m >= 0) close(m); if (mlockall(MCL_CURRENT)) platLog("the program could not be locked in memory");
+  if (ok) { char b[4096]; const ssize_t n = readlink("/proc/self/exe", b, sizeof b - 1); if (n > 0) setenv("FLUGSIMULATOR_EXE", std::string(b, size_t(n)).c_str(), 1); /* for updates */ setenv("FLUGSIMULATOR_DIR", d.c_str(), 1); fexecve(m, argv, environ); unsetenv("FLUGSIMULATOR_DIR"); unsetenv("FLUGSIMULATOR_EXE"); } if (in >= 0) close(in); if (m >= 0) close(m); if (mlockall(MCL_CURRENT)) platLog("the program could not be locked in memory");
 }
 static bool isPlane(const std::string &n) { return n.size() > 9 && n.compare(n.size() - 9, 9, ".flugzeug") == 0; }
 std::vector<PlatFile> platPlanes() {

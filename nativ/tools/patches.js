@@ -18,6 +18,8 @@ R['cockpit320.js'] = [
   ['for (const q of [-1, 1]) { mb.tube([[q * .10, .985, -15.22], [q * .52, 1.02, -15.13]], .007, 3, 6); mb.tube([[q * .30, 1.02, -15.185], [q * .80, .995, -15.075]], .005, 3, 6); }', '']];
 const rot = (c, s) => `mat2(${c},${s},${-s},${c})`;
 R['shaders.js'] = [
+  // fire and smoke of other planes do not cover the own cockpit
+  ['void main(){ float sd=lz(textureLod(uDepth,gl_FragCoord.xy/uRes.xy,0.).r); float ex=max(uLightCol.w,.01); if(vC.z>.5', 'uniform sampler2D uAcT; uniform float uAc; void main(){ if(uAc>.5&&textureLod(uAcT,gl_FragCoord.xy/uRes.xy,0.).a>.5) discard; float sd=lz(textureLod(uDepth,gl_FragCoord.xy/uRes.xy,0.).r); float ex=max(uLightCol.w,.01); if(vC.z>.5'],
   // clouds without a visible grid: rotated and warped layers, tops of different height
   ['float a=textureLod(uNoise,p/46000.,0.).r, b=textureLod(uNoise,p/14500.+.37,0.).r;', `float a=textureLod(uNoise,p/46000.,0.).r, b=textureLod(uNoise,${rot('.8', .6)}*p/14500.+.37,0.).r, g=textureLod(uNoise,${rot('.92', -.39)}*p/97000.+.71,0.).r;`],
   ['float n=a*.55+b*.45, th=', 'float n=a*.46+b*.38+g*.16, th='],
