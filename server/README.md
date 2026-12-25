@@ -36,7 +36,7 @@ Good to know:
 - **It is open to everybody who knows the address, also when the server has a password:** the names and positions of the players can be seen without it. `--no-radar` switches it off.
 - The planes of the computer are flown by the game of one player, so without players the map is empty.
 - A player has a destination only after asking the tower for a landing time in the game.
-- Distances and times are estimates. With games that have the tower, the times are those of the tower and the way ahead is the planned one; with older ones both are worked out by the server.
+- Distances and times are estimates, usually right to within a minute. With games older than the tower the way ahead is estimated too, and planes that have to wait for the runway arrive later than shown.
 - It needs `radar.js` and the folder `radar/` next to `server.js`. Without them the server works as before, only without the map.
 - About 7 KB/s for each open page with full traffic, at most 200 pages at once.
 

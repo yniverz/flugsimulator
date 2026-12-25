@@ -70,7 +70,7 @@ module.exports = function radar({ clients, now, world, log }) {
       const f = update('b' + n, b.s, t, b); if (!f) continue; keep.add(f.id); const T = TYPES[BOTS[n - 1]] || { name: 'Flugzeug', code: '', size: 30, jet: 1 }, over = b.ph === 11, going = b.ph === 6 || b.ph === 7 || b.ph === 8;
       let left = -1, eta = -1; const real = f.route && t - f.routeT < 20000 && f.route.length > 1; f.way = real ? rest(f, f.route) : going ? ahead(f, b, T.jet) : null;
       if (going) { left = Math.max(0, length(f, f.way) - (real ? AP[b.to].hl * 2 - 40 : 0)); const last = Math.min(left, T.jet ? 18000 : 4300); eta = (left - last) / Math.max(f.v, 30) + last / (T.jet ? 72 : 35); } // to the threshold, the real way ends at the other end of the runway; the final approach is flown slower
-      const sl = slot(f.id); if (sl && sl.land && going && sl.ap === b.to) eta = till(sl); // the tower knows the queue
+      const sl = slot(f.id); if (sl && sl.land && going && sl.ap === b.to && !sl.st) eta = Math.max(eta, till(sl)); // the tower knows who has to wait; as soon as a plane has its time, the own estimate is closer (compared with recorded landings)
       // from: where it was seen taking off; b.ap is only the field of its stand when it came from the edge of the world
       out.push(row(f, { kind: 'ai', nr: n, name: T.name, model: T.name, code: T.code, size: T.size, jet: T.jet, phase: PHASES[b.ph], from: over ? -1 : f.from, to: going ? b.to : -1, origin: f.origin, stand: b.stand, slot: b.slot, orbit: b.orbit, left: r0(left), eta: r0(eta), start: sl && !sl.land && b.s.ground ? till(sl) : -1 }));
     }
