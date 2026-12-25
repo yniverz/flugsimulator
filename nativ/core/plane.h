@@ -15,7 +15,7 @@ struct PlaneLook {
   float u[NUG * 4] = {}; // numbers for the shader, see [paint]
 };
 struct PlaneSound { double fan = 2900, buzz = 82, vol = 1, low = 1, horn = 1; /* stall warning */ };
-struct StartVals { double cruiseV = 228, cruisePit = 2.2, cruiseThr = .72, cruiseN1 = 82, cruiseAlt = 34000, airV = 152, airPit = 2.4, airThr = .45, airN1 = 64, autoV = 128, finalV = 156, finalFlaps = 3, finalThr = .3, finalN1 = 50, toFlaps = 1, vr = 140; };
+struct StartVals { double cruiseV = 228, cruisePit = 2.2, cruiseThr = .72, cruiseN1 = 82, cruiseAlt = 34000, airV = 152, airPit = 2.4, airThr = .45, airN1 = 64, autoV = 128, finalV = 156, finalFlaps = 3, finalThr = .3, finalN1 = 50, toFlaps = 1, vr = 140; double airTrim = -.17, finalTrim = -.02; /* propeller planes */ };
 struct CrashPart { std::string k, p; V3 c, h; double m = 0, vn = 5, fuel = 0, wear = 0; bool eng = false, gear = false; };
 struct CrashRule { std::string to; std::vector<std::string> parts; double lo[3], hi[3]; double jag = 0; }; // first match wins; x counts as |x|
 struct Plane {

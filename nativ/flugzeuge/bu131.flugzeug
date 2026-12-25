@@ -11,7 +11,7 @@ S 13.5                  # both wings together, span, mean chord, aspect ratio of
 b 7.4
 c .97
 AR 4.4
-e 0.74
+e 1.05
 emptyMass 380
 crew 100                # pilot with parachute, front seat empty
 fuelMax 65
@@ -36,6 +36,7 @@ gMax 9
 gMin -6
 vmax 185
 vmo 0
+ceil 14100              # highest altitude in ft the autopilot accepts
 wheelR 0.21
 steerMax 26
 steerHi 0.22
@@ -56,14 +57,15 @@ touch "Leitwerk" 0 .95 4.2
 qmax 352                # engine: torque in Nm, share left at idle, torque of the starter
 qidle 0.17
 qstart 110
-ff 0.31                 # fuel per kWh
+ff .27                  # fuel per kWh
+ffidle 2.5              # kg per hour just to keep turning
 rpmfly 2250
 rpmidle 650
 propj 0 .08 .16 .24 .32 .40 .48 .56 .64 .72 .80 .88 1.04 1.6
-propct .091 .089 .086 .082 .077 .070 .061 .050 .038 .025 .0115 -.002 -.028 -.085
-propcp .0430 .0435 .0440 .0445 .0445 .0435 .0410 .0370 .0312 .0235 .0150 .0050 -.008 -.025
+propct .09333 .09128 .0882 .0841 .07897 .07179 .06256 .05128 .03897 .02564 .0085 -.018 -.075 -.2
+propcp .04211 .04211 .04211 .04211 .04211 .04116 .0388 .03501 .02952 .02224 .013 -.004 -.045 -.2
 lift 4.0                # wing: lift slope, stall angles, incidence and washout, flap and aileron span
-stall 21.8
+stall 23.9
 stallneg 17
 inc 4.2
 wash 0
@@ -73,8 +75,8 @@ ailk 0.28
 aildeg 21
 dcl 0
 dcd 0
-cd0 0.0125
-cdp 0.0325
+cd0 .01434
+cdp .03232
 cdside 0.45
 dragz 3.0
 dragy 1.6
@@ -108,11 +110,13 @@ tauf 0.60
 [start]
 airV 44
 airPit 1
-airThr .72
+airThr .74
 finalV 61
 finalFlaps 0
-finalThr .30
+finalThr .285
 vr 50
+airTrim -.226
+finalTrim .237
 
 [lights]
 landing 0 -.35 -1.8

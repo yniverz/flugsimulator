@@ -10,17 +10,17 @@ struct Wheel { V3 p; double k, c; bool steer, brake; };
 struct HullPt { V3 p; const char *n; };
 struct ACType {
   const char *id, *name; double S, b, c, AR, e, emptyMass, crew, fuelMax, fuel0, Ixx, Iyy, Izz, propD, propI; int nFlap; double flapStops[8]; const char *flapNames[8]; double flapRate, vfe[8];
-  double hgt, rideY, ridePitch /* attitude at rest, planes with a tailwheel */, penMax, penNl, fnMax, vnMax, gMax, gMin, vmax, vmo, wheelR, steerMax, steerHi, steerV[2], hullAgl, T0; Wheel wheels[5]; int nWheel; HullPt hull[12]; int nHull;
+  double hgt, rideY, ridePitch /* attitude at rest, planes with a tailwheel */, penMax, penNl, fnMax, vnMax, gMax, gMin, vmax, vmo, ceil /* certified or service ceiling in ft */, wheelR, steerMax, steerHi, steerV[2], hullAgl, T0; Wheel wheels[5]; int nWheel; HullPt hull[12]; int nHull;
 };
 // The numbers of a plane file. Every name here is a line in [physics]; core/plane.cpp fills them in.
-#define PROP_NUM X(qmax) X(qidle) X(qstart) X(lift) X(stall) X(stallneg) X(inc) X(wash) X(flapspan) X(ailspan) X(ailk) X(aildeg) X(cd0) X(cdp) X(cdside) X(dragz) X(dragy) X(cmw) X(cmf) X(cyb) X(cma) X(cnb) X(clb) X(dampr) X(dampq) X(wx) X(wz) X(eleup) X(eledn) X(trimk) X(ruddeg) X(xt) X(st) X(it) X(tau) X(clt) X(epsk) X(epsl) X(xf) X(zf) X(sf) X(clf) X(tauf) X(ff) X(rpmfly) X(rpmidle)
-#define JET_NUM X(yoke) X(mref) X(gdot) X(toflap) X(landflap) X(st) X(xt) X(clt) X(tau) X(it) X(tz) X(xf) X(zf) X(sf) X(clf) X(tauf) X(eleup) X(eledn) X(elerate) X(ailk) X(aildamp) X(ailrate) X(rollrate) X(adverse) X(rudmax) X(rudv) X(tailstrike) X(geartime) X(sbfull) X(idle) X(idleair) X(idleapp) X(n1max) X(spool) X(ram) X(lapse1) X(lapse2) X(ff0) X(ff1) X(thrustarm) X(revk) X(revn1) X(fanrate) X(lift) X(inc) X(wash) X(flapspan) X(cmw) X(cmf) X(wx) X(wz) X(geh) X(spl) X(sbl) X(sbd) X(spd) X(cd0) X(cdp) X(cdgear) X(mdd) X(mdk) X(cyb) X(cma) X(cnb) X(clb) X(clbl) X(dragz) X(dragy) X(dampr) X(dampq) X(epsk) X(epsl) X(vsel) X(mmo) X(vclimb) X(mcruise) X(vle) X(vlo) X(vrot) X(brakelo) X(brakemed) X(fuellow) X(flare)
+#define PROP_NUM X(qmax) X(qidle) X(qstart) X(lift) X(stall) X(stallneg) X(inc) X(wash) X(flapspan) X(ailspan) X(ailk) X(aildeg) X(cd0) X(cdp) X(cdside) X(dragz) X(dragy) X(cmw) X(cmf) X(cyb) X(cma) X(cnb) X(clb) X(dampr) X(dampq) X(wx) X(wz) X(eleup) X(eledn) X(trimk) X(ruddeg) X(xt) X(st) X(it) X(tau) X(clt) X(epsk) X(epsl) X(xf) X(zf) X(sf) X(clf) X(tauf) X(ff) X(ffidle) X(rpmfly) X(rpmidle)
+#define JET_NUM X(yoke) X(mref) X(gdot) X(toflap) X(landflap) X(st) X(xt) X(clt) X(tau) X(it) X(tz) X(xf) X(zf) X(sf) X(clf) X(tauf) X(eleup) X(eledn) X(elerate) X(ailk) X(aildamp) X(ailrate) X(rollrate) X(adverse) X(rudmax) X(rudv) X(tailstrike) X(geartime) X(sbfull) X(idle) X(idleair) X(idleapp) X(n1max) X(spool) X(ram) X(lapse1) X(lapse2) X(lapsen) X(thin) X(ff0) X(ff1) X(tsfc) X(tsfcm) X(thrustarm) X(revk) X(revn1) X(fanrate) X(lift) X(inc) X(wash) X(flapspan) X(cmw) X(cmf) X(wx) X(wz) X(geh) X(spl) X(sbl) X(sbd) X(spd) X(cd0) X(cdp) X(cdgear) X(mdd) X(mdk) X(cyb) X(cma) X(cnb) X(clb) X(clbl) X(dragz) X(dragy) X(dampr) X(dampq) X(epsk) X(epsl) X(vsel) X(mmo) X(vclimb) X(mcruise) X(vle) X(vlo) X(vrot) X(brakelo) X(brakemed) X(fuellow) X(flare)
 #define X(n) n,
 struct PropP { double PROP_NUM pad; double jt[14], ct[14], cp[14], dcl[8], dcd[8]; int nj; };
 struct JetP { double JET_NUM pad; double amax[8], cls[8], man[8], dcl[8], dcd[8], astall[8]; int nEng; double k[4]; };
 #undef X
 struct Plane;
-struct Isa { double T, p, rho; }; Isa isa(double h);
+struct Isa { double T, p, rho; }; Isa isa(double h); double sound(double h); /* speed of sound */ double casOf(double tas, double h), tasFrom(double cas, double h); /* true speed <-> what the airspeed indicator shows, all in m/s */
 struct Weather {
   double dir = 250, speed = 0, turb = 0; V3 g; double rg = 0, gust = 0; Rng r{7};
   double gauss(); V3 mean(double agl) const; V3 step(double dt, double agl, double tas, double slopeLift);

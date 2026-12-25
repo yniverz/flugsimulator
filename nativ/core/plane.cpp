@@ -29,10 +29,10 @@ static const Field PF[] = {PROP_NUM};
 static const Field JF[] = {JET_NUM};
 #undef X
 #define A(n) {#n, offsetof(ACType, n)}
-static const Field AF[] = {A(S), A(b), A(c), A(AR), A(e), A(emptyMass), A(crew), A(fuelMax), A(fuel0), A(Ixx), A(Iyy), A(Izz), A(propD), A(propI), A(flapRate), A(hgt), A(rideY), A(ridePitch), A(penMax), A(penNl), A(fnMax), A(vnMax), A(gMax), A(gMin), A(vmax), A(vmo), A(wheelR), A(steerMax), A(steerHi), A(hullAgl), A(T0)};
+static const Field AF[] = {A(S), A(b), A(c), A(AR), A(e), A(emptyMass), A(crew), A(fuelMax), A(fuel0), A(Ixx), A(Iyy), A(Izz), A(propD), A(propI), A(flapRate), A(hgt), A(rideY), A(ridePitch), A(penMax), A(penNl), A(fnMax), A(vnMax), A(gMax), A(gMin), A(vmax), A(vmo), A(ceil), A(wheelR), A(steerMax), A(steerHi), A(hullAgl), A(T0)};
 #undef A
 #define S_(n) {#n, offsetof(StartVals, n)}
-static const Field SF[] = {S_(cruiseV), S_(cruisePit), S_(cruiseThr), S_(cruiseN1), S_(cruiseAlt), S_(airV), S_(airPit), S_(airThr), S_(airN1), S_(autoV), S_(finalV), S_(finalFlaps), S_(finalThr), S_(finalN1), S_(toFlaps), S_(vr)};
+static const Field SF[] = {S_(cruiseV), S_(cruisePit), S_(cruiseThr), S_(cruiseN1), S_(cruiseAlt), S_(airV), S_(airPit), S_(airThr), S_(airN1), S_(autoV), S_(finalV), S_(finalFlaps), S_(finalThr), S_(finalN1), S_(toFlaps), S_(vr), S_(airTrim), S_(finalTrim)};
 #undef S_
 static const Field PN[] = {{"windows", 0}, {"windowrow", 1}, {"upperwindows", 2}, {"doors", 3}, {"doorz", 4}, {"doorz2", 5}, {"tailband", 6}, {"stripe", 7}, {"titlebox", 8}, {"regbox", 9}, {"cockpit", 10}, {"panes1", 11}, {"panes2", 12}, {"nose", 13}, {"seams", 14}, {"nacelle", 15}, {"emblem", 16}, {"emblem2", 17}, {"engine1", 18}, {"engine2", 19},
   {"hull1", 20}, {"hull2", 21}, {"hull3", 22}, {"hull4", 23}, {"hull5", 24}, {"hull6", 25}, {"hump1", 26}, {"hump2", 27}, {"hump3", 28}, {"belly1", 29}, {"belly2", 30}, {"wing1", 31}, {"wing2", 32}, {"wing3", 33}, {"wing4", 34}, {"tail1", 35}, {"tail2", 36}, {"tail3", 37}, {"fin1", 38}, {"fin2", 39}, {"sharklet", 40}, {"cowlz", 41}, {"cowlr", 42}, {"core", 43}, {"pylon", 44}, {"engfar", 45},
@@ -55,6 +55,7 @@ bool Plane::load(const std::string &t) {
     else return bad("Zeile " + std::to_string(s.line) + ": unbekannter Wert " + s.k);
   }
   if (!(ac.S > 0 && ac.b > 0 && ac.c > 0 && ac.emptyMass > 0 && ac.Ixx > 0 && ac.Iyy > 0 && ac.Izz > 0 && ac.wheelR > 0) || ac.nWheel < 3 || ac.nFlap < 1 || (jet ? !(jp.nEng > 0 && jp.ailk > 0 && jp.mref > 0 && jp.st > 0) : pp.nj < 2 || !(ac.propD > 0 && ac.propI > 0))) return bad("In [physics] fehlen wichtige Werte (Flügel, Masse, Trägheit, Fahrwerk oder Klappen)");
+  if (!(ac.ceil > 0)) ac.ceil = jet ? 41000 : 14000; if (jet && !(jp.lapsen > 0)) jp.lapsen = .72; // not in older files
   for (auto &s : sec["start"]) put(SF, &start, s); PlaneLook &L = look; look = {}; int nBc = 0;
   for (auto &s : sec["lights"]) { if (s.k == "landing") L.ll = v3(s); else if (s.k == "wingtip") L.nav = v3(s); else if (s.k == "tail") L.tail = v3(s); else if (s.k == "beacon" && nBc < 2) L.bcn[nBc++] = v3(s); else if (s.k == "power") L.I = s.n(0); } L.nb = std::max(nBc, 1);
   for (auto &s : sec["effects"]) { if (s.k == "exhaust") L.heat.push_back(v3(s)); else if (s.k == "contrail") L.con.push_back(v3(s)); else if (s.k == "flapvortex") L.vfl.push_back(v3(s)); else if (s.k == "tipvortex") L.vtp.push_back(v3(s)); else if (s.k == "smoke") L.smoke = v3(s); else if (s.k == "nozzle") L.nozzle = s.n(0); else if (s.k == "contrailwidth") L.conR = s.n(0); else if (s.k == "vortexspan") L.vtxB = s.n(0); }

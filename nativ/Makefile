@@ -77,4 +77,11 @@ check: mac
 	@otool -L $(BIN) | tail -n +2 | awk '{print $$1}' | grep -v '^/System/Library/\|^/usr/lib/' && { echo "foreign library"; exit 1; } || echo "libraries: system only"
 tests: ; @tests/run.sh
 clean: ; rm -rf build
+# make perf  build/perf: flight tests against manuals and reports, runs anywhere
+comma := ,
+PERFSRC := tests/perf.cpp $(filter-out core/airtraffic.cpp core/wire.cpp,$(SRVSRC))
+perf: build/perf
+build/perf: $(PERFSRC) $(HDR)
+	@mkdir -p build; clang++ -std=c++20 -O2 -flto -ffp-contract=off -ffunction-sections -fdata-sections -w $(PERFSRC) $(if $(filter Darwin,$(shell uname)),-Wl$(comma)-dead_strip,-fuse-ld=lld -Wl$(comma)--gc-sections) -o $@
+.PHONY: perf
 .PHONY: server server-check FORCE mac linux win single check tests clean

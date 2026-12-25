@@ -8,7 +8,10 @@ const ACType &Aircraft::K() const { return pl->ac; } bool Aircraft::jet() const 
 static double tabN(int n, const double *xs, const double *ys, double x) { if (x <= xs[0]) return ys[0]; for (int i = 1; i < n; i++) if (x <= xs[i]) return lerp(ys[i - 1], ys[i], (x - xs[i - 1]) / (xs[i] - xs[i - 1])); return ys[n - 1]; }
 // ============================================================================
 // Rigid body with 6 degrees of freedom. Model axes: x right, y up, z back. Aerodynamics: x forward, y right, z down.
-Isa isa(double h) { double T = 288.15 - 0.0065 * h, p = 101325 * std::pow(T / 288.15, 5.25588); return {T, p, p / (287.05 * T)}; }
+Isa isa(double h) { const double T = h < 11000 ? 288.15 - 0.0065 * h : 216.65, p = h < 11000 ? 101325 * std::pow(T / 288.15, 5.25588) : 22632 * std::exp((11000 - h) / 6341.6); return {T, p, p / (287.05 * T)}; } // standard atmosphere up to 20 km
+double sound(double h) { return std::sqrt(1.4 * 287.05 * isa(h).T); }
+double casOf(double tas, double h) { const Isa a = isa(h); const double qc = a.p * (std::pow(1 + tas * tas / (7 * 287.05 * a.T), 3.5) - 1); return 340.294 * std::sqrt(5 * (std::pow(qc / 101325 + 1, 2 / 7.) - 1)); } // the pitot tube measures the pressure of compressed air
+double tasFrom(double cas, double h) { const Isa a = isa(h); const double qc = 101325 * (std::pow(1 + .2 * sq(cas / 340.294), 3.5) - 1); return std::sqrt(7 * 287.05 * a.T * (std::pow(qc / a.p + 1, 2 / 7.) - 1)); }
 static inline double mv(double cur, double tgt, double maxStep) { return cur + clamp(tgt - cur, -maxStep, maxStep); }
 
 double Weather::gauss() { double a = std::sqrt(-2 * std::log(r() + 1e-9)); return a * std::cos(6.2832 * r()); }
@@ -39,7 +42,7 @@ void Aircraft::step(double dt) {
   double rho = isa(pos.y).rho; V2 sl; if (gh > 0) sl = env->slope(pos.x, pos.z); V3 mw = env->weather.mean(jsMax(agl, 0));
   double lift = clamp((mw.x * sl.x + mw.z * sl.y) * std::exp(-jsMax(agl, 0) / 350), -6, 6) * smooth(5, 60, agl); wind = env->weather.step(dt, jsMax(agl, 0), tas, lift);
   V3 va = R3::tmul(R, vel - wind); double u = -va.z, v = va.x, w = -va.y, p = om.x + env->weather.rg * (agl > 3 ? 1 : 0), q = om.y, r = om.z;
-  double Vt = hyp(u, v, w), qb = 0.5 * rho * Vt * Vt; tas = Vt; ias = std::sqrt(jsMax(0, 2 * 0.5 * rho * sq(jsMax(u, 0)) / 1.225)); alpha = Vt > 3 ? std::atan2(w, jsMax(u, 0.1)) : 0; beta = Vt > 3 ? std::asin(clamp(v / Vt, -1, 1)) : 0;
+  double Vt = hyp(u, v, w), qb = 0.5 * rho * Vt * Vt; tas = Vt; ias = casOf(jsMax(u, 0), pos.y); alpha = Vt > 3 ? std::atan2(w, jsMax(u, 0.1)) : 0; beta = Vt > 3 ? std::asin(clamp(v / Vt, -1, 1)) : 0;
   Load ld = forces(dt, {u, v, w, p, q, r, rho, Vt, qb, agl});
   V3 F = R3::mul(R, {ld.Y, -ld.Z, -ld.X}), Mo{ld.M, -ld.N, -ld.L}; F.y -= m * 9.80665;
   // landing gear
@@ -85,8 +88,8 @@ Load Aircraft::forces(double dt, const Flow &fl_) {
   sf.ail = mv(sf.ail, clamp(c.roll, -1, 1), 5 * dt); double eleT = -clamp(c.pitch, -1, 1) * (c.pitch > 0 ? P.eleup : P.eledn) - c.trim * P.trimk; sf.ele = mv(sf.ele, clamp(eleT, -P.eleup, P.eledn) * DEG, 130 * DEG * dt); sf.rud = mv(sf.rud, clamp(c.yaw, -1, 1) * P.ruddeg * DEG, 90 * DEG * dt); flapPos = mv(flapPos, AC.flapStops[c.flaps], 5 * dt);
   // engine and propeller
   const double n = Om / (2 * PI), D = AC.propD, J = clamp(u / jsMax(n * D, 0.5), -0.2, 2);   double Ct = tabN(P.nj, P.jt, P.ct, J), Cp = tabN(P.nj, P.jt, P.cp, J), T = Ct * rho * n * n * std::pow(D, 4), Qp = Cp * rho * n * n * std::pow(D, 5) / (2 * PI), dens = jsMax(0, 1.132 * rho / 1.225 - 0.132); bool running = engineOn && fuel > 0;
-  double thr = clamp(c.throttle, 0, 1), map = P.qidle + (1 - P.qidle) * std::pow(thr, 0.9), Qe = running && Om > 25 ? P.qmax * dens * map * (1 - 0.1 * smooth(270, 320, Om)) * smooth(15, 60, Om) : 0; if (starter > 0) { starter -= dt; if (Om < 45) Qe += P.qstart; }
-  double Qf = Om > 0.5 ? 30 + 0.1 * Om + (running ? 0 : 25) : 0; Om = jsMax(0, Om + (Qe - Qf - Qp) / AC.propI * dt); power = Qe > 0 ? jsMax(0, Qe - Qf) * Om : 0; if (running) fuel = jsMax(0, fuel - (power * P.ff / 3.6e9 + 0.0003 * 1) * dt);
+  double thr = clamp(c.throttle, 0, 1), omI = P.rpmidle * PI / 30, map = P.qidle * (1 - thr) * clamp(omI / jsMax(Om, 1), .2, 1.4) /* closed throttle: little air, so ever less torque with rising speed */ + std::pow(thr, 0.9), Qe = running && Om > 25 ? P.qmax * dens * map * (1 - .05 * smooth(.88, 1, dens * map) * smooth(1200, 700, pos.y)) /* full power on a rich mixture; above 3,000 ft it is leaned */ * (1 - 0.1 * smooth(270, 320, Om)) * smooth(15, 60, Om) : 0; if (starter > 0) { starter -= dt; if (Om < 45) Qe += P.qstart; }
+  double Qf = Om > 0.5 ? 30 + 0.1 * Om + (running ? 0 : 8) : 0; Om = jsMax(0, Om + (Qe - Qf - Qp) / AC.propI * dt); power = Qe > 0 ? jsMax(0, Qe - Qf) * Om : 0; if (running) fuel = jsMax(0, fuel - (power / 1000 * P.ff * (1 + .25 * smooth(.88, 1, dens * map)) /* rich mixture near full power */ + P.ffidle) / 3600 * dt);
   propAng = std::fmod(propAng + Om * dt, 2 * PI); thrust = T; double Ap = PI * D * D / 4, wi = 0.5 * (-jsMax(u, 0) + std::sqrt(jsMax(0, u * u + 2 * jsMax(T, 0) / (rho * Ap)))), uS = u + 1.6 * wi;
   Load l{T, 0, 0, 0, 0, 0}; double hb = 16 * jsMax(agl + 2.2, 0.5) / AC.b, ge = hb * hb / (1 + hb * hb);
   // wing in strips
@@ -130,7 +133,7 @@ void Jet::reset(const StartState &o) {
 double Jet::aMax() const { return tabN(pl->ac.nFlap, pl->ac.flapStops, pl->jp.amax, flapPos) * DEG; }
 AfSpeeds Jet::speeds() const {
   const ACType &A3 = pl->ac; const JetP &J = pl->jp; double k = std::sqrt(mass() / J.mref), cl = tabN(A3.nFlap, A3.flapStops, J.cls, flapPos), vs = std::sqrt(2 * mass() * 9.81 / (1.225 * A3.S * cl)) / KT;
-  return {vs * (airTime < 60 && !landing && flapPos > 0 && flapPos < J.toflap ? 1.13 : 1.23), vs, vs * 1.08, vs * 1.0, J.gdot * k, A3.vfe[ctl.flaps], J.man[ctl.flaps] * (ctl.flaps ? k : 1)};
+  return {vs * (airTime < 60 && !landing && flapPos > 0 && flapPos < J.toflap ? 1.13 : 1.23), vs, vs * 1.08, vs * 1.0, J.gdot * k + (J.yoke ? 0 : jsMax(0, pos.y / FT - 20000) / 1000), A3.vfe[ctl.flaps], J.man[ctl.flaps] * (ctl.flaps ? k : 1)};
 }
 void Jet::control(double dt, double V, double qb, double p, double q, double r, double nzB) {
   // the side stick demands load factor and roll rate, the computers move the surfaces
@@ -172,11 +175,11 @@ Load Jet::forces(double dt, const Flow &f_) {
   const bool td = onGround && gnd >= 2 && gs > 10, spool = c.throttle < .06 || rev > 0; if (td && spool && landing && t - landing.t < 60) gspArm = true; if (c.throttle > .2 || (!onGround && airTime > 4) || gs < 8) gspArm = false; gsp = mv(gsp, gspArm ? 1 : 0, 1.6 * dt); sbPos = mv(sbPos, onGround ? 0 : c.flaps == K.nFlap - 1 && !J.sbfull ? 0 : clamp(sb, 0, 1), .8 * dt);
   abrkOn = gspArm && abrk > 0 && c.brake < .3 && gs > 3; if (abrkOn) { const double WANT[] = {0, J.brakelo, J.brakemed}; const double dec = -accB.z * -1; abP = clamp(abP + (WANT[abrk] - dec) * dt * .35, 0, .8); c.abr = abP; } else { abP = 0; c.abr = 0; }
   // engines
-  const bool run = engineOn && fuel > 0, revOn = onGround && c.rev > .05 && c.throttle < .05; rev = mv(rev, revOn ? 1 : 0, .6 * dt); const double M = Vt / 340, idle = onGround ? J.idle : J.idleair + J.idleapp * smooth(5, 20, flapPos);
+  const bool run = engineOn && fuel > 0, revOn = onGround && c.rev > .05 && c.throttle < .05; rev = mv(rev, revOn ? 1 : 0, .6 * dt); const Isa atm = isa(pos.y); const double M = Vt / std::sqrt(1.4 * 287.05 * atm.T), th = std::sqrt(atm.T / 288.15), dl = atm.p / 101325, idle = onGround ? J.idle : J.idleair + J.idleapp * smooth(5, 20, flapPos);
   double Tsum = 0; for (int i = 0; i < J.nEng; i++) {
     const double n = n1[i], tgt = !run ? 0 : rev > .6 && revOn ? lerp(22, J.revn1, c.rev) : idle + (J.n1max - idle) * std::pow(clamp(c.throttle, 0, 1), .82), up = lerp(3.6, J.spool, smooth(20, 58, n)) * J.k[i]; n1[i] = clamp(n + clamp((tgt - n) * 1.3, n < 18 && run ? -2 : -13, n < 18 ? 2.2 : up) * dt, 0, 102);
-    const double f = std::pow(clamp((n1[i] - 11) / 87, 0, 1.05), 2.25), lapse = std::pow(rho / 1.225, .72) * (1 - J.lapse1 * M + J.lapse2 * M * M), T = K.T0 * f * lapse, ram = K.T0 * J.ram * (n < 15 ? M * 1.5 : 0); Tsum += rev > .5 ? -T * J.revk * smooth(12, 40, gs) * (rev - .5) * 2 : T - ram;
-    const double ff = run ? (J.ff0 + J.ff1 * std::pow(clamp((n1[i] - 18) / 80, 0, 1), 1.7) * std::pow(rho / 1.225, .6)) / 3600 : 0; fuel = jsMax(0, fuel - ff * dt); if (!i) this->ff = ff * 3600;
+    const bool nw = J.tsfc > 0; /* newer files: thrust follows the corrected fan speed, cold air gives more, and the pressure */ const double f = std::pow(clamp((n1[i] / (nw ? th * std::sqrt(1 + .2 * M * M) : 1) - 11) / 87, 0, nw ? 1.15 : 1.05), 2.25), lapse = std::pow(nw ? dl : rho / 1.225, J.lapsen) * (nw ? 1 - J.thin * smooth(.32, .10, dl) : 1) /* early engines burn badly in thin air */ * (1 - J.lapse1 * M + J.lapse2 * M * M), T = K.T0 * f * lapse, ram = K.T0 * J.ram * (n < 15 ? M * 1.5 : 0); Tsum += rev > .5 ? -T * J.revk * smooth(12, 40, gs) * (rev - .5) * 2 : T - ram;
+    const double ff = !run ? 0 : J.tsfc > 0 ? (J.ff0 * dl * th + J.tsfc * (1 + J.tsfcm * M) * th * T / 1000) / 3600 /* thrust times specific consumption, plus what the engine needs to turn itself */ : (J.ff0 + J.ff1 * std::pow(clamp((n1[i] - 18) / 80, 0, 1), 1.7) * std::pow(rho / 1.225, .6)) / 3600; fuel = jsMax(0, fuel - ff * dt); if (!i) this->ff = ff * 3600;
   }
   thrust = Tsum; power = std::fabs(Tsum) * 60; egt = run ? 380 + 470 * std::pow(clamp((n1[0] - 18) / 82, 0, 1), 1.2) : jsMax(30, (egt ? egt : 30) - dt * 15); propAng = std::fmod(propAng + n1[0] * J.fanrate * dt * 1.7, 6.28318);
   Load l{Tsum, 0, 0, 0, Tsum * J.thrustarm, 0};
@@ -196,7 +199,7 @@ Load Jet::forces(double dt, const Flow &f_) {
   return l;
 }
 // ---------------------------------------------------------------- autopilot with autothrust, ILS approach and autoland
-double tasOf(const Aircraft &ac, double kt) { return kt * std::sqrt(1.225 / isa(ac.pos.y).rho); } double machOf(const Aircraft &ac, double kt) { return tasOf(ac, kt) * KT / std::sqrt(1.4 * 287.05 * isa(ac.pos.y).T); } double machIas(const Aircraft &ac, double M) { return M / machOf(ac, 1); }
+double tasOf(const Aircraft &ac, double kt) { return tasFrom(kt * KT, ac.pos.y) / KT; } double machOf(const Aircraft &ac, double kt) { return tasOf(ac, kt) * KT / sound(ac.pos.y); } double machIas(const Aircraft &ac, double M) { return casOf(M * sound(ac.pos.y), ac.pos.y) / KT; }
 void Autopilot::hold(const Aircraft &ac) { if (mach) { selM = jsRound(machOf(ac, ac.ias / KT) * 100) / 100; sel = NIL; } else { sel = jsRound(ac.ias / KT); selM = NIL; } }
 void Autopilot::bump(const Aircraft &ac, int dir, int step) { if (ac.pos.y > 29000 * FT) mach = ac.jet(); const double t = target(ac); if (mach) { selM = clamp((jsRound(machOf(ac, t) * 100) + dir) / 100, .40, ac.pl->jp.mmo); sel = NIL; } else { sel = clamp(jsRound(t / step) * step + dir * step, 110, ac.pl->jp.vsel); selM = NIL; } }
 void AutoflightA::engage(Aircraft &ac) { on = true; hdg = jsRound(ac.hdg); alt = jsMax(500, jsRound((ac.pos.y + clamp(ac.vs * 12, -200, 300)) / FT / 100) * 100); phi = ac.roll * DEG; gam = std::atan2(ac.vs, jsMax(ac.gs, 20)); appr = ""; lat = "HDG"; ver = "ALT"; if (!ath) setAth(ac, true); }

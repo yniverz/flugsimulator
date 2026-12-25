@@ -11,7 +11,7 @@ S 21.7                  # wing area, span, mean chord, aspect ratio, efficiency
 b 12.5
 c 1.83
 AR 7.2
-e 0.76
+e .8153
 emptyMass 4050          # with guns and armour
 crew 270                # pilot and ammunition
 fuelMax 2130
@@ -33,6 +33,7 @@ gMax 9
 gMin -5
 vmax 562                # breaks up at 1,040 km/h
 vmo 513                 # 950 km/h
+ceil 37500              # highest altitude in ft the autopilot accepts
 wheelR 0.42
 steerMax 38
 steerHi 0.10
@@ -94,10 +95,13 @@ idleapp 6
 n1max 100
 spool 13
 ram .030
-lapse1 .38
-lapse2 .36
-ff0 330
-ff1 950
+lapse1 .75
+lapse2 .95
+lapsen .96
+thin .5228              # loss of thrust in very thin air
+ff0 70
+tsfc 136                # kg of fuel per hour and kN of thrust, and how it grows with the Mach number
+tsfcm .4073
 thrustarm .45
 revk 0                  # no reverser, no autobrake, no airbrakes
 revn1 35
@@ -115,11 +119,11 @@ spl 0
 sbl 0
 sbd 0
 spd 0
-cd0 .0068
-cdp .0147
+cd0 .007397
+cdp .01198
 cdgear .030
-mdd .68
-mdk 11
+mdd .7531
+mdk 11.39
 cyb .42
 cma .60
 cnb .055

@@ -334,3 +334,22 @@ Changes for all planes: tailwheel (`wheel` with `steer` behind the centre of gra
 Figures: Bü 131 span 7.40 m, length 6.62 m, 13.5 m2, 11 degrees sweep, 380/670 kg, 105 hp, 183 km/h, climb 2.8 m/s. Me 262 span 12.5 m, length 10.6 m, 21.7 m2, 3,795 kg empty (used: 4,050 kg with guns and armour), 6,473 kg loaded, 2 x 8.8 kN, about 870 km/h, 1,200 m/min, approach 230 to 250 km/h, limit Mach .84 to .86. They come from search results (Wikipedia, airpages.ru, Wendel's notes and others), the pages themselves were blocked here. Outlines are drawn by eye, not measured as with the 747. Not modelled: nose heaviness of the Me 262 near its Mach limit, flame-outs when the throttle is moved too fast, guns.
 Test: `--regplane 3` and `--regplane 4` fly the flights of `--reg` with one of them.
 Checked on 2026-12-25 on Linux (software renderer): numbers against the original, `--reg` and `--reg747` unchanged, 800 damaged plane files under the address and undefined-behaviour sanitizers, multiplayer with both planes, crashes, smiley. Windows program built (1,595,904 bytes, about 100 KB more), neither it nor the Mac version has been run with the new planes.
+
+## 14. Flight physics checked against documents (user's wish, 2026-12-25)
+
+`make perf && build/perf` flies all planes over flat ground and compares 76 figures with documents; GitHub runs it with every change. `build/perf --top` climbs to the highest altitude on the autopilot.
+
+| Plane | Sources |
+|---|---|
+| Cessna 172S | Pilot's Operating Handbook 172SPHUS (befa.org): speeds, climb, cruise table, stall, glide, take-off, landing. Speeds there are indicated; near the stall the indicator shows about 5 to 8 kt less than the real figure |
+| A320-214 | EASA.A.064 issue 63 (limits, weights); Airbus, Getting to grips with fuel economy (holding fuel FL100 over weight, 250/300/.78, optimum level); OpenAP of TU Delft (mean climb rates of real flights, engine data of ICAO); Fenix Simulations (cruise fuel and N1 at FL350, 65 t); Wikipedia (field lengths of Airbus) |
+| 747-8 | Boeing D6-58326-3 rev. E: payload-range chart (fuel per mile over weight, read off by eye, about 2 %), runway charts; Wikipedia (43,100 ft) |
+| Bü 131 B | Wikipedia after Bridgeman 1946 and others: times to height, speeds; Hirth HM 504: power, rpm, consumption |
+| Me 262 A-1 | US Pilot's Handbook of 1945 (zenoswarbirdvideos.com): stall, runway, speeds, weights; Wikipedia: climb, ceiling, range; Deutsches Museum: consumption of the Jumo 004 |
+
+What was wrong before: no stratosphere, Mach number with the speed of sound at sea level, airspeed indicator without compressibility, propeller planes burned a thousandth of their fuel, Cessna engine 12 % too weak, A320 35 to 50 % too thirsty, Me 262 climbed three times too well at 9,000 m, Bücker had a ceiling of 2,500 m, altitude knob ended at 39,000 ft for all planes.
+Engines: thrust follows the corrected fan speed and the pressure, fuel follows thrust (`Jet::forces`). Propellers windmill when the engine stops. Wings break at 1.5 times the certified load.
+Fitted by an optimiser within physical limits: drag, wing efficiency, thrust over Mach number and pressure, propeller curves, stall angle. Taken from documents and not fitted: areas, weights, power, limits.
+Estimates without a document: roll rates (except A320), moments of inertia, tail sizes, stall speeds of the A320 and 747 without flaps, landing distance of the Me 262 (the game needs 850 m from 15 m, the handbook asks for a runway of 1,140 to 1,330 m).
+Not modelled: mixture lever, icing, engine limits over time, step climbs by themselves (a full 747 reaches about 34,800 ft and higher only after burning fuel).
+

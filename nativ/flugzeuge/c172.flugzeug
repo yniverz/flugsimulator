@@ -10,7 +10,7 @@ S 16.17                 # wing area, span, mean chord, aspect ratio, efficiency
 b 11.0
 c 1.49
 AR 7.48
-e 0.78
+e .7233
 emptyMass 767
 crew 165
 fuelMax 114
@@ -30,10 +30,11 @@ penMax 0.42             # gear: longest travel, stiffening, strongest force, fas
 penNl 0.22
 fnMax 60000
 vnMax 5.2
-gMax 7.5
-gMin -4
+gMax 5.7
+gMin -2.28
 vmax 185
 vmo 0
+ceil 14000              # highest altitude in ft the autopilot accepts
 wheelR 0.19
 steerMax 24
 steerHi 0.14
@@ -49,17 +50,18 @@ touch "rechte Tragfläche" 5.45 1.02 0.1
 touch "Rumpf" 0 -0.55 0
 touch "Kabine" 0 1.0 0
 touch "Leitwerk" 0 1.55 5.1
-qmax 482                # engine: torque in Nm, share left at idle, torque of the starter
+qmax 540                # engine: torque in Nm, share left at idle, torque of the starter
 qidle 0.152
 qstart 130
-ff 0.3                  # fuel per kWh
+ff .229                 # fuel per kWh
+ffidle 4.5              # kg per hour just to keep turning
 rpmfly 2300
 rpmidle 700
 propj 0 .1 .2 .3 .4 .5 .6 .7 .8 .9 1 1.1 1.3 2
-propct .098 .096 .093 .089 .083 .075 .0655 .0535 .0405 .027 .0125 -.002 -.030 -.09
-propcp .052 .053 .054 .0545 .0545 .053 .050 .0452 .038 .0285 .018 .006 -.010 -.03
-lift 4.95               # wing: lift slope, stall angles, incidence and washout, flap and aileron span
-stall 18.3
+propct .09901 .09698 .09395 .08991 .08343 .07538 .06584 .05511 .04172 .02729 .007 -.035 -.1 -.27
+propcp .06312 .06217 .06074 .05885 .05647 .05457 .05078 .04556 .03891 .0299 .01756 -.015 -.065 -.3
+lift 4.89               # wing: lift slope, stall angles, incidence and washout, flap and aileron span
+stall 20.58
 stallneg 13
 inc 3.7
 wash 3
@@ -69,8 +71,8 @@ ailk 0.40
 aildeg 17.5
 dcl 0 .34 .64 .84       # more lift and drag per flap step
 dcd 0 .010 .030 .062
-cd0 0.0095
-cdp 0.0245
+cd0 .006
+cdp .02601
 cdside 0.35
 dragz 3.2
 dragy 1.2
@@ -104,11 +106,13 @@ tauf 0.55
 [start]
 airV 54.0166666667
 airPit 1.6
-airThr .75
+airThr .67
 finalV 72
 finalFlaps 2
-finalThr .40
+finalThr .45
 vr 55
+airTrim -.161
+finalTrim -.465
 
 [lights]
 landing -1.95 .95 -.6

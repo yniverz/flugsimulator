@@ -10,7 +10,7 @@ S 122.6                 # wing area, span, mean chord, aspect ratio, efficiency
 b 34.1
 c 4.19
 AR 9.5
-e 0.80
+e .7686
 emptyMass 55000
 crew 0
 fuelMax 18700
@@ -28,10 +28,11 @@ penMax 0.85             # gear: longest travel, stiffening, strongest force, fas
 penNl 0.50
 fnMax 2.4e6
 vnMax 5.0
-gMax 4.2
-gMin -2
+gMax 3.75
+gMin -1.5
 vmax 385
 vmo 350
+ceil 39800              # highest altitude in ft the autopilot accepts
 wheelR 0.58
 steerMax 62
 steerHi 0.07
@@ -80,7 +81,7 @@ elerate 34
 ailk .050
 aildamp .46
 ailrate 3.2
-rollrate 15
+rollrate 18.77
 adverse .003
 rudmax 25
 rudv 150
@@ -93,10 +94,12 @@ idleapp 5
 n1max 98
 spool 19
 ram .035
-lapse1 1.05
-lapse2 .75
-ff0 270
-ff1 4300
+lapse1 1.23
+lapse2 1.25
+lapsen 1.013
+ff0 365
+tsfc 31.15              # kg of fuel per hour and kN of thrust, and how it grows with the Mach number
+tsfcm 1.509
 thrustarm 1.2
 revk .42
 revn1 71
@@ -114,10 +117,10 @@ spl .62
 sbl .42
 sbd .055
 spd .13
-cd0 .0085
-cdp .0118
+cd0 .006729
+cdp .0103
 cdgear .019
-mdd .74
+mdd .7679
 mdk 14
 cyb .30
 cma .75
@@ -135,14 +138,14 @@ mmo .82
 vclimb 300
 mcruise .78
 vle 280
-vlo 260
+vlo 250
 vrot 140
 brakelo 1.7
 brakemed 3.0
 fuellow 1500
 
 [start]
-cruiseV 228
+cruiseV 233.5
 cruisePit 2.2
 cruiseThr .72
 cruiseN1 82

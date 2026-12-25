@@ -94,3 +94,19 @@ With `displays dials` the panel is drawn from this section, in millimetres from 
 Values: `ias` (km/h) `alt` (m) `vsi` (m/s) `rpm rpm1 rpm2 egt1 egt2 fuel` (kg) `fuelpct flow oilt oilp flaps gear hour min sec trim hdg turn slip load loc glide dist` (km) `throttle park ground lowfuel one`.
 
 `tools/shape_bu131.py` and `tools/shape_me262.py` wrote the biplane and the jet fighter; `tools/plane_kit.py` has the parts they share, among them hulls with real cockpit openings.
+
+## Engines, fuel and limits in `[physics]`
+
+| Line | Meaning |
+|---|---|
+| `ceil` | highest altitude in ft that the autopilot accepts; 41000 (jets) or 14000 if missing |
+| `T0` | static thrust of one engine at sea level in N |
+| `lapse1 a`, `lapse2 b` | thrust over Mach number M: `1 - a M + b M^2` |
+| `lapsen` | thrust over air pressure: `(p / p0) ^ lapsen` |
+| `thin` | extra loss of old engines in very thin air, 0 to 1 |
+| `ff0` | kg of fuel per hour one engine needs to turn itself, at sea level |
+| `tsfc`, `tsfcm` | kg of fuel per hour and kN of thrust, grows with `1 + tsfcm M` |
+| `ff`, `ffidle` | propeller engines: kg per kWh, and kg per hour just to keep turning |
+
+A jet without `tsfc` is an older file: it keeps the old engine formula (`ff0`, `ff1`, thrust over air density).
+`make perf && build/perf` shows how to check numbers: `SET="cd0=.008 e=.8" build/perf a320` flies with other ones without changing the file.
