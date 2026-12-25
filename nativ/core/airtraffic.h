@@ -5,6 +5,7 @@
 #include "plane.h"
 #include "world.h"
 #include <functional>
+#include <map>
 struct GPath { std::vector<V2> p; std::vector<double> h, v; double len() const { return double(p.size()) - 1; } void at(double s, V2 &o, double &hd, double &vm) const; }; // one point per metre: place, direction, highest speed
 struct Way { double x, z, y; };
 struct Bot {
@@ -15,9 +16,9 @@ struct Bot {
 // Tower: runway times for the player(s). A slot is a time at which somebody lands (touches down) or starts (begins to roll).
 struct Ask { int who = 0, kind = 0, ap = 0, seq = 0; }; // what a player wants: kind 0 nothing, 1 landing, 2 take-off; a new seq is a new request
 struct Slot { enum St { Given, Clear, Done, Gone } st = Given; int who = 0, seq = 0, ap = 0; bool land = false; double at = 0; }; // Clear: cleared to land or to start; Gone: not used in time
-struct RwyMove { int id = 0, ap = 0, st = 0; /* 0 planned, 1 has its time, 2 under way */ bool land = false; double at = 0; }; // id: plane of the computer, or 1000 + player
+struct RwyMove { int id = 0, ap = 0, st = 0; /* 0 planned, 1 has its time, 2 under way */ bool land = false; double at = 0; bool wait = false; /* could go at once, but has to wait */ }; // id: plane of the computer, or 1000 + player
 struct AirTraffic {
-  std::vector<int> ids; /* who the players given to step() are */ std::vector<Slot> slots; std::vector<RwyMove> board; void tower(const std::vector<Ask> &asks); /* once or twice a second */ double reach(const Aircraft &a, int ap, bool land) const; /* seconds a player needs to the runway */ static constexpr double EARLY = 20, LATE_L = 75, LATE_S = 60; V2 uvOf(int ap, const V3 &p) const { return uv(ap, p); }
+  std::vector<int> ids; /* who the players given to step() are */ std::vector<Slot> slots; std::vector<RwyMove> board; std::map<int, double> told; void tower(const std::vector<Ask> &asks); /* once or twice a second */ double reach(const Aircraft &a, int ap, bool land) const; /* seconds a player needs to the runway */ static constexpr double EARLY = 20, LATE_L = 75, LATE_S = 60; V2 uvOf(int ap, const V3 &p) const { return uv(ap, p); }
   World &W; std::vector<std::unique_ptr<Bot>> b; Rng R{1}; int level = 0; double now = 0; std::function<void(const std::string &)> log;
   explicit AirTraffic(World &w) : W(w) {} void start(int level, double seed); void step(double dt, const std::vector<const Aircraft *> &players); void step(double dt, const Aircraft &p) { step(dt, std::vector<const Aircraft *>(size_t(!p.hidden), &p)); } Bot *find(int id) const { for (auto &q : b) if (q->id == id) return q->hidden() ? nullptr : q.get(); return nullptr; }
   int hits(Aircraft &me); /* touches the player's plane: which one */ void lose(Bot &q) { q.ph = Bot::Lost; q.T = 40; q.slot = false; } void adopt(Bot &q, bool nothing); /* goes on flying a plane whose state came from another computer */ std::vector<V3> route(const Bot &q) const; /* the way ahead of it, on the ground and in the air */ std::string text(const Bot &q) const; // what it is doing, for the display
