@@ -1,3 +1,4 @@
+#include <algorithm>
 #include "plane.h"
 #include "unpack.h"
 #include "platform.h"

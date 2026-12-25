@@ -18,7 +18,7 @@
   X(glGenFramebuffers, PFNGLGENFRAMEBUFFERSPROC) X(glGenRenderbuffers, PFNGLGENRENDERBUFFERSPROC) X(glGenTextures, PFNGLGENTEXTURESPROC) X(glGenVertexArrays, PFNGLGENVERTEXARRAYSPROC) X(glGenerateMipmap, PFNGLGENERATEMIPMAPPROC) \
   X(glGetActiveUniform, PFNGLGETACTIVEUNIFORMPROC) X(glGetError, PFNGLGETERRORPROC) X(glGetIntegerv, PFNGLGETINTEGERVPROC) X(glGetProgramInfoLog, PFNGLGETPROGRAMINFOLOGPROC) X(glGetProgramiv, PFNGLGETPROGRAMIVPROC) \
   X(glGetShaderInfoLog, PFNGLGETSHADERINFOLOGPROC) X(glGetString, PFNGLGETSTRINGPROC) X(glGetUniformBlockIndex, PFNGLGETUNIFORMBLOCKINDEXPROC) X(glGetUniformLocation, PFNGLGETUNIFORMLOCATIONPROC) \
-  X(glLinkProgram, PFNGLLINKPROGRAMPROC) X(glPixelStorei, PFNGLPIXELSTOREIPROC) X(glPolygonOffset, PFNGLPOLYGONOFFSETPROC) X(glReadBuffer, PFNGLREADBUFFERPROC) X(glReadPixels, PFNGLREADPIXELSPROC) \
+  X(glLinkProgram, PFNGLLINKPROGRAMPROC) X(glPixelStorei, PFNGLPIXELSTOREIPROC) X(glPolygonOffset, PFNGLPOLYGONOFFSETPROC) X(glReadBuffer, PFNGLREADBUFFERPROC) X(glReadPixels, PFNGLREADPIXELSPROC) X(glGetBufferSubData, PFNGLGETBUFFERSUBDATAPROC) \
   X(glRenderbufferStorageMultisample, PFNGLRENDERBUFFERSTORAGEMULTISAMPLEPROC) X(glScissor, PFNGLSCISSORPROC) X(glShaderSource, PFNGLSHADERSOURCEPROC) X(glTexImage2D, PFNGLTEXIMAGE2DPROC) \
   X(glTexImage2DMultisample, PFNGLTEXIMAGE2DMULTISAMPLEPROC) X(glTexImage3D, PFNGLTEXIMAGE3DPROC) X(glTexParameterf, PFNGLTEXPARAMETERFPROC) X(glTexParameteri, PFNGLTEXPARAMETERIPROC) X(glTexSubImage2D, PFNGLTEXSUBIMAGE2DPROC) \
   X(glUniform1f, PFNGLUNIFORM1FPROC) X(glUniform1fv, PFNGLUNIFORM1FVPROC) X(glUniform1i, PFNGLUNIFORM1IPROC) X(glUniform2f, PFNGLUNIFORM2FPROC) X(glUniform2fv, PFNGLUNIFORM2FVPROC) X(glUniform3f, PFNGLUNIFORM3FPROC) \
@@ -94,6 +94,7 @@ inline bool glLoad() { bool ok = true; auto get = [&](auto &p, const char *n) { 
 #define glPolygonOffset p_glPolygonOffset
 #define glReadBuffer p_glReadBuffer
 #define glReadPixels p_glReadPixels
+#define glGetBufferSubData p_glGetBufferSubData
 #define glRenderbufferStorageMultisample p_glRenderbufferStorageMultisample
 #define glScissor p_glScissor
 #define glShaderSource p_glShaderSource

@@ -62,3 +62,29 @@ bool platNetPoll(std::string &m) { if (!cur) return false; std::lock_guard<std::
 int platNetState() { return cur ? int(cur->state) : 0; }
 std::string platNetError() { if (!cur) return lastErr; std::lock_guard<std::mutex> g(cur->m); return cur->err; }
 void platNetClose() { if (!cur) return; cur->stop = true; if (write(cur->wake[1], "", 1)) {} cur.reset(); }
+// ---------------------------------------------------------------- updates: curl loads, the new program takes the place of the old file; the running one lives on in memory
+#include <climits>
+#include <cstdio>
+#include <sys/stat.h>
+#include <sys/wait.h>
+namespace { struct Get { std::mutex m; std::string d, err; int state = 1; }; std::shared_ptr<Get> get; }
+void platGet(const char *url, size_t max) {
+  auto g = get = std::make_shared<Get>(); std::thread([g, u = std::string(url), max] {
+    int p[2]; const std::string lim = std::to_string(max); pid_t c = -1; if (!pipe2(p, O_CLOEXEC)) { c = fork(); if (!c) { dup2(p[1], 1); const int n = open("/dev/null", O_WRONLY); dup2(n, 2); execlp("curl", "curl", "-fsSL", "--proto-redir", "=https", "--connect-timeout", "15", "--max-time", "900", "--max-filesize", lim.c_str(), "--", u.c_str(), (char *)nullptr); _exit(127); } close(p[1]); }
+    int st = -1; if (c > 0) { char b[65536]; ssize_t n; size_t all = 0; while ((n = read(p[0], b, sizeof b)) > 0 && (all += size_t(n)) <= max) { std::lock_guard<std::mutex> l(g->m); g->d.append(b, size_t(n)); } close(p[0]); while (waitpid(c, &st, 0) < 0 && errno == EINTR) {} }
+    std::lock_guard<std::mutex> l(g->m); if (st == 0) g->state = 2; else { g->state = 3; const int k = c > 0 && WIFEXITED(st) ? WEXITSTATUS(st) : 0; g->err = k == 127 ? "Zum Laden fehlt das Programm curl." : k == 22 ? "Auf der Update-Seite liegt noch keine Version." : k == 6 || k == 7 ? "Die Update-Seite ist nicht erreichbar." : ""; }
+  }).detach();
+}
+int platGetPoll(std::string &d, std::string &err, size_t &got) { if (!get) return 0; std::lock_guard<std::mutex> l(get->m); got = get->d.size(); const int s = get->state; if (s == 2) d = std::move(get->d); if (s == 3) err = get->err; if (s > 1) get->state = 0; return s; }
+const char *platAsset() {
+#ifdef __x86_64__
+  return "Flugsimulator-Linux";
+#else
+  return "";
+#endif
+}
+static std::string self() { if (const char *e = getenv("FLUGSIMULATOR_EXE")) return e; char b[PATH_MAX]; const ssize_t n = readlink("/proc/self/exe", b, sizeof b - 1); return n > 0 ? std::string(b, size_t(n)) : ""; }
+std::string platInstall(const std::string &d) {
+  const std::string p = self(), t = p + ".neu"; const int f = p.empty() ? -1 : open(t.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0755); if (f < 0) return "Das Programm lässt sich hier nicht ersetzen: " + p; size_t n = 0; while (n < d.size()) { const ssize_t k = write(f, d.data() + n, d.size() - n); if (k <= 0) break; n += size_t(k); } bool ok = n == d.size() && !fchmod(f, 0755) && !fsync(f); ok &= !close(f); if (!ok || rename(t.c_str(), p.c_str())) { unlink(t.c_str()); return "Das Programm lässt sich hier nicht ersetzen: " + p; } return {};
+}
+std::string platRestart() { const std::string p = self(); const pid_t c = fork(); if (c < 0) return "Der Neustart hat nicht geklappt. Bitte das Programm selbst neu starten."; if (!c) { unsetenv("FLUGSIMULATOR_EXE"); unsetenv("FLUGSIMULATOR_DIR"); setsid(); execl(p.c_str(), p.c_str(), (char *)nullptr); _exit(1); } return {}; }

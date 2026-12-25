@@ -1,12 +1,12 @@
 # Multiplayer server
 
-One file, needs [Node.js](https://nodejs.org) 18 or later and no packages. Everybody who knows the address flies in the same world.
+Needs [Node.js](https://nodejs.org) 18 or later and no packages. Everybody who knows the address flies in the same world.
 
 ```bash
 node server.js
 ```
 
-It listens on port 8747. In the game: menu, *Mehrspieler*, enter name, address and, if the server has one, the password, *Verbinden*. In a browser the address shows how many players are online.
+It listens on port 8747. In the game: menu, *Mehrspieler*, enter name, address and, if the server has one, the password, *Verbinden*. Opened in a browser, the same address shows the [flight radar](#flight-radar).
 
 | Option | Meaning |
 |---|---|
@@ -15,12 +15,32 @@ It listens on port 8747. In the game: menu, *Mehrspieler*, enter name, address a
 | `--wx 1 --hour 10 --wind 6 --wdir 100 --turb 0.15 --ai 2` | world at the start: weather 0 to 6 as in the menu, time, wind in knots and direction, turbulence 0 to 1, traffic 0 to 3 |
 | `--password ...` | players have to enter this password; better as the environment variable `PASSWORD`, because everybody on the machine can see the options of a running program |
 | `--fixed` | players cannot change weather, time and traffic |
+| `--no-radar` | no flight radar, a browser only gets the number of players |
 
 ## Which address to type in
 
 - `flug.example.de` connects encrypted (`wss://`, port 443), so a web server with a certificate has to stand in front, see below.
 - `192.168.1.20`, `localhost` or `name.local` connect without encryption on port 8747, for the home network.
 - `ws://...` or `wss://...` with port and path forces one of them.
+
+## Flight radar
+
+`http://192.168.1.20:8747` or `https://flug.example.de` in any browser: a live map of the world with everybody who is flying, on the computer and on the phone.
+
+- Every plane with height, speed, climb, course and position, updated every second; click one for the way it has flown, its height and speed over time, engine, flaps, gear and lights, and to follow it
+- Planes of the computer also with what they are doing, where they come from and are going, the way ahead, the expected arrival, landing clearance and stand
+- Airports with arrivals and departures and their times (click the name), search, weather, wind and time in the game
+
+Good to know:
+
+- **It is open to everybody who knows the address, also when the server has a password:** the names and positions of the players can be seen without it. `--no-radar` switches it off.
+- The planes of the computer are flown by the game of one player, so without players the map is empty.
+- A player has a destination only after asking the tower for a landing time in the game.
+- Distances and times are estimates, usually right to within a minute. With games older than the tower the way ahead is estimated too, and planes that have to wait for the runway arrive later than shown.
+- It needs `radar.js` and the folder `radar/` next to `server.js`. Without them the server works as before, only without the map.
+- About 7 KB/s for each open page with full traffic, at most 200 pages at once.
+
+`node tools/test_radar.js` tests it without the game. `tools/make_map.js` draws the map again from the game's world, only needed when the world changes.
 
 ## Behind a web server
 
@@ -48,7 +68,7 @@ Start it with `--host 127.0.0.1` then, so that it can only be reached through th
 
 ## Keep it running (systemd)
 
-`/etc/systemd/system/flugsimulator.service`:
+Copy the whole folder `server/` to `/opt/flugsimulator`. `/etc/systemd/system/flugsimulator.service`:
 
 ```ini
 [Service]

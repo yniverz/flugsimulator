@@ -15,13 +15,23 @@ The game's interface is in German.
 
 - **Five planes:** Cessna 172 and Airbus A320, and in the native version also the Boeing 747-8, the Bücker Bü 131 Jungmann (a biplane of 1936 with two open cockpits) and the Messerschmitt Me 262 (the first jet fighter in service), each with its own flight model, 3D cockpit, clickable controls and working displays
 - **Autopilot** with ILS approach and automatic landing in the jets; Airbus fly-by-wire or a conventional yoke
-- **Air traffic:** planes of the computer park, taxi, take off, fly and land at all three airports, airliners pass high above. Click one in an outside view (or press Tab) and the cameras follow it
+- **Air traffic:** planes of the computer park, taxi, take off, fly and land at all three airports, airliners pass high above. Click one in an outside view (or press Tab) and the cameras follow it; the tower shows the planned order and gives you your own slot
 - **Multiplayer:** everybody on a server flies in the same world, with shared weather, time and air traffic; own plane files are passed on automatically. See [server/README.md](server/README.md)
 - **World** with towns, moving traffic, bridges, airports, mountains and sea, by day and night and in different weather
 - **Crashes** with break-up, fire and debris, contrails, exhaust shimmer, Doppler sound
 - **Cameras:** cockpit, chase, orbit, a spectator with a telephoto lens and a free camera
 
 The native version contains things the browser version does not: the 747, the Bü 131, the Me 262, planes as files, better clouds and edges, and more.
+
+## Download
+
+Ready-made versions are on the [release page](https://github.com/yniverz/flugsimulator/releases/latest): `Flugsimulator.exe` for Windows, `Flugsimulator-Mac.zip` (or the plain executable `Flugsimulator-Mac`) for Macs with Apple Silicon, `Flugsimulator-Linux` for x86-64. Inside the game, *Version* at the bottom of the menu looks for a newer one and installs it.
+
+They are not signed by Apple or Microsoft, so the system warns about a file downloaded with a browser. On a Mac this removes the block:
+
+```bash
+xattr -dr com.apple.quarantine Flugsimulator.app
+```
 
 ## Building the native version
 
@@ -76,7 +86,10 @@ Every plane is a readable text file, see [`nativ/flugzeuge/`](nativ/flugzeuge/) 
 | Space, B | brakes |
 | K, 6 | autopilot, ILS approach with autoland (jets) |
 | C, 1 to 4, 0 | cameras, free camera |
+| Shift + 4 | camera on the closest tower |
 | Click, Tab, X | from outside: look at another plane, next plane, back to your own |
+| Enter, Shift + Enter | tower: who lands and starts when; ask for your own slot or give it back |
+| Y, Shift + Y | name tags; way of the computer's plane you are watching |
 | N, P, R, Esc | map, parking brake, restart, menu |
 
 The full list is in the game's help.

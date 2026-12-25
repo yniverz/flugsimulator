@@ -13,7 +13,7 @@ struct Lt { V3 sun, sunT, dir, col, au, ad, moon; double night = 0; bool moonlit
 struct GMesh { GLuint vao = 0, buf = 0; int n = 0; };
 struct Wreck; struct Trails; struct Plane;
 struct Other { Aircraft *ac; V3 pos; Quat q; double sun; bool ll; const CockpitState *cp; }; // further planes in the picture
-struct Scene { std::vector<Other> others; V3 cam; Mat3 R; double fov = 1; V3 pos; Quat q; Aircraft *ac = nullptr; bool inside = false; CockpitState *cp = nullptr; Wreck *wreck = nullptr; double ll = 0, sunVis = 1, camDist = 10, grey = 0; bool hyper = true, tele = false; double zoomK = 1; bool hasFocus = false; V3 focus; bool hasVel = false; V3 vel; };
+struct Scene { std::vector<Other> others; V3 cam; Mat3 R; double fov = 1; V3 pos; Quat q; Aircraft *ac = nullptr; bool inside = false; CockpitState *cp = nullptr; Wreck *wreck = nullptr; std::vector<Wreck *> wrecks; /* of other players */ double ll = 0, sunVis = 1, camDist = 10, grey = 0; bool hyper = true, tele = false; double zoomK = 1; bool hasFocus = false; V3 focus; bool hasVel = false; V3 vel; };
 struct Lamp { V3 w, c; double I, E; V3 d; double a, b; };
 struct TypeGfx { const Plane *p = nullptr; std::string err; std::map<std::string, GMesh> m; std::map<std::string, std::vector<float>> cpu; std::vector<HotSpot> hot; V3 eye; GLuint tex = 0, art = 0, reg = 0; Canvas artC; };
 struct Rgba { GLuint t = 0, f = 0; int w = 0, h = 0; };
@@ -29,7 +29,9 @@ struct Renderer {
   // cars and lamps (traffic_gl.cpp)
   void initCars(); void updateCars(const V3 &cam, double night, double dt, const Scene &S); void drawCars(int pass, const float *cas); void drawBeams(); GLuint vLm = 0, vCl = 0, vFc = 0, bCl = 0; int nLm = 0, nCl = 0, nFc = 0; std::vector<float> dCl; float rsU[NROAD * 2], rbU[16] = {};
   bool bridgeSpots(V3 &arch, V3 &lng) const; void initTrails(); bool drawTrails(const Scene &S, const Rgba &h0); // trails.cpp
-  void initCrash(); void drawWreck(Wreck &w, int pass, const V3 &cam, const V3 &base, double sunV); void drawParticles(Wreck &w, const V3 &cam, const Mat3 &R, double sunV); // crash.cpp
+  std::map<int, bool> covered; /* tag: behind parts of the cockpit */ void probeCockpit(const std::vector<std::pair<int, V2>> &at); /* asks at some places of the picture (0 to 1, y up); the answer comes some pictures later, so nothing has to wait */ struct { GLuint b = 0; int age = 0; std::vector<int> id; } probe;
+  void drawRoute(const std::vector<V3> &l, double t); /* a line in the finished picture, faint behind hills and houses */ GLuint rtP = 0, rtV = 0, rtB = 0; int rtN = 0;
+  void initCrash(); void drawWreck(Wreck &w, int pass, const V3 &cam, const V3 &base, double sunV); void drawParticles(Wreck &w, const V3 &cam, const Mat3 &R, double sunV, bool inside); // crash.cpp
   void initPanelTex(); void panelTex(TypeGfx &t); // cockpit textures (panels.cpp)
 private:
   struct Grid { GLuint vao, ib; int n, c = 0; std::vector<float> data; } g64, g32; struct TreeBuf { GLuint vao, ib; int per, c = 0; std::vector<float> data;  int rep = 1; } trA, trC, trS, trT; struct Bld { GLuint vao; int n, c; double x, z, r; }; std::vector<Bld> blds; GLuint vL, bL; int nL, oDyn; GLuint fTS, tTS, tSky, fSky, fSA, tSA, tCas; struct Cas { GLuint f; bool c = false, hasD = false; V3 p, d; double ext = 0; } cas[3];

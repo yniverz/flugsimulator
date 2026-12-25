@@ -18,6 +18,12 @@ build/gen/shaders_gen.h: tools/pack.js tools/pack_shaders.js tools/patches.js to
 	@mkdir -p build/gen; node tools/pack_shaders.js "$(CURDIR)/.." $@
 build/gen/planes_gen.h: tools/pack.js tools/pack_planes.js $(PLANES)
 	@mkdir -p build/gen; node tools/pack_planes.js $@ $(PLANES)
+# the version is the number of commits, so a build of the same state has the same number everywhere
+VERSION := $(shell git rev-list --count HEAD 2>/dev/null || echo 0)
+build/gen/version.h: FORCE
+	@mkdir -p build/gen; echo '#define VERSION $(VERSION)' | cmp -s - $@ || echo '#define VERSION $(VERSION)' > $@
+FORCE:
+build/mac/update.o build/linux/update.o build/win/update.o: build/gen/version.h
 build/mac/%.o: core/%.cpp $(HDR)
 	@mkdir -p build/mac; $(CXX) $(CFLAGS) $(if $(filter canvas unpack,$*),-O3 -fno-math-errno) -c $< -o $@
 build/mac/main.o: platform/mac/main.mm $(HDR)
@@ -63,4 +69,4 @@ check: mac
 	@otool -L $(BIN) | tail -n +2 | awk '{print $$1}' | grep -v '^/System/Library/\|^/usr/lib/' && { echo "foreign library"; exit 1; } || echo "libraries: system only"
 tests: ; @tests/run.sh
 clean: ; rm -rf build
-.PHONY: mac linux win single check tests clean
+.PHONY: FORCE mac linux win single check tests clean
