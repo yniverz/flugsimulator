@@ -5,7 +5,7 @@
 #include <OpenGL/gl3ext.h>
 inline bool glLoad() { return true; }
 #else
-#include "gl_win.h"
+#include "gl_load.h"
 #endif
 #ifndef GL_TEXTURE_MAX_ANISOTROPY_EXT
 #define GL_TEXTURE_MAX_ANISOTROPY_EXT 0x84FE

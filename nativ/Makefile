@@ -1,5 +1,6 @@
 # make mac     build/Flugsimulator.app
 # make single  build/Flugsimulator, one plain executable without a bundle
+# make linux   build/linux/flugsimulator (X11; needs clang and the dev packages of libGL, X11, freetype, fontconfig, alsa)
 # make check   original untouched, size limit, all shaders compile, only system libraries
 # make tests   number comparisons with the original (needs Node)
 LIMIT   := 1474560
@@ -28,10 +29,18 @@ single: build/Flugsimulator
 build/Flugsimulator: $(OBJ) platform/mac/Info.plist platform/icon/256.png
 	@$(CXX) $(CFLAGS) $(OBJ) $(LIBS) -Wl,-dead_strip -Wl,-x -Wl,-sectcreate,__TEXT,__info_plist,platform/mac/Info.plist -Wl,-sectcreate,__TEXT,__icon,platform/icon/256.png -o $@.new; strip -x $@.new; codesign -s - -i local.flugsimulator -f $@.new 2>/dev/null; mv $@.new $@ # a running copy stays intact
 	@s=$$(stat -f %z $@); echo "single file: $$s bytes ($$((s*100/$(LIMIT))) % of the limit)"; [ $$s -le $(LIMIT) ]
+linux: build/linux/flugsimulator
+LFLAGS  := -std=c++20 -O2 -fno-rtti -ffp-contract=off -ffunction-sections -fdata-sections -Wall -Wno-misleading-indentation -Wno-parentheses $(shell pkg-config --cflags freetype2 fontconfig 2>/dev/null)
+build/linux/%.o: core/%.cpp $(HDR)
+	@mkdir -p build/linux; clang++ $(LFLAGS) $(if $(filter canvas,$*),-O3 -fno-math-errno) -c $< -o $@
+build/linux/main.o: platform/linux/main.cpp $(HDR)
+	@mkdir -p build/linux; clang++ $(LFLAGS) -c $< -o $@
+build/linux/flugsimulator: $(CORE:core/%.cpp=build/linux/%.o) build/linux/main.o
+	@clang++ $^ -Wl,--gc-sections -s -lGL -lX11 -lfreetype -lfontconfig -ldl -lpthread -o $@; echo "$@: $$(stat -c %s $@) bytes"
 check: mac
 	@cd .. && shasum -a 256 -c nativ/original/original.sha256 --quiet && echo "original: untouched"
 	@$(BIN) --check
 	@otool -L $(BIN) | tail -n +2 | awk '{print $$1}' | grep -v '^/System/Library/\|^/usr/lib/' && { echo "foreign library"; exit 1; } || echo "libraries: system only"
 tests: ; @tests/run.sh
 clean: ; rm -rf build
-.PHONY: mac single check tests clean
+.PHONY: mac linux single check tests clean

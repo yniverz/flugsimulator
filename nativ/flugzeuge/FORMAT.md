@@ -4,7 +4,7 @@ A plane is one text file (UTF-8). It holds data only, no program code. The three
 `c172.flugzeug`, `a320.flugzeug`, `b748.flugzeug`. The easiest way to a new plane is to copy the most similar one and change it.
 
 **Loading:** drop the file on the game window, or use "Flugzeug laden …" in the menu. The game keeps a copy in
-`~/Library/Application Support/Flugsimulator/Flugzeuge`. A folder `Flugzeuge` next to the game is read as well.
+`~/Library/Application Support/Flugsimulator/Flugzeuge` (Linux: `~/.config/flugsimulator/Flugzeuge`). A folder `Flugzeuge` next to the game is read as well.
 To remove a plane, delete its file there. "Vorlagen sichern …" (or `Flugsimulator --export <folder>`) writes the three built-in planes as files.
 If something is wrong in a file, the game names the line. A name that exists already is replaced by the new version.
 
@@ -37,7 +37,7 @@ If something is wrong in a file, the game names the line. A name that exists alr
 
 | Statement | Meaning |
 |---|---|
-| `hull NAME mat` + rows `z halfwidth top bottom middle [roundness] [lobe halfwidth, lobe middle, top of the lower lobe]` | fuselage; `curve=cubic` smooth, `step=` length of the segments, `seg=` points around |
+| `hull NAME mat` + rows `z halfwidth top bottom middle [roundness] [lobe halfwidth, lobe middle, top of the lower lobe]` | fuselage; with a lobe the cross-section is two ellipses joined by straight walls that touch both (747: upper deck); `curve=cubic` smooth, `step=` length of the segments, `seg=` points around |
 | `wing NAME` / `fin NAME` + rows `position height/x leading-edge chord thickness camber twist` | only defines a surface |
 | `skin SURFACE from to pieces chord-from chord-to mat` | builds a piece of it; flaps are simply `.7` to `1` |
 | `hinge NAME SURFACE from to chord` | hinge line for `[move]` |
