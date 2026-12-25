@@ -49,7 +49,7 @@ build/win/main.o: platform/win/main.cpp $(HDR)
 build/win/res.o: platform/win/app.rc platform/win/app.manifest platform/win/icon.ico
 	@mkdir -p build/win; x86_64-w64-mingw32-windres -I platform/win $< -O coff -o $@
 build/win/Flugsimulator.exe: $(CORE:core/%.cpp=build/win/%.o) build/win/main.o build/win/res.o
-	@clang++ $(WTARGET) -Os -flto -fuse-ld=lld -static -mwindows -Wl,--gc-sections -Wl,--stack,8388608 -s $^ -lopengl32 -lgdi32 -lshell32 -lole32 -luuid -lpthread -o $@
+	@clang++ $(WTARGET) -Os -flto -fuse-ld=lld -static -mwindows -Wl,--gc-sections -Wl,--stack,8388608 -Wl,--no-insert-timestamp -s $^ -lopengl32 -lgdi32 -lshell32 -lole32 -luuid -lpthread -o $@
 	@s=$$(wc -c < $@ | tr -d ' '); echo "$@: $$s bytes ($$((s*100/$(LIMIT))) % of the limit)"; [ $$s -le $(LIMIT) ] || { echo "TOO LARGE"; exit 1; }
 check: mac
 	@cd .. && shasum -a 256 -c nativ/original/original.sha256 --quiet && echo "original: untouched"
