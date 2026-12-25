@@ -65,7 +65,7 @@ protected:
 std::unique_ptr<Aircraft> makeAircraft(const Plane &p);
 struct Skywriter { virtual ~Skywriter() {} virtual bool step(Aircraft &ac, double dt) = 0; }; // smiley autopilot, trails.cpp
 struct Autopilot { // Cessna: heading and altitude hold. The A320 fields live here too.
-  bool on = false, nav = false; double hdg = 0, alt = 1000, i = 0, up = NIL, dn = NIL; /* highest rate of climb and descent in ft/min chosen by the pilot, NIL: as the autopilot likes */ double rate(const Aircraft &ac, bool climb) const; void limit(const Aircraft &ac, bool climb, int dir); std::shared_ptr<Skywriter> sky;
+  bool on = false, nav = false; double hdg = 0, alt = 1000, i = 0, up = NIL, dn = NIL; /* highest rate of climb and descent in ft/min chosen by the pilot, NIL: as the autopilot likes */ double rate(const Aircraft &ac, bool climb) const; void limit(const Aircraft &ac, bool climb, int dir); void resume(Aircraft &ac); /* on, with the values that are set; engage() takes the present ones */ void athr(Aircraft &ac, bool on); /* the same for the autothrust */ std::shared_ptr<Skywriter> sky;
   bool ath = false; double sel = NIL, selM = NIL; bool mach = false; /* above about 29,000 ft speeds are selected as Mach number */ bool managed() const { return nil(sel) && nil(selM); } void bump(const Aircraft &ac, int dir, int step); void hold(const Aircraft &ac); std::string appr, lat, ver; double phi = 0, gam = 0; const Runway *rw = nullptr;
   virtual ~Autopilot() {}
   virtual void tick(Aircraft &ac, double dt) { if (on) { if (ac.onGround) on = false; else step(ac, dt); } } virtual void engage(Aircraft &ac); virtual void step(Aircraft &ac, double dt);

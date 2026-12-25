@@ -112,6 +112,8 @@ void Aircraft::crash(const std::string &msg) { impact = {msg, pos, q, vel, om}; 
 
 void Autopilot::engage(Aircraft &ac) { on = true; sky = nullptr; hdg = jsRound(ac.hdg); alt = jsRound(ac.pos.y / FT / 100) * 100; i = ac.ctl.pitch; }
 double Autopilot::rate(const Aircraft &ac, bool climb) const { const double v = climb ? up : dn; return !nil(v) ? v : ac.jet() ? climb ? 2500 : 2200 : climb ? 650 : 600; } // ft/min; the built-in values are rounded
+void Autopilot::resume(Aircraft &ac) { const double h = hdg, y = alt, s = sel, m = selM; engage(ac); hdg = h; alt = y; sel = s; selM = m; }
+void Autopilot::athr(Aircraft &ac, bool o) { const double s = sel, m = selM; setAth(ac, o); sel = s; selM = m; }
 void Autopilot::limit(const Aircraft &ac, bool climb, int dir) { const double st = ac.jet() ? 100 : 50; (climb ? up : dn) = clamp((jsRound(rate(ac, climb) / st) + dir) * st, st, ac.jet() ? 6000 : 1500); }
 void Autopilot::step(Aircraft &ac, double dt) {
   if (sky) { auto s = sky; if (!s->step(ac, dt)) { sky = nullptr; engage(ac); } return; }
