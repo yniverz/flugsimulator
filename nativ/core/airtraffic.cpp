@@ -25,7 +25,7 @@ GPath AirTraffic::road(int ap, const std::vector<V2> &c, double r, double vmax, 
 // ---------------------------------------------------------------- beginning
 int AirTraffic::freeStand(int ap, int kind) const { for (int i = 0; i < NST; i++) if (ST[i].ap == ap && (ST[i].size > 0) == (kind > 0)) { bool f = true; for (auto &q : b) f &= q->stand != i; for (auto &o : me) if (o.ground) { const V2 m = uv(ap, o.p); f &= hyp(m.x - ST[i].u, m.y - ST[i].v) > o.r + 10; } if (f) return i; } return -1; }
 void AirTraffic::start(int lv, double seed) {
-  R = Rng(seed); level = std::clamp(lv, 0, 3); b.clear(); told.clear(); now = 0; for (double &x : lastTo) x = -1e9; for (int i = 0; i < COUNT[level]; i++) {
+  R = Rng(seed); level = std::clamp(lv, 0, 3); if (gone) for (auto &q : b) gone(q->a.get()); craft.clear(); b.clear(); told.clear(); now = 0; for (double &x : lastTo) x = -1e9; for (int i = 0; i < COUNT[level]; i++) {
     const Role &r = RL[i]; auto q = std::make_unique<Bot>(); q->id = i + 1; q->kind = r.kind; q->pl = &builtin(r.plane); q->a = makeAircraft(*q->pl); Aircraft &a = *q->a; a.init(&W); a.cp = &q->cp; a.tint = r.col.x < 0 ? q->pl->look.base : r.col; q->stand = r.stand; q->seed = i * 1.7 + 1; double z = 0, n = 0; for (int k = 0; k < a.K().nWheel; k++) if (!a.K().wheels[k].steer) { z += a.K().wheels[k].p.z; n++; } q->zm = n ? z / n : 0; b.push_back(std::move(q));
     Bot &B = *b.back(); if (r.kind == 2) { init(B, true); continue; } B.ap = B.to = ST[r.stand].ap; if (r.wait < 0) spawnFar(B); else { init(B, true); B.T = r.wait * (.8 + .4 * R()); } }
 }
