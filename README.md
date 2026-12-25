@@ -2,7 +2,7 @@
 
 A realistic flight simulator in two versions that share one design:
 
-- **Native** ([`nativ/`](nativ/)): C++20 and OpenGL 4.1, a single program of about 1.3 MB without any libraries beyond the system's own. macOS on Apple Silicon.
+- **Native** ([`nativ/`](nativ/)): C++20 and OpenGL 4.1, a single program of about 1.3 MB without any libraries beyond the system's own. macOS on Apple Silicon, and Linux (X11).
 - **Browser** ([`Flugsimulator.html`](Flugsimulator.html)): the original, one static HTML file. Download it and open it, no server needed.
 
 The game's interface is in German.
@@ -31,7 +31,16 @@ make check    # original untouched, shaders compile, size limit, system librarie
 make tests    # compares the numbers with the browser version
 ```
 
-The program is signed locally only. A Windows version is planned but does not exist yet.
+The program is signed locally only.
+
+On Linux (needs `clang`, [Node.js](https://nodejs.org) and, on Debian or Ubuntu, `libgl-dev libx11-dev libfreetype-dev libfontconfig-dev libasound2-dev`):
+
+```bash
+cd nativ
+make linux    # build/linux/flugsimulator
+```
+
+It needs OpenGL 4.1. The Linux version is new and has only been tested with a software renderer so far, not on a real graphics card, and without sound or gamepad. F11 switches to full screen. A Windows version is planned but does not exist yet.
 
 ## Your own planes
 
@@ -69,4 +78,4 @@ The browser version stays frozen: the native build reads its shaders and `make c
 
 ## Accuracy
 
-This is a game, not training software. Main dimensions, weights and engine data follow published sources; fine handling values and some positions are estimates. The airline is fictional. The project is not connected to Cessna, Airbus or Boeing.
+This is a game, not training software. Main dimensions, weights and engine data follow published sources; fine handling values are estimates. The outline of the 747-8 is measured from the drawings in Boeing's airport planning document D6-58326-3 (rev. E). The airline is fictional. The project is not connected to Cessna, Airbus or Boeing.
