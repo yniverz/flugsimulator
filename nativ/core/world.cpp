@@ -52,6 +52,10 @@ void gradeRoads(float *H, int N) {
 }
 
 World::World(std::vector<float> &&heights, int n, std::vector<uint8_t> &&m, int mn) : h(std::move(heights)), N(n), cell(W_SIZE / n), mat(std::move(m)), MN(mn) { minmax(); treeTiles(); initBlocks(); buildTowns(); buildAirports(); buildFarms(); }
+World::World(int) : N(0), cell(1), MN(0) { addRunways(); } // only what planes of the computer need, for the server
+void World::addRunways() {
+  for (int i = 0; i < NAIR; i++) for (int s : {-1, 1}) { const Airport &a = AIRPORTS[i]; double hdg = wrap360(a.hdg + (s > 0 ? 180 : 0)); V2 p = apPos(a, s * a.hl * 1000, 0); int n = int(jsRound(hdg / 10)); char b[8]; snprintf(b, 8, "%02d", (n ? n : 36) & 63); runways.push_back({&a, i, hdg, p.x, p.y, a.elev, a.hl * 2000, b}); }
+}
 double World::height(double x, double z) const {
   double tx = (x + W_HALF) / cell, tz = (z + W_HALF) / cell; if (!(tx >= 0 && tz >= 0 && tx < N - 1 && tz < N - 1)) return -160;
   int i = int(tx), j = int(tz); double fx = tx - i, fz = tz - j; const float *p = &h[size_t(j) * N + i]; return lerp(lerp(p[0], p[1], fx), lerp(p[N], p[N + 1], fx), fz);
@@ -185,7 +189,7 @@ void World::buildAirports() {
     if (big) for (int s : {-1, 1}) for (int d = 30; d <= 720; d += 30) { static const double W11[] = {-14, -11, -8, -5, -2, 0, 2, 5, 8, 11, 14}, W3[] = {-1.8, 0, 1.8}; const double *w = d == 300 ? W11 : W3; for (int k = 0; k < (d == 300 ? 11 : 3); k++) lights.push_back(Lt(s * (hl + d), w[k], wh, 5, 1.2)); lights.push_back(Lt(s * (hl + d), 0, {1, 1, 1}, d > 300 ? 9 : 0, 1.4, -1 - d / 90.)); }
     for (int s : {-1, 1}) { static const double an[] = {2.5, 2.83, 3.17, 3.5}; Papi p; for (int i = 0; i < 4; i++) p.l[i] = Lt(s * (hl - 290), s * (a.hw + 15 + (3 - i) * 8), wh, 14, .8, an[i]); double h = (a.hdg + (s > 0 ? 180 : 0)) * DEG; V2 q = apPos(a, s * hl, 0); p.x = q.x; p.z = q.y; p.dir = {S(h), -std::cos(h)}; papi.push_back(p); }
   }
-  for (int i = 0; i < NAIR; i++) for (int s : {-1, 1}) { const Airport &a = AIRPORTS[i]; double hdg = wrap360(a.hdg + (s > 0 ? 180 : 0)); V2 p = apPos(a, s * a.hl * 1000, 0); int n = int(jsRound(hdg / 10)); char b[8]; snprintf(b, 8, "%02d", (n ? n : 36) & 63); runways.push_back({&a, i, hdg, p.x, p.y, a.elev, a.hl * 2000, b}); }
+  addRunways();
 }
 bool World::onPavement(double x, double z) const {
   for (auto &a : AIRPORTS) {

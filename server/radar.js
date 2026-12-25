@@ -1,5 +1,5 @@
 // The radar page of the multiplayer server: a live map of everybody who is flying, for any browser.
-// It only listens: positions of the players and the traffic come through server.js anyway. This file unpacks them, remembers the way every plane has flown and sends all of it to the open pages once a second (server-sent events).
+// It only listens: positions of the players come through server.js anyway, the planes of the computer from traffic.js. This file unpacks them, remembers the way every plane has flown and sends all of it to the open pages once a second (server-sent events).
 // The binary formats are NState::put and message A in nativ/core/net.cpp; the lists of planes and phases follow nativ/core/airtraffic.*.
 'use strict';
 const fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto');
@@ -31,7 +31,7 @@ module.exports = function radar({ clients, now, world, log }) {
   const rest = (f, l) => { // the part of a known way that still lies ahead: from the end of the nearest piece
     let best = 1e12, k = 0; for (let i = 1; i < l.length; i++) { const [ax, az] = l[i - 1], dx = l[i][0] - ax, dz = l[i][1] - az, u = Math.max(0, Math.min(1, ((f.x - ax) * dx + (f.z - az) * dz) / (dx * dx + dz * dz || 1))), d = Math.hypot(ax + dx * u - f.x, az + dz * u - f.z); if (d < best - 1) { best = d; k = u === 0 && i === 1 ? 0 : i; } } return l.slice(k); };
   const length = (f, l) => { let x = f.x, z = f.z, s = 0; for (const p of l) { s += Math.hypot(p[0] - x, p[1] - z); [x, z] = p; } return s; };
-  function traffic(m) { // message A from the one who flies the traffic
+  function traffic(m) { // message A, as the players get it
     if (m.length < 11) return; const n = m[10], t = now(); if (m.length < 11 + n * 65) return; bots.clear(); botsAt = t;
     for (let i = 0; i < n; i++) { const o = 11 + i * 65, s = readState(m, o + 1), e = o + 57; if (s) bots.set(m[o], { s, ph: Math.min(m[e], 13), ap: m[e + 1] % AP.length, to: m[e + 2] % AP.length, stand: m.readInt8(e + 3), wi: m[e + 4], slot: !!(m[e + 5] & 1), orbit: !!(m[e + 5] & 4) }); }
     // what newer games add, each part with a number in front, as in case 'A' of Game::netMessage: 1 the way ahead of one plane in turn, 2 the list of the tower. Nothing is taken over before the whole rest has been read

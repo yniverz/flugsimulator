@@ -25,7 +25,7 @@ struct Traffic;
 struct World : Env {
   std::vector<float> h; int N; double cell; std::vector<uint8_t> mat; int MN; std::unordered_map<int, std::vector<Obs>> obs; std::vector<BGroup> buildings; std::vector<Light> lights; std::vector<Papi> papi; std::vector<Prop> props; struct { V3 p; double s = 1; } towers[NAIR]; /* foot and size: 1 is 35 m high */ std::vector<float> lamps; std::vector<Runway> runways;
   struct Pyr { int n; std::vector<float> mi, ma; }; std::vector<Pyr> pyr; double maxH = 0; std::vector<uint8_t> tt, blk, exA, eyA, city; double range[NROAD][2]; Entry entry[NCHAIN]; const float *nz = nullptr; Traffic *traffic = nullptr;
-  World(std::vector<float> &&heights, int N, std::vector<uint8_t> &&mat, int MN);
+  World(std::vector<float> &&heights, int N, std::vector<uint8_t> &&mat, int MN); explicit World(int); void addRunways();
   double height(double x, double z) const override; V2 slope(double x, double z) const override; double matAt(double x, double z, int c) const; V2 bounds(int lvl, double x, double z) const;
   bool nearObstacle(double x, double z) const override; bool obstacle(double x, double y, double z) const override; bool obstacleAt(double x, double y, double z, V3 &n) const; double canopy(double x, double z) const override; double nzR(double u, double v) const;
   int eX(int t, int i, int j) const { return std::abs(i) < 48 && std::abs(j) < 48 ? exA[K(t, i, j)] : 0; } int eY(int t, int i, int j) const { return std::abs(i) < 48 && std::abs(j) < 48 ? eyA[K(t, i, j)] : 0; }

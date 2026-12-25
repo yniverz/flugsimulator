@@ -33,6 +33,7 @@ jobs:
       - run: make -j4 linux && make -j4 win
         working-directory: nativ
       - run: |
+          make server-check && node ../server/tools/test_traffic.js 12 && node ../server/tools/test_radar.js
           build/linux/flugsimulator --load flugzeuge/*.flugzeug
           mkdir out && cp build/linux/flugsimulator out/Flugsimulator-Linux && cp build/win/Flugsimulator.exe out/
         working-directory: nativ

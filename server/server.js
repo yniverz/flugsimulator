@@ -1,17 +1,18 @@
 #!/usr/bin/env node
 // Multiplayer server of the Flugsimulator: one shared world for everybody who knows the address.
 // Usage: node server.js [--port 8747] [--host 0.0.0.0] [--max 64] [--password ...] [--fixed] [--wx 1] [--hour 10] [--wind 6] [--wdir 100] [--turb 0.15] [--ai 2] [--no-radar]      Node 18 or later, no packages needed.
-// It simulates nothing. It passes on where the planes are, keeps the time of day, the weather and the plane files, and decides whose computer flies the planes of the computer.
+// Players fly their own planes, the server passes on where they are. It flies the planes of the computer itself (traffic.js), always, also when nobody is connected, and keeps the time of day, the weather and the plane files.
 // Messages are binary, the first byte is the kind; texts are fields separated by line breaks. The other side is nativ/core/net.cpp.
 'use strict';
 const http = require('http'), crypto = require('crypto');
-const PROTO = 2, arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
+const PROTO = 3, OLDEST = 2 /* games with 2 could fly the traffic themselves, but do not when nobody asks them to */, arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
 const PORT = +(process.env.PORT || arg('port', 8747)), HOST = process.env.HOST || arg('host', '0.0.0.0'), MAX = +arg('max', 64), FIXED = process.argv.includes('--fixed'); // --fixed: players cannot change weather, time and traffic
 const PASS = String(process.env.PASSWORD || arg('password', '')).normalize('NFC'); let waiting = 0; // better as an environment variable: other users of the machine can see the options of a program
+const TEST = process.env.FLUG_TEST === 'radar';
 const MAXMSG = 64 * 1024, MAXFILE = 4 * 1024 * 1024, MAXSTORE = 64 * 1024 * 1024, CHUNK = 16 * 1024, TICK = 50;
 const t0 = Date.now(), now = () => Date.now() - t0, log = (...a) => console.log(new Date().toISOString().slice(0, 19).replace('T', ' '), ...a);
 const world = { wx: +arg('wx', 1), hour: +arg('hour', 10), at: now(), wind: +arg('wind', 6), wdir: +arg('wdir', 100), turb: +arg('turb', .15), ai: +arg('ai', 2) }, hour = () => (world.hour + (now() - world.at) / 3.6e6) % 24;
-const clients = new Map(), files = new Map(); let nextId = 1, hostId = 0, hostSeen = 0; // files: hash -> { data, used }
+const clients = new Map(), files = new Map(); let nextId = 1; // files: hash -> { data, used }
 const clean = (s, n) => String(s).replace(/[\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069]/g, '').trim().slice(0, n), num = (s, a, b, d) => { const v = parseFloat(s); return v >= a && v <= b ? v : d; }, isHash = s => /^[0-9a-f]{64}$/.test(s);
 
 // ---------------------------------------------------------------- WebSocket (RFC 6455)
@@ -35,12 +36,10 @@ class Client {
 }
 // ---------------------------------------------------------------- the world
 const others = c => [...clients.values()].filter(o => o !== c), infoOf = c => ['J', c.id, c.name, ...c.info], worldText = () => [world.wx, hour().toFixed(5), world.wind, world.wdir, world.turb, world.ai];
-function setHost(c) { hostId = c ? c.id : 0; hostSeen = Date.now(); for (const o of clients.values()) o.text('N', hostId); if (c) log(c.name, 'flies the traffic'); }
-function pickHost(not) { const l = [...clients.values()].filter(c => c.id !== not); if (!l.length) return setHost(null); l.sort((a, b) => (Date.now() - a.flying < 3000 ? 0 : 1) - (Date.now() - b.flying < 3000 ? 0 : 1) || a.id - b.id); setHost(l[0]); }
 function giveFile(c, hash) { if (!c.want.some(w => w.hash === hash) && c.want.length < 64) c.want.push({ hash, o: 0 }); }
 function join(c, name) {
   let n = clean(name, 20) || 'Pilot', i = 2; c.joined(); const used = new Set([...clients.values()].map(o => o.name)); const base = n; while (used.has(n)) n = base + ' ' + i++; c.name = n; while (clients.has(nextId) || !nextId) nextId = nextId % 65000 + 1; c.id = nextId++; clients.set(c.id, c); log(c.name, 'joined,', clients.size, 'online');
-    c.text('I', PROTO, c.id, hostId, now(), n, ...worldText()); for (const o of others(c)) if (o.info) { c.text(...infoOf(o)); if (o.state) c.send(states([o])); } if (!hostId) setHost(c);
+    c.text('I', PROTO, c.id, 0, now(), n, ...worldText()); for (const o of others(c)) if (o.info) { c.text(...infoOf(o)); if (o.state) c.send(states([o])); }
 }
 function message(c, m) {
   const k = String.fromCharCode(m[0]), F = () => m.toString('utf8', 1).split('\n');
@@ -48,16 +47,16 @@ function message(c, m) {
     const want = crypto.createHash('sha256').update(c.nonce + '\n' + PASS).digest(), got = Buffer.from(m.toString('latin1', 1, 65), 'hex'); c.nonce = ''; if (got.length === 32 && crypto.timingSafeEqual(want, got)) return clients.size >= MAX ? c.end('Der Server ist voll') : join(c, c.wish); log('wrong password'); setTimeout(() => c.end('Falsches Passwort'), 1000); return;
   }
   if (!c.id) { // the first message has to say which version it is and who
-    if (k !== 'H') return c.end('Kein Flugsimulator'); const f = F(); if (+f[0] !== PROTO) return c.end(+f[0] < PROTO ? 'Dein Spiel ist zu alt für diesen Server. Im Menü ganz unten kannst du es aktualisieren' : 'Der Server ist älter als dein Spiel'); if (clients.size >= MAX) return c.end('Der Server ist voll');
+    if (k !== 'H') return c.end('Kein Flugsimulator'); const f = F(); if (!(+f[0] >= OLDEST && +f[0] <= PROTO)) return c.end(!(+f[0] > PROTO) ? 'Dein Spiel ist zu alt für diesen Server. Im Menü ganz unten kannst du es aktualisieren' : 'Der Server ist älter als dein Spiel'); if (clients.size >= MAX) return c.end('Der Server ist voll');
     if (PASS) { c.wish = f[1]; c.nonce = crypto.randomBytes(16).toString('hex'); return c.text('C', c.nonce); } return join(c, f[1]);
   }
   switch (k) {
-    case 'S': if (m.length < 2 || m.length > 120) return; c.state = Buffer.from(m.subarray(1)); c.fresh = true; c.flying = Date.now(); break;
-    case 'A': if (c.id === hostId && m.length < 8192) { hostSeen = Date.now(); for (const o of others(c)) o.send(m, true); if (radar) radar.traffic(m); } break;
+    case 'S': if (m.length < 2 || m.length > 120) return; c.state = Buffer.from(m.subarray(1)); c.fresh = true; c.flying = Date.now(); if (traffic) traffic.player(c.id, c.info, c.state); break;
+    case 'A': if (TEST && radar) radar.traffic(m); break; // only for tools/test_radar.js: made-up traffic for the map
     case 'B': { const f = F(); c.info = [clean(f[0], 40), clean(f[1], 40), isHash(f[2]) ? f[2] : '', f[3] === '1' ? 1 : 0, num(f[4], 2, 200, 10)]; for (const o of others(c)) o.text(...infoOf(c)); if (c.info[2] && !files.has(c.info[2])) c.text('G', c.info[2]); break; } // which plane; unknown plane files are asked for
     case 'Q': { if (m.length !== 9) return; const b = Buffer.alloc(25); m.copy(b, 0, 0, 9); b[0] = 82; b.writeDoubleLE(now(), 9); b.writeDoubleLE(hour(), 17); c.send(b); break; }
-    case 'W': { if (FIXED) return c.text('M', 'Wetter, Uhrzeit und Verkehr sind auf diesem Server fest eingestellt'); const f = F(); world.wx = Math.round(num(f[0], 0, 6, world.wx)); world.hour = num(f[1], 0, 24, hour()); world.at = now(); world.wind = num(f[2], 0, 30, world.wind); world.wdir = num(f[3], 0, 360, world.wdir); world.turb = num(f[4], 0, 1, world.turb); world.ai = Math.round(num(f[5], 0, 3, world.ai)); for (const o of clients.values()) o.text('W', c.id, c.name, ...worldText()); break; }
-    case 'K': { if (m.length !== 4) return; const id = m.readUInt16LE(2), o = clients.get(m[1] === 1 ? hostId : id); if (!o || o === c) return; const b = Buffer.from(m); if (m[1] !== 1) b.writeUInt16LE(c.id, 2); o.send(b); break; } // collision: with a plane of the computer (to its pilot) or with a player
+    case 'W': { if (FIXED) return c.text('M', 'Wetter, Uhrzeit und Verkehr sind auf diesem Server fest eingestellt'); const f = F(); world.wx = Math.round(num(f[0], 0, 6, world.wx)); world.hour = num(f[1], 0, 24, hour()); world.at = now(); world.wind = num(f[2], 0, 30, world.wind); world.wdir = num(f[3], 0, 360, world.wdir); world.turb = num(f[4], 0, 1, world.turb); world.ai = Math.round(num(f[5], 0, 3, world.ai)); if (traffic) traffic.settings(); for (const o of clients.values()) o.text('W', c.id, c.name, ...worldText()); break; }
+    case 'K': { if (m.length !== 4) return; const id = m.readUInt16LE(2); if (m[1] === 1) { if (traffic) traffic.hit(id); return; } const o = clients.get(id); if (!o || o === c) return; const b = Buffer.from(m); b.writeUInt16LE(c.id, 2); o.send(b); break; } // collision: with a plane of the computer or with a player
     case 'G': { const h = m.toString('latin1', 1); if (isHash(h)) giveFile(c, h); break; }
     case 'F': { // a piece of a plane file, only accepted from the one who flies it
       if (m.length < 74) return; const h = m.toString('latin1', 1, 65), o = m.readUInt32LE(65), n = m.readUInt32LE(69), d = m.subarray(73); if (!c.info || c.info[2] !== h || files.has(h) || n > MAXFILE || !n) return; if (!o) c.up = { h, n, p: [], at: 0 }; const u = c.up; if (!u || u.h !== h || u.n !== n || u.at !== o || o + d.length > n) { c.up = null; return; } u.p.push(Buffer.from(d)); u.at += d.length; if (u.at < n) return; c.up = null; const all = Buffer.concat(u.p); if (crypto.createHash('sha256').update(all).digest('hex') !== h) return log('plane file of', c.name, 'is damaged');
@@ -68,13 +67,16 @@ function states(l) { const p = [Buffer.from('S')]; for (const c of l) { const h 
 setInterval(() => { // twenty times a second: all new positions in one message each, and the next piece of a plane file
   const f = [...clients.values()].filter(c => c.fresh); for (const c of clients.values()) { const l = f.filter(o => o !== c); if (l.length) c.send(states(l), true); if (c.want.length && c.sock.writableLength < 64 * 1024) { const w = c.want[0], q = files.get(w.hash); if (!q) c.want.push(c.want.shift()); else { q.used = Date.now(); const d = q.data.subarray(w.o, w.o + CHUNK), h = Buffer.alloc(73); h.write('F' + w.hash, 'latin1'); h.writeUInt32LE(w.o, 65); h.writeUInt32LE(q.data.length, 69); c.send(Buffer.concat([h, d])); if ((w.o += CHUNK) >= q.data.length) c.want.shift(); } } } for (const c of f) c.fresh = false;
 }, TICK);
-setInterval(() => { const t = Date.now(); for (const c of clients.values()) if (t - c.alive > 45000) c.sock.destroy(); else if (t - c.alive > 15000) c.sock.write(frame(9, Buffer.alloc(0))); if (hostId && t - hostSeen > 4000 && clients.size > 1) pickHost(hostId); }, 1000);
+setInterval(() => { const t = Date.now(); for (const c of clients.values()) if (t - c.alive > 45000) c.sock.destroy(); else if (t - c.alive > 15000) c.sock.write(frame(9, Buffer.alloc(0))); }, 1000);
+// ---------------------------------------------------------------- planes of the computer
+let traffic = null, radar = null; if (!TEST) try { traffic = require('./traffic.js').start({ world, now, log }); } catch (e) { log('no planes of the computer:', e.message); }
+if (traffic) { setInterval(() => traffic.step(), 33); setInterval(() => { const m = traffic.message(); if (!m) return; for (const c of clients.values()) c.send(m, true); if (radar) radar.traffic(m); }, 100); }
 
 // ---------------------------------------------------------------- HTTP
-let radar = null; if (!process.argv.includes('--no-radar')) try { radar = require('./radar.js')({ clients, now, world, log }); } catch (e) { log('no radar page:', e.message); } // the live map, see radar.js; the game works without it
+if (!process.argv.includes('--no-radar')) try { radar = require('./radar.js')({ clients, now, world, log }); } catch (e) { log('no radar page:', e.message); } // the live map, see radar.js; the game works without it
 const server = http.createServer((q, r) => { if (radar && radar.http(q, r)) return; r.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }); r.end(`Flugsimulator: Server läuft, ${clients.size} online\n`); });
 server.on('upgrade', (q, sock, head) => {
   const key = q.headers['sec-websocket-key']; if ((q.headers.upgrade || '').toLowerCase() !== 'websocket' || !key || q.headers['sec-websocket-version'] !== '13') return sock.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n'); sock.setNoDelay(true); sock.setTimeout(0); sock.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64') + '\r\n\r\n');
-  if (waiting >= 50) return sock.destroy(); waiting++; const c = new Client(sock); c.joined = () => { if (!c.in) { c.in = true; waiting--; } }; sock.on('error', () => { }); const late = setTimeout(() => { if (!c.id) sock.destroy(); }, 10000); sock.on('close', () => { clearTimeout(late); c.joined(); if (!c.id || clients.get(c.id) !== c) return; clients.delete(c.id); log(c.name, 'left,', clients.size, 'online'); if (c.info && c.info[2] && !files.has(c.info[2])) for (const o of clients.values()) if (o.info && o.info[2] === c.info[2]) { o.text('G', c.info[2]); break; } /* left in the middle of sending */ for (const o of clients.values()) o.text('L', c.id); if (hostId === c.id) pickHost(0); }); sock.on('data', d => c.data(d)); if (head.length) c.data(head);
+  if (waiting >= 50) return sock.destroy(); waiting++; const c = new Client(sock); c.joined = () => { if (!c.in) { c.in = true; waiting--; } }; sock.on('error', () => { }); const late = setTimeout(() => { if (!c.id) sock.destroy(); }, 10000); sock.on('close', () => { clearTimeout(late); c.joined(); if (!c.id || clients.get(c.id) !== c) return; clients.delete(c.id); log(c.name, 'left,', clients.size, 'online'); if (c.info && c.info[2] && !files.has(c.info[2])) for (const o of clients.values()) if (o.info && o.info[2] === c.info[2]) { o.text('G', c.info[2]); break; } /* left in the middle of sending */ for (const o of clients.values()) o.text('L', c.id); if (traffic) traffic.leave(c.id); }); sock.on('data', d => c.data(d)); if (head.length) c.data(head);
 });
 server.listen(PORT, HOST, () => log(`listening on ${HOST}:${PORT}${PASS ? ', with password' : ''}`)); for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => { for (const c of clients.values()) c.end('Der Server wird neu gestartet'); setTimeout(() => process.exit(0), 300); });

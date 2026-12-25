@@ -47,6 +47,14 @@ build/linux/platnet.o: platform/linux/net.cpp core/platform.h
 	@mkdir -p build/linux; clang++ $(LFLAGS) -c $< -o $@
 build/linux/flugsimulator: $(CORE:core/%.cpp=build/linux/%.o) build/linux/main.o build/linux/platnet.o
 	@clang++ $^ -Wl,--gc-sections -s -lGL -lX11 -lfreetype -lfontconfig -ldl -lpthread -o $@; echo "$@: $$(stat -c %s $@) bytes"
+# make server  ../server/traffic.wasm: the planes of the computer for the multiplayer server; needs clang, lld, wasi-libc and libc++ for wasm32 (Debian, Ubuntu: wasi-libc libc++-18-dev-wasm32 libc++abi-18-dev-wasm32 libclang-rt-18-dev-wasm32)
+SRVSRC  := $(addprefix core/,airtraffic.cpp wire.cpp world.cpp physics.cpp plane.cpp models.cpp math.cpp unpack.cpp cockpits.cpp meshbuilder.cpp atmo.cpp program.cpp)
+SRVALL  := platform/server/traffic.cpp $(SRVSRC) $(addprefix core/,airtraffic.h wire.h world.h physics.h plane.h models.h cockpits.h math.h) $(PLANES)
+server: ../server/traffic.wasm
+server-check:
+	@node tools/server_sum.js ../server/traffic.src $(SRVALL)
+../server/traffic.wasm: platform/server/traffic.cpp $(SRVSRC) $(HDR)
+	@clang++ --target=wasm32-wasi -mexec-model=reactor -std=c++20 -Oz -flto -fno-exceptions -fno-rtti -ffp-contract=off -ffunction-sections -fdata-sections -Wall -Wno-misleading-indentation -Wno-parentheses platform/server/traffic.cpp $(SRVSRC) -Wl,--gc-sections -Wl,--strip-all -Wl,-z,stack-size=1048576 -o $@; node tools/server_sum.js ../server/traffic.src write $(SRVALL); echo "$@: $$(wc -c < $@ | tr -d ' ') bytes"
 # make win     build/win/Flugsimulator.exe, built on Linux or macOS with clang, lld and mingw-w64
 win: build/win/Flugsimulator.exe
 # -Oz: with -Os the program is 1.7 MB, x86 code is longer than ARM code
@@ -69,4 +77,4 @@ check: mac
 	@otool -L $(BIN) | tail -n +2 | awk '{print $$1}' | grep -v '^/System/Library/\|^/usr/lib/' && { echo "foreign library"; exit 1; } || echo "libraries: system only"
 tests: ; @tests/run.sh
 clean: ; rm -rf build
-.PHONY: FORCE mac linux win single check tests clean
+.PHONY: server server-check FORCE mac linux win single check tests clean

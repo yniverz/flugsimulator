@@ -34,10 +34,10 @@ It listens on port 8747. In the game: menu, *Mehrspieler*, enter name, address a
 Good to know:
 
 - **It is open to everybody who knows the address, also when the server has a password:** the names and positions of the players can be seen without it. `--no-radar` switches it off.
-- The planes of the computer are flown by the game of one player, so without players the map is empty.
+- The planes of the computer fly on the server all the time, so there is something to see without players too.
 - A player has a destination only after asking the tower for a landing time in the game.
 - Distances and times are estimates, usually right to within a minute. With games older than the tower the way ahead is estimated too, and planes that have to wait for the runway arrive later than shown.
-- It needs `radar.js` and the folder `radar/` next to `server.js`. Without them the server works as before, only without the map.
+- It needs `radar.js` and the folder `radar/` next to `server.js`. Without them the server works as before, only without the map. Without `traffic.js`, `traffic.wasm` and `heights.bin` there are no planes of the computer.
 - About 7 KB/s for each open page with full traffic, at most 200 pages at once.
 
 `node tools/test_radar.js` tests it without the game. `tools/make_map.js` draws the map again from the game's world, only needed when the world changes.
@@ -89,6 +89,7 @@ sudo systemctl enable --now flugsimulator
 
 - Without a password whoever knows the address can join. Everybody who is in can change the weather unless `--fixed` is set.
 - The password is never sent, only a hash of it with a random number of the server. Without encryption (`ws://`) a listener could still try out guesses, so choose a long one. The game stores it readable in its settings file.
-- The server simulates nothing and trusts what the games say about their planes. One player's game flies the planes of the computer for everybody; if that player leaves, another one takes over.
+- **The server flies the planes of the computer itself**, also when nobody is connected; what it says is true for everybody, including the times of the tower. It is the same code as in the game (`nativ/core/airtraffic.cpp`), compiled to `traffic.wasm`; `make server` in `nativ/` builds it again. About 1 % of one processor core and 90 MB of memory. After a restart they begin anew.
+- Players fly their own planes, and the server trusts what their games say about them.
 - Weather, time and shared plane files are kept in memory and are gone after a restart. Games reconnect by themselves.
-- Traffic: about 1 KB/s from each player (10 KB/s more from the one who flies the traffic), and to each player about 1 KB/s for every other one plus up to 10 KB/s for the air traffic.
+- Traffic: about 1 KB/s from each player, and to each player about 1 KB/s for every other one plus up to 10 KB/s for the air traffic.

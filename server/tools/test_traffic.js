@@ -1,0 +1,12 @@
+#!/usr/bin/env node
+// Test of the planes of the computer without the game: lets them fly for hours in some seconds. node test_traffic.js [hours] [seed]
+'use strict';
+const { load } = require('../traffic.js'), { readState } = require('../radar.js'), H = +(process.argv[2] || 12), SEED = +(process.argv[3] || 7), x = load(console.log), io = () => Buffer.from(x.memory.buffer, x.memory_io(), 65536), t0 = Date.now();
+x.world(8, 100, .15, 3, SEED); const st = new Map(), near = new Map(); let close = 0, bad = 0, low = 0, stuck = 0, big = 0, moves = 0;
+for (let i = 0, t = 0; t < H * 3600; i++, t += 1 / 30) {
+  x.step(1 / 30, t * 1000); if (i % 30) continue; const n = x.message(t * 1000), m = io(); big = Math.max(big, n); const l = [];
+  for (let k = 0; k < m[10]; k++) { const o = 11 + k * 65, id = m[o], s = readState(m, o + 1), ph = m[o + 57]; if (!s || ![s.x, s.y, s.z, s.vx].every(Number.isFinite) || Math.abs(s.x) > 2e5) { bad++; continue; } const q = st.get(id) || { ph: -1, at: t, land: 0, start: 0 }; st.set(id, q); if (q.ph !== ph) { if (ph === 9) q.land++; if (ph === 6 && q.ph === 5) q.start++; moves++; q.ph = ph; q.at = t; } else if (t - q.at > 1500 && ph !== 11 && !s.gone) { stuck++; q.at = t; console.log(`${t.toFixed(0)} s: plane ${id} has been in phase ${ph} for 25 minutes`); } if (!s.gone) { l.push({ id, s, r: id === 4 || id === 8 || id === 9 ? 29 : [1, 3, 6, 12].includes(id) ? 14 : 3 }); if (!s.ground && ph === 7 && s.y < 40) low++; } }
+  for (const a of l) for (const b of l) if (a.id < b.id && Math.hypot(a.s.x - b.s.x, a.s.y - b.s.y, a.s.z - b.s.z) < a.r + b.r) { close++; const k = a.id + '-' + b.id; if (t - (near.get(k) || -99) > 60) console.log(`${t.toFixed(0)} s: ${a.id} (phase ${st.get(a.id).ph}) and ${b.id} (phase ${st.get(b.id).ph}) ${Math.hypot(a.s.x - b.s.x, a.s.y - b.s.y, a.s.z - b.s.z).toFixed(0)} m apart, at ${(a.s.x / 1000).toFixed(2)} / ${(a.s.z / 1000).toFixed(2)} km, ${a.s.ground ? 'ground' : 'air'}`); near.set(k, t); }
+}
+for (const [id, q] of [...st].sort((a, b) => a[0] - b[0])) console.log(`plane ${String(id).padStart(2)}: ${q.start} take-offs, ${q.land} landings`);
+const ok = !close && !bad && !low && stuck < 4 && [...st.values()].filter(q => q.land > H).length >= 9; console.log(`${H} hours in ${((Date.now() - t0) / 1000).toFixed(1)} s: too close ${close}, impossible values ${bad}, too low ${low}, stuck ${stuck}, longest message ${big} bytes: ${ok ? 'all right' : 'WRONG'}`); process.exitCode = ok ? 0 : 1;

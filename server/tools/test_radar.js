@@ -12,7 +12,7 @@ function state(t, s) { // the same as NState::put; heading, pitch and bank in de
 const traffic = (t, l, tail = Buffer.alloc(0)) => { const h = Buffer.alloc(11); h[0] = 65; h[9] = 3; h[10] = l.length; return Buffer.concat([h, ...l.map(b => Buffer.concat([Buffer.from([b.id]), state(t, b), Buffer.from([b.ph, b.ap, b.to, b.stand & 255, b.wi, b.fl || 0, 0, 0])])), tail]); };
 let srv;
 (async () => {
-  const start = (...a) => { const c = spawn(process.execPath, [path.join(__dirname, '../server.js'), '--port', PORT, '--host', '127.0.0.1', ...a]); c.log = ''; for (const s of [c.stdout, c.stderr]) s.on('data', d => c.log += d); return c; }; srv = start(); await wait(600);
+  const start = (...a) => { const c = spawn(process.execPath, [path.join(__dirname, '../server.js'), '--port', PORT, '--host', '127.0.0.1', ...a], { env: { ...process.env, FLUG_TEST: 'radar' } }); c.log = ''; for (const s of [c.stdout, c.stderr]) s.on('data', d => c.log += d); return c; }; srv = start(); await wait(600);
   let s = await snap(); ok('empty world', s.flights.length === 0 && s.online === 0);
   const ws = new WebSocket('ws://127.0.0.1:' + PORT); let t0 = 0; ws.binaryType = 'arraybuffer'; ws.onmessage = e => { const b = Buffer.from(e.data); if (b[0] === 73) t0 = +b.toString('utf8', 1).split('\n')[3] - performance.now(); }; await new Promise(r => ws.onopen = r); const send = b => ws.readyState === 1 && ws.send(b), now = () => t0 + performance.now();
   send(Buffer.from('H2\n<img src=x onerror=alert(1)>')); await wait(150); send(Buffer.from('Ba320\nAirbus A320\n\n1\n37.6'));
