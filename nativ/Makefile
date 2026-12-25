@@ -25,11 +25,11 @@ build/mac/main.o: platform/mac/main.mm $(HDR)
 build/mac/platnet.o: platform/mac/net.mm core/platform.h
 	@mkdir -p build/mac; $(CXX) $(CFLAGS) -fobjc-arc -c $< -o $@
 $(BIN): $(OBJ) platform/mac/Info.plist platform/mac/icon.icns
-	@mkdir -p $(APP)/Contents/MacOS $(APP)/Contents/Resources; cp platform/mac/icon.icns $(APP)/Contents/Resources/; cp platform/mac/Info.plist $(APP)/Contents/; $(CXX) $(CFLAGS) $(OBJ) $(LIBS) -Wl,-dead_strip -Wl,-x -o $@; strip -x $@; codesign -s - -f $(APP) 2>/dev/null
+	@set -e; a="$$(mktemp -d)/Flugsimulator.app"; b="$$a/Contents/MacOS/Flugsimulator"; mkdir -p "$$a/Contents/MacOS" "$$a/Contents/Resources"; cp platform/mac/icon.icns "$$a/Contents/Resources/"; cp platform/mac/Info.plist "$$a/Contents/"; $(CXX) $(CFLAGS) $(OBJ) $(LIBS) -Wl,-dead_strip -Wl,-x -o "$$b"; strip -x "$$b"; xattr -cr "$$a"; codesign -s - -f "$$a" || { echo "signing the app failed"; exit 1; }; for f in Info.plist Resources/icon.icns _CodeSignature/CodeResources MacOS/Flugsimulator; do mkdir -p "$$(dirname "$(APP)/Contents/$$f")"; mv -f "$$a/Contents/$$f" "$(APP)/Contents/$$f"; done # put together and signed outside the project: codesign refuses folders with the attributes that Finder and iCloud add in Documents
 	@s=$$(find $(APP) -type f -exec stat -f %z {} + | awk '{t+=$$1} END{print t}'); echo "Flugsimulator.app: $$s bytes ($$((s*100/$(LIMIT))) % of the limit)"; [ $$s -le $(LIMIT) ] || echo "note: above the old limit of a floppy disk"
 single: build/Flugsimulator
 build/Flugsimulator: $(OBJ) platform/mac/Info.plist platform/icon/256.png
-	@$(CXX) $(CFLAGS) $(OBJ) $(LIBS) -Wl,-dead_strip -Wl,-x -Wl,-sectcreate,__TEXT,__info_plist,platform/mac/Info.plist -Wl,-sectcreate,__TEXT,__icon,platform/icon/256.png -o $@.new; strip -x $@.new; codesign -s - -i local.flugsimulator -f $@.new 2>/dev/null; mv $@.new $@ # a running copy stays intact
+	@$(CXX) $(CFLAGS) $(OBJ) $(LIBS) -Wl,-dead_strip -Wl,-x -Wl,-sectcreate,__TEXT,__info_plist,platform/mac/Info.plist -Wl,-sectcreate,__TEXT,__icon,platform/icon/256.png -o $@.new; strip -x $@.new; xattr -c $@.new; codesign -s - -i local.flugsimulator -f $@.new || { echo "signing failed"; exit 1; }; mv $@.new $@ # a running copy stays intact
 	@s=$$(stat -f %z $@); echo "single file: $$s bytes ($$((s*100/$(LIMIT))) % of the limit)"
 linux: build/linux/flugsimulator
 LFLAGS  := -std=c++20 -O2 -fno-rtti -ffp-contract=off -ffunction-sections -fdata-sections -Wall -Wno-misleading-indentation -Wno-parentheses $(shell pkg-config --cflags freetype2 fontconfig 2>/dev/null)
