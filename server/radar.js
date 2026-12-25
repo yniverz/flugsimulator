@@ -6,6 +6,7 @@ const fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto
 const DIR = path.join(__dirname, 'radar'), MAXVIEW = 200, MAXTRACK = 3000, DEG = Math.PI / 180;
 const TYPES = { c172: { name: 'Cessna 172', code: 'C172', size: 8.3, jet: 0 }, a320: { name: 'Airbus A320', code: 'A320', size: 37.6, jet: 1 }, b748: { name: 'Boeing 747-8', code: 'B748', size: 76.3, jet: 1 } };
 const BOTS = 'a320 c172 a320 b748 c172 a320 c172 b748 b748 c172 c172 a320 c172'.split(' '); // plane of the computer with the number 1, 2, ...: list RL in airtraffic.cpp
+const CALL = ['Fjordair 214', 'D-ENHB', 'Rubinair 88', 'Weltflug 701', 'D-EFIN', 'Waldair 52', 'D-ESTE', 'Weltflug 930', 'Rubinair 610', 'D-EKAP', 'D-EIGR', 'Nachtfalter 17', 'D-EVIO']; // callsigns: Bot::call in airtraffic.cpp
 const PHASES = ['park', 'push', 'taxiout', 'hold', 'lineup', 'takeoff', 'climb', 'route', 'final', 'rollout', 'taxiin', 'cruise', 'lost', 'away'];
 
 function readState(b, o) { // NState, 56 bytes
@@ -72,7 +73,7 @@ module.exports = function radar({ clients, now, world, log }) {
       if (going) { left = Math.max(0, length(f, f.way) - (real ? AP[b.to].hl * 2 - 40 : 0)); const last = Math.min(left, T.jet ? 18000 : 4300); eta = (left - last) / Math.max(f.v, 30) + last / (T.jet ? 72 : 35); } // to the threshold, the real way ends at the other end of the runway; the final approach is flown slower
       const sl = slot(f.id); if (sl && sl.land && going && sl.ap === b.to && !sl.st) eta = Math.max(eta, till(sl)); // the tower knows who has to wait; as soon as a plane has its time, the own estimate is closer (compared with recorded landings)
       // from: where it was seen taking off; b.ap is only the field of its stand when it came from the edge of the world
-      out.push(row(f, { kind: 'ai', nr: n, name: T.name, model: T.name, code: T.code, size: T.size, jet: T.jet, phase: PHASES[b.ph], from: over ? -1 : f.from, to: going ? b.to : -1, origin: f.origin, stand: b.stand, slot: b.slot, orbit: b.orbit, left: r0(left), eta: r0(eta), start: sl && !sl.land && b.s.ground ? till(sl) : -1 }));
+      out.push(row(f, { kind: 'ai', nr: n, name: CALL[n - 1] || T.name, model: T.name, code: T.code, size: T.size, jet: T.jet, phase: PHASES[b.ph], from: over ? -1 : f.from, to: going ? b.to : -1, origin: f.origin, stand: b.stand, slot: b.slot, orbit: b.orbit, left: r0(left), eta: r0(eta), start: sl && !sl.land && b.s.ground ? till(sl) : -1 }));
     }
     for (const [id, f] of flights) if (!keep.has(id) && t - f.seen > 8000) flights.delete(id);
     return { t: r0(t), online: clients.size, wx: world.wx, hour: +((world.hour + (t - world.at) / 3.6e6) % 24).toFixed(4), wind: r1(world.wind), wdir: r0(world.wdir), turb: +world.turb.toFixed(2), ai: world.ai, flights: out };
