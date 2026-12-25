@@ -16,4 +16,4 @@ struct Sky : Skywriter { // planned in the picture of the spectator on the groun
 };
 bool sightClear(const World &W, const V3 &p, const V3 &t); // terrain, forest and houses between two points
 struct AirLayer { double amp = 0, patch = 0, str = 0, off = 0, c = 0, s = 0; }; struct AirState { double t = 0, off[2] = {37.3, 74.6}, a[2] = {}; }; struct AirMotion { AirLayer A, B; V2 shake; };
-Air airPath(const Scene &S, const SkyEnv &e, const Lt &lt, bool sea); AirMotion airMotion(const Air &a, AirState &st, const Scene &S, double pa, const V3 &wind, double dt);
+Air airPath(const Scene &S, const SkyEnv &e, const Lt &lt, bool sea, double eye); /* eye: height of the camera above the ground */ AirMotion airMotion(const Air &a, AirState &st, const Scene &S, double pa, const V3 &wind, double dt);
