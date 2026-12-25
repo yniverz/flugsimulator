@@ -66,16 +66,32 @@ location / {
 
 Start it with `--host 127.0.0.1` then, so that it can only be reached through the web server.
 
+## Update
+
+The button **Server** on the radar page looks for a new version, installs it and starts the server again. Games that are connected lose the connection for some seconds and connect again by themselves; weather and time go on, the planes of the computer begin anew.
+
+- It asks for the **admin password**, because everybody who knows the address can see the page. Set it with `ADMIN_PASSWORD`; without that the server writes one into `admin.txt` in its folder at the first start and says so in its log. It is not the password for players. It is sent as it is, so use it over the internet only with encryption (`https://`).
+- The files come from the release page of this repository and are checked against their SHA-256 before anything is replaced. If the new version does not run, the old one comes back by itself.
+- The user of the server must be allowed to write into the folder `server/`. In a clone of the repository the button runs `git pull --ff-only` instead.
+- `server.js` starts a second process that is the server itself, `supervisor.js` watches it.
+
 ## Keep it running (systemd)
 
-Copy the whole folder `server/` to `/opt/flugsimulator`. `/etc/systemd/system/flugsimulator.service`:
+Unpack `Flugsimulator-Server.zip` from the [release page](https://github.com/yniverz/flugsimulator/releases/latest) and put the folder `server` at `/opt/flugsimulator`. The server needs a user of its own that may write there, otherwise it cannot update itself:
+
+```bash
+sudo useradd --system --no-create-home flugsimulator; sudo chown -R flugsimulator /opt/flugsimulator
+```
+
+`/etc/systemd/system/flugsimulator.service`:
 
 ```ini
 [Service]
 ExecStart=/usr/bin/node /opt/flugsimulator/server.js --host 127.0.0.1
 Environment="PASSWORD=choose-a-long-one"
+Environment="ADMIN_PASSWORD=choose-another-long-one"
 Restart=always
-DynamicUser=yes
+User=flugsimulator
 
 [Install]
 WantedBy=multi-user.target

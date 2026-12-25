@@ -2,7 +2,7 @@
 name: build
 on:
   push:
-    paths: ['nativ/**', 'quellcode/**', '.github/workflows/release.yml', '!nativ/PLAN.md', '!nativ/tests/**']
+    paths: ['nativ/**', 'quellcode/**', 'server/**', '.github/workflows/release.yml', '!nativ/PLAN.md', '!nativ/tests/**', '!server/README.md', '!server/tools/**']
   workflow_dispatch:
 permissions:
   contents: read
@@ -33,7 +33,7 @@ jobs:
       - run: make -j4 linux && make -j4 win
         working-directory: nativ
       - run: |
-          make server-check && node ../server/tools/test_traffic.js 12 && node ../server/tools/test_radar.js
+          make server-check && node ../server/tools/test_traffic.js 12 && node ../server/tools/test_radar.js && node ../server/tools/test_update.js
           build/linux/flugsimulator --load flugzeuge/*.flugzeug
           mkdir out && cp build/linux/flugsimulator out/Flugsimulator-Linux && cp build/win/Flugsimulator.exe out/
         working-directory: nativ
@@ -54,6 +54,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           N=$(git rev-list --count HEAD)
+          node server/tools/pack_server.js "$N" files
+          echo "{\"version\":$N}" > server/version.json && zip -qr files/Flugsimulator-Server.zip server -x 'server/tools/*' && rm server/version.json
           cd files
           { echo "version $N"; for f in Flugsimulator*; do echo "file $f $(stat -c %s "$f") $(sha256sum "$f" | cut -d' ' -f1)"; done; } > version.txt
           cat version.txt

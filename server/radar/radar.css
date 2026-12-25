@@ -105,3 +105,19 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
   #scale { bottom: calc(46% + 10px); }
 }
 @media (max-width: 400px) { .tools { grid-template-columns: 1fr; } }
+
+#aOpen { padding: 5px 12px; border: 1px solid rgb(255 255 255 / .35); border-radius: 6px; background: none; color: #fff; }
+#aOpen:hover { background: rgb(255 255 255 / .14); }
+#admin { width: min(400px, calc(100vw - 32px)); padding: 18px; border: 0; border-radius: 8px; color: var(--ink); box-shadow: 0 8px 40px rgb(20 35 50 / .4); }
+#admin::backdrop { background: rgb(20 30 40 / .5); }
+#admin h2 { margin: 0 0 4px; font-size: 18px; }
+#admin p { margin: 0 0 12px; }
+#admin label { display: block; margin-bottom: 4px; font-size: 13px; color: var(--soft); }
+#aPass { width: 100%; min-height: 38px; padding: 6px 10px; border: 1px solid #b9c3cd; border-radius: 6px; }
+#aSay { min-height: 1.4em; padding-top: 10px; }
+#aSay.bad { color: #b3261e; }
+#admin .acts { display: flex; flex-wrap: wrap; padding: 0; border: 0; }
+#admin .acts button { flex: 1 1 auto; }
+#admin .acts .main { background: var(--act); border-color: var(--act); color: #fff; }
+#admin [hidden] { display: none; }
+#admin :disabled { opacity: .55; cursor: default; }

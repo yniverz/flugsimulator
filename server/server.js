@@ -4,6 +4,8 @@
 // Players fly their own planes, the server passes on where they are. It flies the planes of the computer itself (traffic.js), always, also when nobody is connected, and keeps the time of day, the weather and the plane files.
 // Messages are binary, the first byte is the kind; texts are fields separated by line breaks. The other side is nativ/core/net.cpp.
 'use strict';
+if (!process.env.FLUG_WORKER) { let s = null; try { s = require('./supervisor.js'); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; } if (s) { s.run(__filename); return; } } // the server itself is a second process, so that it can replace itself
+if (process.send) process.on('disconnect', () => process.exit(0));
 const http = require('http'), crypto = require('crypto');
 const PROTO = 3, OLDEST = 2 /* games with 2 could fly the traffic themselves, but do not when nobody asks them to */, arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
 const PORT = +(process.env.PORT || arg('port', 8747)), HOST = process.env.HOST || arg('host', '0.0.0.0'), MAX = +arg('max', 64), FIXED = process.argv.includes('--fixed'); // --fixed: players cannot change weather, time and traffic
@@ -12,6 +14,7 @@ const TEST = process.env.FLUG_TEST === 'radar';
 const MAXMSG = 64 * 1024, MAXFILE = 4 * 1024 * 1024, MAXSTORE = 64 * 1024 * 1024, CHUNK = 16 * 1024, TICK = 50;
 const t0 = Date.now(), now = () => Date.now() - t0, log = (...a) => console.log(new Date().toISOString().slice(0, 19).replace('T', ' '), ...a);
 const world = { wx: +arg('wx', 1), hour: +arg('hour', 10), at: now(), wind: +arg('wind', 6), wdir: +arg('wdir', 100), turb: +arg('turb', .15), ai: +arg('ai', 2) }, hour = () => (world.hour + (now() - world.at) / 3.6e6) % 24;
+try { if (process.env.FLUG_WORLD) Object.assign(world, JSON.parse(process.env.FLUG_WORLD), { at: now() }); } catch { } // after an update weather and time go on
 const clients = new Map(), files = new Map(); let nextId = 1; // files: hash -> { data, used }
 const clean = (s, n) => String(s).replace(/[\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069]/g, '').trim().slice(0, n), num = (s, a, b, d) => { const v = parseFloat(s); return v >= a && v <= b ? v : d; }, isHash = s => /^[0-9a-f]{64}$/.test(s);
 
@@ -74,9 +77,11 @@ if (traffic) { setInterval(() => traffic.step(), 33); setInterval(() => { const 
 
 // ---------------------------------------------------------------- HTTP
 if (!process.argv.includes('--no-radar')) try { radar = require('./radar.js')({ clients, now, world, log }); } catch (e) { log('no radar page:', e.message); } // the live map, see radar.js; the game works without it
-const server = http.createServer((q, r) => { if (radar && radar.http(q, r)) return; r.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }); r.end(`Flugsimulator: Server läuft, ${clients.size} online\n`); });
+let admin = null; try { admin = require('./update.js').admin({ log, online: () => clients.size, restart: () => stop(75) }); } catch (e) { log('no updates in the browser:', e.message); }
+function stop(code) { if (process.send && code) process.send({ world: { ...world, hour: hour() } }); server.close(); for (const c of clients.values()) c.end(); setTimeout(() => process.exit(code), 400); } // without a reason: the games connect again by themselves
+const server = http.createServer((q, r) => { if (admin && admin(q, r)) return; if (radar && radar.http(q, r)) return; r.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }); r.end(`Flugsimulator: Server läuft, ${clients.size} online\n`); });
 server.on('upgrade', (q, sock, head) => {
   const key = q.headers['sec-websocket-key']; if ((q.headers.upgrade || '').toLowerCase() !== 'websocket' || !key || q.headers['sec-websocket-version'] !== '13') return sock.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n'); sock.setNoDelay(true); sock.setTimeout(0); sock.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64') + '\r\n\r\n');
   if (waiting >= 50) return sock.destroy(); waiting++; const c = new Client(sock); c.joined = () => { if (!c.in) { c.in = true; waiting--; } }; sock.on('error', () => { }); const late = setTimeout(() => { if (!c.id) sock.destroy(); }, 10000); sock.on('close', () => { clearTimeout(late); c.joined(); if (!c.id || clients.get(c.id) !== c) return; clients.delete(c.id); log(c.name, 'left,', clients.size, 'online'); if (c.info && c.info[2] && !files.has(c.info[2])) for (const o of clients.values()) if (o.info && o.info[2] === c.info[2]) { o.text('G', c.info[2]); break; } /* left in the middle of sending */ for (const o of clients.values()) o.text('L', c.id); if (traffic) traffic.leave(c.id); }); sock.on('data', d => c.data(d)); if (head.length) c.data(head);
 });
-server.listen(PORT, HOST, () => log(`listening on ${HOST}:${PORT}${PASS ? ', with password' : ''}`)); for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => { for (const c of clients.values()) c.end('Der Server wird neu gestartet'); setTimeout(() => process.exit(0), 300); });
+server.listen(PORT, HOST, () => { log(`listening on ${HOST}:${PORT}${PASS ? ', with password' : ''}`); if (process.send) process.send({ ready: true }); }); for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => stop(0));

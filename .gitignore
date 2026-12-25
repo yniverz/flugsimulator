@@ -2,3 +2,6 @@
 nativ/build/
 _test.html
 __pycache__/
+server/.update/
+server/admin.txt
+server/version.json

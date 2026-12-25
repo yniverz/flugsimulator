@@ -8,6 +8,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="radar.css">
 <script src="radar.js" defer></script>
+<script src="admin.js" defer></script>
 </head>
 <body>
 <header>
@@ -17,6 +18,7 @@
     <div><dt>Wetter</dt><dd id="wWx">–</dd></div>
     <div><dt>Wind</dt><dd id="wWind">–</dd></div>
     <div><dt title="Spieler auf dem Server">Online</dt><dd id="wOn">–</dd></div>
+    <div><button type="button" id="aOpen" title="Version und Update des Servers">Server</button></div>
   </dl>
 </header>
 <main>
@@ -41,5 +43,16 @@
   </div>
   <div id="scale" aria-hidden="true"><i></i><span></span></div>
 </main>
+<dialog id="admin" aria-labelledby="aTitle">
+  <h2 id="aTitle">Server</h2>
+  <p id="aVer">–</p>
+  <form id="aForm">
+    <input type="text" name="username" value="admin" autocomplete="username" hidden>
+    <label for="aPass">Admin-Passwort</label>
+    <input id="aPass" type="password" autocomplete="current-password">
+    <p id="aSay" role="status"></p>
+    <div class="acts"><button type="submit">Nach Updates suchen</button><button type="button" id="aNew" class="main" hidden>Jetzt aktualisieren</button><button type="button" id="aClose">Schließen</button></div>
+  </form>
+</dialog>
 </body>
 </html>
