@@ -165,7 +165,7 @@ bool touching(const Aircraft &x, const Aircraft &y) { // fuselage and wing as si
   auto in = [](const Aircraft &x, const Aircraft &y) { const Mat3 R = Q::mat(x.q), S = Q::mat(y.q); const double s = x.pl->look.size, r = s * .043, b = x.K().b / 2; auto t = [&](const V3 &w) { const V3 v = R3::tmul(R, w - x.pos); return (hyp(v.x, v.y) < r && std::fabs(v.z) < s * .47) || (std::fabs(v.x) < b && std::fabs(v.y) < r * .5 && v.z > -x.K().c && v.z < x.K().c * (1 + std::fabs(v.x) / b)); }; for (int i = 0; i < y.K().nHull; i++) if (t(y.pos + R3::mul(S, y.K().hull[i].p))) return true; for (double z = -.45; z <= .45; z += .1) if (t(y.pos + R3::mul(S, {0, 0, z * y.pl->look.size}))) return true; return false; }; return in(x, y) || in(y, x);
 }
 int AirTraffic::hits(Aircraft &p) {
-  for (auto &q : b) { if (q->hidden() || q->ph == Bot::Lost) continue; Aircraft &a = *q->a; if (V::len(a.pos - p.pos) > (a.pl->look.size + p.pl->look.size) * .6 || !touching(a, p)) continue; lose(*q); p.crash("Zusammenstoß mit einem anderen Flugzeug (" + a.pl->name + ")."); return q->id; } return 0;
+  for (auto &q : b) { if (q->hidden() || q->ph == Bot::Lost) continue; Aircraft &a = *q->a; if (V::len(a.pos - p.pos) > (a.pl->look.size + p.pl->look.size) * .6 || !touching(a, p)) continue; lose(*q); p.crash("Zusammenstoß mit " + q->name() + "."); return q->id; } return 0;
 }
 void AirTraffic::adopt(Bot &q, bool nothing) { // the inner state is rebuilt from what can be seen: place, attitude, phase, stand and airports
   Aircraft &a = *q.a; if (nothing || q.ph == Bot::Away || (a.hidden && q.ph != Bot::Lost)) { if (nothing) return; a.hidden = true; q.ph = Bot::Away; q.T = 5 + R() * 20; return; }
@@ -197,6 +197,9 @@ std::vector<V3> AirTraffic::route(const Bot &q) const {
       if (in > 300) c.push_back(on(in)); c.push_back(on(-aim)); const double cut = j ? 3200 : 600; for (size_t i = 1; i < c.size(); i++) { if (i + 1 == c.size()) { o.push_back(c[i]); break; } const V3 u = c[i] - c[i - 1], v = c[i + 1] - c[i]; const double lu = V::len(u), lv = V::len(v); if (lu < 1 || lv < 1) continue; const V3 p = c[i] - u * (jsMin(cut, lu * (i == 1 ? .95 : .45)) / lu), e = c[i] + v * (jsMin(cut, lv * .45) / lv); for (int k = 0; k <= 6; k++) { const double t = k / 6.; o.push_back(p * ((1 - t) * (1 - t)) + c[i] * (2 * t * (1 - t)) + e * (t * t)); } }
       const V2 e = W.apPos(AIRPORTS[q.to], (q.to == 1 ? -1 : 1) * (AIRPORTS[q.to].hl * 1000 - 40), 0); ground(e); }
   } if (o.size() > 120) o.resize(120); return o;
+}
+const char *Bot::call() const { // invented airlines by colour, registrations for the light planes; one for each entry of RL
+  static const char *const C[] = {"Fjordair 214", "D-ENHB", "Rubinair 88", "Weltflug 701", "D-EFIN", "Waldair 52", "D-ESTE", "Weltflug 930", "Rubinair 610", "D-EKAP", "D-EIGR", "Nachtfalter 17", "D-EVIO"}; static_assert(std::size(C) == std::size(RL)); return C[size_t(std::clamp(id - 1, 0, int(std::size(C)) - 1))];
 }
 std::string AirTraffic::text(const Bot &q) const {
   const std::string A = AIRPORTS[q.ap].name, B = AIRPORTS[q.to].name; switch (q.ph) { case Bot::Park: return "geparkt in " + A; case Bot::Push: return "wird zurückgeschoben"; case Bot::TaxiOut: return "rollt zum Start"; case Bot::Hold: return "wartet auf die Startfreigabe"; case Bot::LineUp: case Bot::Takeoff: return "startet in " + A; case Bot::Climb: return "steigt"; case Bot::Route: return q.orbit ? "Warteschleife vor " + B : "unterwegs nach " + B; case Bot::Final: return "Landeanflug auf " + B; case Bot::Rollout: return "gelandet in " + A; case Bot::TaxiIn: return "rollt zum Stand"; case Bot::Cruise: return "Reiseflug"; case Bot::Lost: return "abgestürzt"; default: return ""; }
