@@ -1,5 +1,8 @@
 #pragma once
 // OpenGL functions for systems whose GL library does not export them itself (Linux, later Windows). platGL() of the platform layer finds them; glLoad() has to run once the context is current.
+#if defined(_WIN32) && !defined(APIENTRY)
+#define APIENTRY __stdcall // otherwise glcorearb.h pulls windows.h with all its macros into the core
+#endif
 #include <GL/glcorearb.h>
 #include "platform.h"
 #define GL_FUNCS(X) \

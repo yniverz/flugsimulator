@@ -10,6 +10,8 @@
 #include <mach/mach_time.h>
 #include <mach-o/getsect.h>
 #include <mach-o/ldsyms.h>
+#include <mach-o/loader.h>
+#include <sys/mman.h>
 #include <algorithm>
 #include <unistd.h>
 #include <cstdio>
@@ -109,13 +111,18 @@ void platSpeak(const char *t, double vol) { @autoreleasepool { static AVSpeechSy
 bool platGamepad(GamepadState &g) { GCExtendedGamepad *p = nil; for (GCController *c in GCController.controllers) if (c.extendedGamepad) { p = c.extendedGamepad; break; } if (!p) return false; g.lx = p.leftThumbstick.xAxis.value; g.ly = -p.leftThumbstick.yAxis.value; g.rx = p.rightThumbstick.xAxis.value; g.lt = p.leftTrigger.value; g.rt = p.rightTrigger.value; g.a = p.buttonA.isPressed; return true; }
 void *platGL(const char *) { return nullptr; }
 
+// The whole program stays in memory, so the stick it was started from can be pulled out while playing. Otherwise macOS fetches parts of the code from the file when they are first used.
+static void holdInMemory() {
+  const auto *h = &_mh_execute_header; intptr_t slide = 0; bool ok = true; for (int pass = 0; pass < 2; pass++) { const char *p = (const char *)(h + 1); for (uint32_t i = 0; i < h->ncmds; i++) { const auto *c = (const load_command *)p; p += c->cmdsize; if (c->cmd != LC_SEGMENT_64) continue; const auto *s = (const segment_command_64 *)c; if (!pass) { if (!strcmp(s->segname, SEG_TEXT)) slide = (intptr_t)h - (intptr_t)s->vmaddr; } else if (s->initprot && s->vmsize) ok &= !mlock((const void *)((intptr_t)s->vmaddr + slide), s->vmsize); } }
+  if (!ok) platLog("the program could not be locked in memory"); chdir(NSHomeDirectory().fileSystemRepresentation);
+}
 int main(int argc, char **argv) {
   @autoreleasepool {
     platNow(); if (!appArgs(argc, argv)) return appExit; for (int i = 1; i + 1 < argc; i++) if (!strcmp(argv[i], "--out")) testOut = argv[i + 1]; else if (!strcmp(argv[i], "--keys")) { std::string k; for (const char *q = argv[i + 1];; q++) if (!*q || *q == ',') { if (!k.empty()) testKeys.push_back(k); k.clear(); if (!*q) break; } else k += *q; }
     NSOpenGLPixelFormatAttribute at[] = {NSOpenGLPFAOpenGLProfile, NSOpenGLProfileVersion4_1Core, NSOpenGLPFAAccelerated, NSOpenGLPFAColorSize, 24, NSOpenGLPFAAlphaSize, 8, NSOpenGLPFADoubleBuffer, 0};
     NSOpenGLPixelFormat *pf = [[NSOpenGLPixelFormat alloc] initWithAttributes:at]; ctx = pf ? [[NSOpenGLContext alloc] initWithFormat:pf shareContext:nil] : nil; if (!ctx) platFatal("Die Grafikkarte unterstützt OpenGL 4.1 nicht.");
     if (appHeadless) { [ctx makeCurrentContext]; appInit(); while (!quit) @autoreleasepool { appFrame(); glFinish(); } return appExit; }
-    [NSApplication sharedApplication]; NSApp.activationPolicy = NSApplicationActivationPolicyRegular; Del *del = [Del new]; NSApp.delegate = del;
+    if (testKeys.empty()) holdInMemory(); [NSApplication sharedApplication]; NSApp.activationPolicy = NSApplicationActivationPolicyRegular; Del *del = [Del new]; NSApp.delegate = del;
     { unsigned long n = 0; const uint8_t *d = getsectiondata(&_mh_execute_header, "__TEXT", "__icon", &n); if (d) NSApp.applicationIconImage = [[NSImage alloc] initWithData:[NSData dataWithBytes:d length:n]]; } // single-file version: the icon is inside the program
     NSMenu *bar = [NSMenu new], *m = [NSMenu new]; NSMenuItem *it = [NSMenuItem new]; [bar addItem:it]; it.submenu = m;
     [[m addItemWithTitle:@"Vollbild" action:@selector(toggleFullScreen:) keyEquivalent:@"f"] setKeyEquivalentModifierMask:NSEventModifierFlagCommand | NSEventModifierFlagControl]; [m addItem:NSMenuItem.separatorItem];

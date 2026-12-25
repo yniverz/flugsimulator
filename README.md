@@ -2,7 +2,7 @@
 
 A realistic flight simulator in two versions that share one design:
 
-- **Native** ([`nativ/`](nativ/)): C++20 and OpenGL 4.1, a single program of about 1.3 MB without any libraries beyond the system's own. macOS on Apple Silicon, and Linux (X11).
+- **Native** ([`nativ/`](nativ/)): C++20 and OpenGL 4.1, a single program of about 1.3 MB without any libraries beyond the system's own. macOS on Apple Silicon, Windows 10 and 11 (64 bit), and Linux (X11).
 - **Browser** ([`Flugsimulator.html`](Flugsimulator.html)): the original, one static HTML file. Download it and open it, no server needed.
 
 The game's interface is in German.
@@ -42,7 +42,18 @@ cd nativ
 make linux    # build/linux/flugsimulator
 ```
 
-It needs OpenGL 4.1. The Linux version is new and has only been tested with a software renderer so far, not on a real graphics card, and without sound or gamepad. F11 switches to full screen. A Windows version is planned but does not exist yet.
+It needs OpenGL 4.1. The Linux version is new and has only been tested with a software renderer so far, not on a real graphics card, and without sound or gamepad. F11 switches to full screen.
+
+The Windows program is built on Linux with `clang`, `lld` and, on Debian or Ubuntu, `g++-mingw-w64-x86-64-posix` and `binutils-mingw-w64-x86-64`:
+
+```bash
+cd nativ
+make win      # build/win/Flugsimulator.exe, one file, nothing to install
+```
+
+It has only run in Wine so far, not on a real Windows PC. It is not signed, so Windows shows a warning at the first start ("More info", then "Run anyway"). F11 or Alt+Enter switches to full screen.
+
+**From a USB stick:** the game loads itself into memory completely at the start, so the stick can be pulled out while playing. Settings are stored on the computer, not on the stick. Tested on Linux only so far.
 
 ## Your own planes
 

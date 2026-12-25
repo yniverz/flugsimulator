@@ -1,0 +1,19 @@
+#include <winver.h>
+1 ICON "icon.ico"
+1 24 "app.manifest"
+1 VERSIONINFO
+FILEVERSION 1,0,0,0
+PRODUCTVERSION 1,0,0,0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+  BLOCK "StringFileInfo" BEGIN BLOCK "040704B0" BEGIN
+    VALUE "FileDescription", "Flugsimulator"
+    VALUE "ProductName", "Flugsimulator"
+    VALUE "InternalName", "Flugsimulator"
+    VALUE "OriginalFilename", "Flugsimulator.exe"
+    VALUE "FileVersion", "1.0"
+    VALUE "ProductVersion", "1.0"
+  END END
+  BLOCK "VarFileInfo" BEGIN VALUE "Translation", 0x407, 0x4B0 END
+END

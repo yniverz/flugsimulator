@@ -228,9 +228,17 @@ Learned: never index past a struct member (`(&v.x)[i]`), the optimiser breaks it
 
 **Fixed 2026-12-25:** crash about a second after the start when the mouse moved while loading. `Ui::g` was only set in the first drawn frame, but the main loop delivers waiting events before that; `appInit` sets it now. A new platform layer may call `appEvent` at any time after `appInit`.
 
+**Runs without its file (user's wish, 2026-12-25):** the stick with the game can be pulled out while playing. `holdInMemory` in each platform layer: Linux starts again from a copy in memory (`memfd`), so the drive can even be unmounted; Windows (`VirtualLock`) and macOS (`mlock`) load every page of the program and lock it, but the drive counts as in use until the game ends. The game must never read from its own file or folder after the start. Tested on Linux by unmounting the drive during loading; not tested on Windows and macOS.
+
 **Next steps**
-1. **Phase 11, Windows:** `platform/win/main.cpp` (Win32 window, WGL 4.1, loader for `gl.h`, raw keys to e.code names, WASAPI sound, SAPI voice, XInput pad, glyph outlines with `GetGlyphOutline`, settings in `%APPDATA%`), icon and version resource, `make win`. **No console window (user's wish, 2026-12-25):** link as a window program (`-mwindows` with MinGW, `/SUBSYSTEM:WINDOWS` with clang-cl/lld), so that only the game window opens; for the command-line tests attach to the console the program was started from (`AttachConsole(ATTACH_PARENT_PROCESS)`). Needs a clang-based cross compiler (code uses clang vector types): **ask the user before installing**.
+1. **Phase 11, Windows: built 2026-12-25, not tested on Windows.** `platform/win/main.cpp`, `make win` (cross-compiled on Linux with clang, lld and mingw-w64), 1,433,600 bytes = 97 % of the limit. **Nearly full:** new features need room, see "Size on Windows" below.
+   - Win32 window, WGL 4.1, scan codes to e.code names, GDI outlines (Arial, Segoe UI, Bahnschrift), WASAPI, SAPI, XInput, `%APPDATA%\Flugsimulator`, UTF-8 and per-monitor DPI through `app.manifest`. No console window (user's wish); test options answer in the console the program was started from.
+   - Tested in Wine 9 with Mesa llvmpipe: shaders, `--selftest` against the original, `--reg747`, 40 damaged plane files, picture against the Linux build, menu, flight, mouse, keys, full screen, saved settings, folders and plane files with umlauts. NOT tested: real Windows, real graphics drivers, sound, speech, gamepad, file dialogs, dropping files, several screens and scalings.
+   - Wine here needs an environment without `TMP`: `env -i HOME=... PATH=/usr/bin:/bin DISPLAY=... WINEPREFIX=... /usr/lib/wine/wine64 build/win/Flugsimulator.exe ...`
+   - Size on Windows: `-Oz` instead of `-Os` saves 264 KB for 2 to 6 % more computing time; own `__verbose_terminate_handler` saves 50 KB. Still possible: no unwind tables (40 KB, but useless crash reports), smaller 256-pixel icon (up to 30 KB), better packing of planes and shaders (LZMA instead of deflate, estimated 40 KB).
 2. **Phase 12:** test on a real Windows PC together with the user.
+3. **AI traffic (user's wish, 2026-12-25), after Windows:** other planes flown by the computer.
+4. **Multiplayer (user's wish, 2026-12-25), after the AI traffic.** Worth keeping in mind for step 3: other planes should be drawn from a small state (type, position, attitude, speed, gear, flaps, lights) that can come from the computer or from the network.
 
 ## 12. Planes as files, Boeing 747-8 (user's wish, 2026-12-25)
 

@@ -25,6 +25,8 @@
 #include <fcntl.h>
 #include <linux/joystick.h>
 #include <pthread.h>
+#include <sys/mman.h>
+#include <sys/sendfile.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <time.h>
@@ -83,9 +85,15 @@ static std::string dir() { const char *x = getenv("XDG_CONFIG_HOME"), *h = geten
 static bool readFile(const std::string &p, std::string &o, size_t max) { struct stat st; if (stat(p.c_str(), &st) || !S_ISREG(st.st_mode) || size_t(st.st_size) > max) return false; FILE *f = fopen(p.c_str(), "rb"); if (!f) return false; o.clear(); char b[65536]; size_t n; while ((n = fread(b, 1, sizeof b, f))) o.append(b, n); fclose(f); return true; }
 std::string platLoad(const char *n) { std::string s; readFile(dir() + "/" + n, s, 64 << 20); return s; }
 void platSave(const char *n, const std::string &s) { const std::string p = dir() + "/" + n; for (size_t i = 1; (i = p.find('/', i)) != std::string::npos; i++) mkdir(p.substr(0, i).c_str(), 0755); const std::string t = p + ".new"; if (FILE *f = fopen(t.c_str(), "wb")) { const bool ok = fwrite(s.data(), 1, s.size(), f) == s.size(); if (fclose(f) == 0 && ok) rename(t.c_str(), p.c_str()); else unlink(t.c_str()); } }
+static std::string appDir() { if (const char *e = getenv("FLUGSIMULATOR_DIR")) return e; char b[4096]; const ssize_t n = readlink("/proc/self/exe", b, sizeof b - 1); const std::string p = n > 0 ? std::string(b, size_t(n)) : "./"; return p.substr(0, p.rfind('/')); }
+// Starts again from a copy in memory, so the stick with the program can be unmounted and pulled out while playing. Where that is forbidden, the program is locked in memory instead.
+static void holdInMemory(char **argv) {
+  if (getenv("FLUGSIMULATOR_DIR")) return; const std::string d = appDir(); const int in = open("/proc/self/exe", O_RDONLY | O_CLOEXEC), m = memfd_create("flugsimulator", MFD_CLOEXEC); struct stat st; bool ok = in >= 0 && m >= 0 && !fstat(in, &st); for (off_t n = 0; ok && n < st.st_size;) ok = sendfile(m, in, &n, size_t(st.st_size - n)) > 0;
+  if (ok) { setenv("FLUGSIMULATOR_DIR", d.c_str(), 1); fexecve(m, argv, environ); unsetenv("FLUGSIMULATOR_DIR"); } if (in >= 0) close(in); if (m >= 0) close(m); if (mlockall(MCL_CURRENT)) platLog("the program could not be locked in memory");
+}
 static bool isPlane(const std::string &n) { return n.size() > 9 && n.compare(n.size() - 9, 9, ".flugzeug") == 0; }
 std::vector<PlatFile> platPlanes() {
-  std::vector<PlatFile> o; char b[4096]; const ssize_t n = readlink("/proc/self/exe", b, sizeof b - 1); std::string app = n > 0 ? std::string(b, size_t(n)) : "."; app = app.substr(0, app.rfind('/')); for (const std::string &d : {dir() + "/Flugzeuge", app + "/Flugzeuge"}) if (DIR *q = opendir(d.c_str())) { std::vector<std::string> l; while (dirent *e = readdir(q)) if (isPlane(e->d_name)) l.push_back(e->d_name); closedir(q); std::sort(l.begin(), l.end()); for (auto &m : l) { PlatFile f; f.name = m; bool dup = false; for (auto &g : o) dup |= g.name == m; if (!dup && o.size() < 40 && readFile(d + "/" + m, f.text, 4 << 20)) o.push_back(f); } } return o;
+  std::vector<PlatFile> o; const std::string app = appDir(); for (const std::string &d : {dir() + "/Flugzeuge", app + "/Flugzeuge"}) if (DIR *q = opendir(d.c_str())) { std::vector<std::string> l; while (dirent *e = readdir(q)) if (isPlane(e->d_name)) l.push_back(e->d_name); closedir(q); std::sort(l.begin(), l.end()); for (auto &m : l) { PlatFile f; f.name = m; bool dup = false; for (auto &g : o) dup |= g.name == m; if (!dup && o.size() < 40 && readFile(d + "/" + m, f.text, 4 << 20)) o.push_back(f); } } return o;
 }
 static std::string ask(const char *cmd) { std::string s; if (FILE *f = popen(cmd, "r")) { char b[4096]; while (fgets(b, sizeof b, f)) s += b; pclose(f); } while (!s.empty() && (s.back() == '\n' || s.back() == '\r')) s.pop_back(); return s; } // fixed commands only, nothing from files or names goes in
 bool platPick(PlatFile &f) { const std::string p = ask("if command -v zenity >/dev/null; then zenity --file-selection --title='Flugzeugdatei (.flugzeug) auswählen' --file-filter='*.flugzeug'; else kdialog --getopenfilename . '*.flugzeug'; fi 2>/dev/null"); if (p.empty() || !readFile(p, f.text, 4 << 20)) return false; f.name = p.substr(p.rfind('/') + 1); return true; }
@@ -111,7 +119,7 @@ bool platGamepad(GamepadState &g) { // the kernel's joystick interface, usual la
 void *platGL(const char *fn) { return (void *)glXGetProcAddressARB((const GLubyte *)fn); }
 
 int main(int argc, char **argv) {
-  platNow(); if (!appArgs(argc, argv)) return appExit; dpy = XOpenDisplay(nullptr); if (!dpy) platFatal("Kein X11-Bildschirm gefunden (Variable DISPLAY)."); const int sc = DefaultScreen(dpy);
+  platNow(); if (argc == 1) { holdInMemory(argv); if (const char *h = getenv("HOME")) if (chdir(h)) {} } if (!appArgs(argc, argv)) return appExit; dpy = XOpenDisplay(nullptr); if (!dpy) platFatal("Kein X11-Bildschirm gefunden (Variable DISPLAY)."); const int sc = DefaultScreen(dpy);
   const int at[] = {GLX_X_RENDERABLE, True, GLX_DRAWABLE_TYPE, GLX_WINDOW_BIT, GLX_RENDER_TYPE, GLX_RGBA_BIT, GLX_X_VISUAL_TYPE, GLX_TRUE_COLOR, GLX_RED_SIZE, 8, GLX_GREEN_SIZE, 8, GLX_BLUE_SIZE, 8, GLX_DOUBLEBUFFER, True, None}; int n = 0; GLXFBConfig *fb = glXChooseFBConfig(dpy, sc, at, &n); if (!fb || !n) platFatal("Die Grafikkarte unterstützt OpenGL 4.1 nicht."); const GLXFBConfig cfg = fb[0]; XFree(fb);
   if (const char *d = XGetDefault(dpy, "Xft", "dpi")) view.scale = std::clamp(atof(d) / 96, 1., 4.); const int dw = DisplayWidth(dpy, sc), dh = DisplayHeight(dpy, sc); view.w = int(std::min(1440 * view.scale, dw * .9)); view.h = int(std::min(view.w * .5625 + 40, dh * .9)); XVisualInfo *vi = glXGetVisualFromFBConfig(dpy, cfg); if (!vi) platFatal("Kein passender Bildschirmmodus.");
   XSetWindowAttributes wa{}; wa.colormap = XCreateColormap(dpy, RootWindow(dpy, sc), vi->visual, AllocNone); wa.event_mask = KeyPressMask | KeyReleaseMask | ButtonPressMask | ButtonReleaseMask | PointerMotionMask | StructureNotifyMask | FocusChangeMask; win = XCreateWindow(dpy, RootWindow(dpy, sc), (dw - view.w) / 2, (dh - view.h) / 2, unsigned(view.w), unsigned(view.h), 0, vi->depth, InputOutput, vi->visual, CWColormap | CWEventMask, &wa);

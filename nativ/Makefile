@@ -37,10 +37,24 @@ build/linux/main.o: platform/linux/main.cpp $(HDR)
 	@mkdir -p build/linux; clang++ $(LFLAGS) -c $< -o $@
 build/linux/flugsimulator: $(CORE:core/%.cpp=build/linux/%.o) build/linux/main.o
 	@clang++ $^ -Wl,--gc-sections -s -lGL -lX11 -lfreetype -lfontconfig -ldl -lpthread -o $@; echo "$@: $$(stat -c %s $@) bytes"
+# make win     build/win/Flugsimulator.exe, built on Linux or macOS with clang, lld and mingw-w64
+win: build/win/Flugsimulator.exe
+# -Oz: with -Os the program is 1.7 MB, x86 code is longer than ARM code
+WTARGET := --target=x86_64-w64-mingw32
+WFLAGS  := $(WTARGET) -std=c++20 -Oz -flto -fno-exceptions -fno-rtti -ffp-contract=off -ffunction-sections -fdata-sections -D_WIN32_WINNT=0x0A00 -D__USE_MINGW_ANSI_STDIO=1 -Wall -Wno-misleading-indentation -Wno-parentheses -Wno-ignored-attributes
+build/win/%.o: core/%.cpp $(HDR)
+	@mkdir -p build/win; clang++ $(WFLAGS) $(if $(filter canvas,$*),-O3 -fno-math-errno) -c $< -o $@
+build/win/main.o: platform/win/main.cpp $(HDR)
+	@mkdir -p build/win; clang++ $(WFLAGS) -c $< -o $@
+build/win/res.o: platform/win/app.rc platform/win/app.manifest platform/win/icon.ico
+	@mkdir -p build/win; x86_64-w64-mingw32-windres -I platform/win $< -O coff -o $@
+build/win/Flugsimulator.exe: $(CORE:core/%.cpp=build/win/%.o) build/win/main.o build/win/res.o
+	@clang++ $(WTARGET) -Os -flto -fuse-ld=lld -static -mwindows -Wl,--gc-sections -Wl,--stack,8388608 -s $^ -lopengl32 -lgdi32 -lshell32 -lole32 -luuid -lpthread -o $@
+	@s=$$(wc -c < $@ | tr -d ' '); echo "$@: $$s bytes ($$((s*100/$(LIMIT))) % of the limit)"; [ $$s -le $(LIMIT) ] || { echo "TOO LARGE"; exit 1; }
 check: mac
 	@cd .. && shasum -a 256 -c nativ/original/original.sha256 --quiet && echo "original: untouched"
 	@$(BIN) --check
 	@otool -L $(BIN) | tail -n +2 | awk '{print $$1}' | grep -v '^/System/Library/\|^/usr/lib/' && { echo "foreign library"; exit 1; } || echo "libraries: system only"
 tests: ; @tests/run.sh
 clean: ; rm -rf build
-.PHONY: mac linux single check tests clean
+.PHONY: mac linux win single check tests clean
