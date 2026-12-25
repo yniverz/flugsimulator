@@ -29,14 +29,14 @@ It listens on port 8747. In the game: menu, *Mehrspieler*, enter name, address a
 
 - Every plane with height, speed, climb, course and position, updated every second; click one for the way it has flown, its height and speed over time, engine, flaps, gear and lights, and to follow it
 - Planes of the computer also with what they are doing, where they come from and are going, the way ahead, the expected arrival, landing clearance and stand
-- Airports with arrivals and departures (click the name), search, weather, wind and time in the game
+- Airports with arrivals and departures and their times (click the name), search, weather, wind and time in the game
 
 Good to know:
 
 - **It is open to everybody who knows the address, also when the server has a password:** the names and positions of the players can be seen without it. `--no-radar` switches it off.
 - The planes of the computer are flown by the game of one player, so without players the map is empty.
-- Games do not say where a player wants to go, so players have no destination.
-- Distance and arrival are estimates. Games that send the planned way (newer than 25 December 2026) make them better.
+- A player has a destination only after asking the tower for a landing time in the game.
+- Distances and times are estimates. With games that have the tower, the times are those of the tower and the way ahead is the planned one; with older ones both are worked out by the server.
 - It needs `radar.js` and the folder `radar/` next to `server.js`. Without them the server works as before, only without the map.
 - About 7 KB/s for each open page with full traffic, at most 200 pages at once.
 

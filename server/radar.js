@@ -17,7 +17,7 @@ function readState(b, o) { // NState, 56 bytes
 
 module.exports = function radar({ clients, now, world, log }) {
   let map; try { map = JSON.parse(fs.readFileSync(path.join(DIR, 'map.json'), 'utf8')); } catch (e) { log('radar page switched off, folder "radar" is missing or incomplete:', e.message); return null; }
-  const AP = map.airports, flights = new Map(), bots = new Map(), viewers = new Set(); let botsAt = -1e9;
+  const AP = map.airports, flights = new Map(), bots = new Map(), viewers = new Set(), tower = new Map(); let botsAt = -1e9, towerAt = -1e9;
   // ---------------------------------------------------------------- what is known about a flight
   const uv = (a, x, z) => { const h = a.hdg * DEG, dx = x - a.x, dz = z - a.z; return [dx * Math.sin(h) - dz * Math.cos(h), dx * Math.cos(h) + dz * Math.sin(h)]; };
   const airportAt = (x, z) => AP.findIndex(a => { const [u, v] = uv(a, x, z); return Math.abs(u) < a.hl + 400 && Math.abs(v) < 500; });
@@ -33,7 +33,18 @@ module.exports = function radar({ clients, now, world, log }) {
   function traffic(m) { // message A from the one who flies the traffic
     if (m.length < 11) return; const n = m[10], t = now(); if (m.length < 11 + n * 65) return; bots.clear(); botsAt = t;
     for (let i = 0; i < n; i++) { const o = 11 + i * 65, s = readState(m, o + 1), e = o + 57; if (s) bots.set(m[o], { s, ph: Math.min(m[e], 13), ap: m[e + 1] % AP.length, to: m[e + 2] % AP.length, stand: m.readInt8(e + 3), wi: m[e + 4], slot: !!(m[e + 5] & 1), orbit: !!(m[e + 5] & 4) }); }
-    const o = 11 + n * 65; if (m.length >= o + 2) { const k = m[o + 1], f = flights.get('b' + m[o]); if (f && m.length === o + 2 + k * 10) { f.route = []; for (let i = 0; i < k; i++) f.route.push([m.readInt32LE(o + 2 + i * 10) / 50, m.readInt32LE(o + 6 + i * 10) / 50].map(Math.round)); f.routeT = t; } } // newer games add the way ahead of one plane in turn
+    // what newer games add, each part with a number in front, as in case 'A' of Game::netMessage: 1 the way ahead of one plane in turn, 2 the list of the tower. Nothing is taken over before the whole rest has been read
+    const from = 11 + n * 65, todo = []; let i = from, odd = false;
+    const way = (id, q, k) => { const f = flights.get('b' + id), l = []; for (let j = 0; j < k; j++) l.push([m.readInt32LE(q + j * 10) / 50, m.readInt32LE(q + 4 + j * 10) / 50].map(Math.round)); if (f && l.every(p => Math.abs(p[0]) < 3e5 && Math.abs(p[1]) < 3e5)) { f.route = l; f.routeT = t; } };
+    while (i + 3 <= m.length && !odd) {
+      const tag = m[i], a = m[i + 1], b = m[i + 2], q = i + 3, e = q + (tag === 1 ? b * 10 : tag === 2 ? a * 6 + b * 7 : 1e9); if (e > m.length) { odd = true; break; } i = e;
+      todo.push(tag === 1 ? () => way(a, q, b) : () => {
+        tower.clear(); towerAt = t; const take = (id, f, o, st) => { if ((f & 3) < AP.length) tower.set(id, { ap: f & 3, land: !!(f & 4), st, at: t + m.readInt16LE(o) * 250 }); };
+        for (let o = q + a * 6; o < e; o += 7) { const id = m.readUInt32LE(o) & 0xffffff; if (id < 1000) take('b' + id, m[o + 4], o + 5, m[o + 4] >> 3 & 3); }
+        for (let o = q; o < q + a * 6; o += 6) { const st = m[o + 2] >> 3 & 3; if (st < 2) take('p' + m.readUInt16LE(o), m[o + 2], o + 4, st); } // players: only slots that are still to come, 1 is cleared
+      });
+    }
+    if (i !== m.length && m.length === from + 2 + m[from + 1] * 10) way(m[from], from + 2, m[from + 1]); else for (const f of todo) f(); // one version sent the way without a number
   }
   function update(id, s, t, bot) {
     let f = flights.get(id); const T = Math.max(-.3, Math.min(2, ((t - s.t) | 0) / 1000)), x = s.x + s.vx * T, y = s.y + s.vy * T, z = s.z + s.vz * T, v = Math.hypot(s.vx, s.vz);
@@ -50,24 +61,25 @@ module.exports = function radar({ clients, now, world, log }) {
   const r0 = v => Math.round(v), r1 = v => Math.round(v * 10) / 10;
   function row(f, more) { const s = f.s; return { id: f.id, leg: f.leg, x: r1(f.x), z: r1(f.z), alt: r1(f.y), gs: r1(f.v), vs: r1(s.vy), hdg: r1(s.hdg), trk: r1(f.trk), pitch: r0(s.pitch), roll: r0(s.roll), ground: s.ground, crashed: s.crashed, engine: s.engine, n1: r0(s.n1), rpm: s.rpm, flap: r0(s.flap), gear: r1(s.gear), sb: r1(s.sb), rev: s.rev > .5, ll: s.ll, smk: s.smk, at: s.ground ? f.at : -1, dep: f.dep ? r0((now() - f.dep) / 1000) : -1, arr: f.arr ? r0((now() - f.arr) / 1000) : -1, dist: r0(f.dist), n: f.base + f.track.length, ...more }; }
   function snapshot() {
-    const t = now(), keep = new Set(), out = [];
+    const t = now(), keep = new Set(), out = [], slot = id => t - towerAt < 6000 && tower.get(id) || null, till = q => Math.max(0, r0((q.at - t) / 1000));
     for (const c of clients.values()) if (c.state && c.state.length >= 56 && c.info && Date.now() - c.flying < 5000) {
-      const s = readState(c.state, 0); if (!s || s.gone) continue; const f = update('p' + c.id, s, t); if (!f) continue; keep.add(f.id); const own = !c.info[2] && TYPES[c.info[0]];
-      out.push(row(f, { kind: 'player', name: c.name, model: own ? own.name : c.info[1], code: own ? own.code : '', size: own ? own.size : c.info[4], jet: c.info[3], from: f.from, to: -1, origin: f.origin }));
+      const s = readState(c.state, 0); if (!s || (s.gone && !s.crashed)) continue; if (s.crashed) { s.vx = s.vy = s.vz = 0; s.gone = false; } const f = update('p' + c.id, s, t); if (!f) continue; keep.add(f.id); const sl = !s.crashed && slot(f.id), land = sl && sl.land && !s.ground; f.way = land ? [threshold(sl.ap).map(Math.round)] : null; /* a wreck stays for five seconds */ const own = !c.info[2] && TYPES[c.info[0]];
+      out.push(row(f, { kind: 'player', name: c.name, model: own ? own.name : c.info[1], code: own ? own.code : '', size: own ? own.size : c.info[4], jet: c.info[3], from: f.from, to: land ? sl.ap : -1, origin: f.origin, slot: !!sl && sl.st === 1, left: land ? r0(length(f, f.way)) : -1, eta: land ? till(sl) : -1, start: sl && !sl.land && s.ground ? till(sl) : -1 }));
     }
     if (t - botsAt < 6000) for (const [n, b] of bots) if (!b.s.gone && b.ph !== 13) {
       const f = update('b' + n, b.s, t, b); if (!f) continue; keep.add(f.id); const T = TYPES[BOTS[n - 1]] || { name: 'Flugzeug', code: '', size: 30, jet: 1 }, over = b.ph === 11, going = b.ph === 6 || b.ph === 7 || b.ph === 8;
       let left = -1, eta = -1; const real = f.route && t - f.routeT < 20000 && f.route.length > 1; f.way = real ? rest(f, f.route) : going ? ahead(f, b, T.jet) : null;
-      if (going) { left = Math.max(0, length(f, f.way) - (real ? AP[b.to].hl * 2 - 40 : 0)); const last = Math.min(left, T.jet ? 18000 : 4300); eta = (left - last) / Math.max(f.v, 30) + last / (T.jet ? 84 : 35); } // to the threshold, the real way ends at the other end of the runway; the final approach is flown slower
+      if (going) { left = Math.max(0, length(f, f.way) - (real ? AP[b.to].hl * 2 - 40 : 0)); const last = Math.min(left, T.jet ? 18000 : 4300); eta = (left - last) / Math.max(f.v, 30) + last / (T.jet ? 72 : 35); } // to the threshold, the real way ends at the other end of the runway; the final approach is flown slower
+      const sl = slot(f.id); if (sl && sl.land && going && sl.ap === b.to) eta = till(sl); // the tower knows the queue
       // from: where it was seen taking off; b.ap is only the field of its stand when it came from the edge of the world
-      out.push(row(f, { kind: 'ai', nr: n, name: T.name, model: T.name, code: T.code, size: T.size, jet: T.jet, phase: PHASES[b.ph], from: over ? -1 : f.from, to: going ? b.to : -1, origin: f.origin, stand: b.stand, slot: b.slot, orbit: b.orbit, left: r0(left), eta: r0(eta) }));
+      out.push(row(f, { kind: 'ai', nr: n, name: T.name, model: T.name, code: T.code, size: T.size, jet: T.jet, phase: PHASES[b.ph], from: over ? -1 : f.from, to: going ? b.to : -1, origin: f.origin, stand: b.stand, slot: b.slot, orbit: b.orbit, left: r0(left), eta: r0(eta), start: sl && !sl.land && b.s.ground ? till(sl) : -1 }));
     }
     for (const [id, f] of flights) if (!keep.has(id) && t - f.seen > 8000) flights.delete(id);
     return { t: r0(t), online: clients.size, wx: world.wx, hour: +((world.hour + (t - world.at) / 3.6e6) % 24).toFixed(4), wind: r1(world.wind), wdir: r0(world.wdir), turb: +world.turb.toFixed(2), ai: world.ai, flights: out };
   }
-  setInterval(() => { // tracks go on while nobody looks
+  const every = () => { // tracks go on while nobody looks
     const s = snapshot(); if (!viewers.size) return; const d = 'data: ' + JSON.stringify(s) + '\n\n'; for (const r of viewers) if (r.writableLength > 512 * 1024) r.destroy(); else r.write(d);
-  }, 1000);
+  };
   // ---------------------------------------------------------------- pages
   const TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webp': 'image/webp', '.bin': 'application/octet-stream', '.svg': 'image/svg+xml' }, files = new Map();
   for (const n of fs.readdirSync(DIR)) { const type = TYPE[path.extname(n)]; if (!type) continue; const d = fs.readFileSync(path.join(DIR, n)); files.set(n, { type, d, z: n.endsWith('.webp') ? null : zlib.gzipSync(d, { level: 9 }), tag: '"' + crypto.createHash('sha1').update(d).digest('hex').slice(0, 16) + '"' }); }
@@ -84,6 +96,8 @@ module.exports = function radar({ clients, now, world, log }) {
     const f = files.get(n); if (!f) return false; const h = { ...SAFE, 'content-type': f.type, etag: f.tag, 'cache-control': 'no-cache', vary: 'accept-encoding' }; if (q.headers['if-none-match'] === f.tag) { r.writeHead(304, h); r.end(); return true; }
     const z = f.z && /\bgzip\b/.test(q.headers['accept-encoding'] || ''); if (z) h['content-encoding'] = 'gzip'; const d = z ? f.z : f.d; h['content-length'] = d.length; r.writeHead(200, h); r.end(q.method === 'HEAD' ? undefined : d); return true;
   }
-  return { traffic, http, snapshot, flights };
+  // a mistake in here must never stop the game server: it is written down once and the map goes without that message
+  let told = 0; const safe = (f, or) => (...a) => { try { return f(...a); } catch (e) { if (Date.now() - told > 60000) { told = Date.now(); log('radar page failed:', e.stack); } return or; } };
+  setInterval(safe(every), 1000); return { traffic: safe(traffic), http: safe((q, r) => { try { return http(q, r); } catch (e) { if (r.headersSent) { r.destroy(); return true; } throw e; } }, false), snapshot };
 };
 module.exports.readState = readState;
