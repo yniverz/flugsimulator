@@ -9,7 +9,7 @@
 #include <set>
 struct ScenDef { const char *id, *n, *d, *dj; int ap; const char *kind; double d0; int only; V2 pos; double alt, hdg; bool smiley, cruise; }; // only: 0 both, 1 Cessna, 2 A320
 constexpr int NSCEN = 9, NWX = 7; extern const ScenDef SCEN[NSCEN]; struct WxDef { const char *id, *n; SkyEnv e; double wind, turb; }; extern const WxDef WX[NWX]; extern const char *const CAMS[5];
-struct Opt { int type = 0, scen = 0, wx = 1; double hour = 9.5, wind = 6, wdir = 100, turb = .15; int q = 1; bool hyper = true; int smk = 1; bool coord = true, trimA = true; double vol = .7; int fps = 0, ai = 2; std::string server, pilot; }; // fps: 0 free, 30, 60, 120; ai: planes of the computer, none to many
+struct Opt { int type = 0, scen = 0, wx = 1; double hour = 9.5, wind = 6, wdir = 100, turb = .15; int q = 1; bool hyper = true; int smk = 1; bool coord = true, trimA = true; double vol = .7; int fps = 0, ai = 2; std::string server, pilot, pass; }; // fps: 0 free, 30, 60, 120; ai: planes of the computer, none to many
 struct CamOut { V3 cam; Mat3 R; double fov = 1, dist = 1, zoomK = 1; bool hasFocus = false; V3 focus; bool tele = false, hasVel = false; V3 vel; };
 struct FreeCam { bool on = false; V3 p, v; double yaw = 0, pit = 0, sp = 60, fov = 60, zt = 60, tz = 1; bool track = false; };
 struct Spot { bool on = false; V3 p; const Sky *sky = nullptr; double t = 0, bad = 0, chk = 0, last = 1e9, d0 = 0, fov = 0; bool away = false; };

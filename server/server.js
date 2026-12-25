@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // Multiplayer server of the Flugsimulator: one shared world for everybody who knows the address.
-// Usage: node server.js [--port 8747] [--host 0.0.0.0] [--max 64] [--fixed] [--wx 1] [--hour 10] [--wind 6] [--wdir 100] [--turb 0.15] [--ai 2]      Node 18 or later, no packages needed.
+// Usage: node server.js [--port 8747] [--host 0.0.0.0] [--max 64] [--password ...] [--fixed] [--wx 1] [--hour 10] [--wind 6] [--wdir 100] [--turb 0.15] [--ai 2]      Node 18 or later, no packages needed.
 // It simulates nothing. It passes on where the planes are, keeps the time of day, the weather and the plane files, and decides whose computer flies the planes of the computer.
 // Messages are binary, the first byte is the kind; texts are fields separated by line breaks. The other side is nativ/core/net.cpp.
 'use strict';
 const http = require('http'), crypto = require('crypto');
-const PROTO = 1, arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
+const PROTO = 2, arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
 const PORT = +(process.env.PORT || arg('port', 8747)), HOST = process.env.HOST || arg('host', '0.0.0.0'), MAX = +arg('max', 64), FIXED = process.argv.includes('--fixed'); // --fixed: players cannot change weather, time and traffic
+const PASS = String(process.env.PASSWORD || arg('password', '')).normalize('NFC'); let waiting = 0; // better as an environment variable: other users of the machine can see the options of a program
 const MAXMSG = 64 * 1024, MAXFILE = 4 * 1024 * 1024, MAXSTORE = 64 * 1024 * 1024, CHUNK = 16 * 1024, TICK = 50;
 const t0 = Date.now(), now = () => Date.now() - t0, log = (...a) => console.log(new Date().toISOString().slice(0, 19).replace('T', ' '), ...a);
 const world = { wx: +arg('wx', 1), hour: +arg('hour', 10), at: now(), wind: +arg('wind', 6), wdir: +arg('wdir', 100), turb: +arg('turb', .15), ai: +arg('ai', 2) }, hour = () => (world.hour + (now() - world.at) / 3.6e6) % 24;
@@ -37,12 +38,18 @@ const others = c => [...clients.values()].filter(o => o !== c), infoOf = c => ['
 function setHost(c) { hostId = c ? c.id : 0; hostSeen = Date.now(); for (const o of clients.values()) o.text('N', hostId); if (c) log(c.name, 'flies the traffic'); }
 function pickHost(not) { const l = [...clients.values()].filter(c => c.id !== not); if (!l.length) return setHost(null); l.sort((a, b) => (Date.now() - a.flying < 3000 ? 0 : 1) - (Date.now() - b.flying < 3000 ? 0 : 1) || a.id - b.id); setHost(l[0]); }
 function giveFile(c, hash) { if (!c.want.some(w => w.hash === hash) && c.want.length < 64) c.want.push({ hash, o: 0 }); }
+function join(c, name) {
+  let n = clean(name, 20) || 'Pilot', i = 2; c.joined(); const used = new Set([...clients.values()].map(o => o.name)); const base = n; while (used.has(n)) n = base + ' ' + i++; c.name = n; while (clients.has(nextId) || !nextId) nextId = nextId % 65000 + 1; c.id = nextId++; clients.set(c.id, c); log(c.name, 'joined,', clients.size, 'online');
+    c.text('I', PROTO, c.id, hostId, now(), n, ...worldText()); for (const o of others(c)) if (o.info) { c.text(...infoOf(o)); if (o.state) c.send(states([o])); } if (!hostId) setHost(c);
+}
 function message(c, m) {
   const k = String.fromCharCode(m[0]), F = () => m.toString('utf8', 1).split('\n');
+  if (!c.id && k === 'P' && c.nonce) { // answer to the question for the password: hash of the random number and the password, one try per connection, a wrong one is told late
+    const want = crypto.createHash('sha256').update(c.nonce + '\n' + PASS).digest(), got = Buffer.from(m.toString('latin1', 1, 65), 'hex'); c.nonce = ''; if (got.length === 32 && crypto.timingSafeEqual(want, got)) return clients.size >= MAX ? c.end('Der Server ist voll') : join(c, c.wish); log('wrong password'); setTimeout(() => c.end('Falsches Passwort'), 1000); return;
+  }
   if (!c.id) { // the first message has to say which version it is and who
     if (k !== 'H') return c.end('Kein Flugsimulator'); const f = F(); if (+f[0] !== PROTO) return c.end(+f[0] < PROTO ? 'Dein Spiel ist zu alt für diesen Server' : 'Der Server ist älter als dein Spiel'); if (clients.size >= MAX) return c.end('Der Server ist voll');
-    let n = clean(f[1], 20) || 'Pilot', i = 2; const used = new Set([...clients.values()].map(o => o.name)); const base = n; while (used.has(n)) n = base + ' ' + i++; c.name = n; while (clients.has(nextId) || !nextId) nextId = nextId % 65000 + 1; c.id = nextId++; clients.set(c.id, c); log(c.name, 'joined,', clients.size, 'online');
-    c.text('I', PROTO, c.id, hostId, now(), n, ...worldText()); for (const o of others(c)) if (o.info) { c.text(...infoOf(o)); if (o.state) c.send(states([o])); } if (!hostId) setHost(c); return;
+    if (PASS) { c.wish = f[1]; c.nonce = crypto.randomBytes(16).toString('hex'); return c.text('C', c.nonce); } return join(c, f[1]);
   }
   switch (k) {
     case 'S': if (m.length < 2 || m.length > 120) return; c.state = Buffer.from(m.subarray(1)); c.fresh = true; c.flying = Date.now(); break;
@@ -67,6 +74,6 @@ setInterval(() => { const t = Date.now(); for (const c of clients.values()) if (
 const server = http.createServer((q, r) => { r.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }); r.end(`Flugsimulator: Server läuft, ${clients.size} online\n`); });
 server.on('upgrade', (q, sock, head) => {
   const key = q.headers['sec-websocket-key']; if ((q.headers.upgrade || '').toLowerCase() !== 'websocket' || !key || q.headers['sec-websocket-version'] !== '13') return sock.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n'); sock.setNoDelay(true); sock.setTimeout(0); sock.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64') + '\r\n\r\n');
-  const c = new Client(sock); sock.on('error', () => { }); const late = setTimeout(() => { if (!c.id) sock.destroy(); }, 10000); sock.on('close', () => { clearTimeout(late); if (!c.id || clients.get(c.id) !== c) return; clients.delete(c.id); log(c.name, 'left,', clients.size, 'online'); if (c.info && c.info[2] && !files.has(c.info[2])) for (const o of clients.values()) if (o.info && o.info[2] === c.info[2]) { o.text('G', c.info[2]); break; } /* left in the middle of sending */ for (const o of clients.values()) o.text('L', c.id); if (hostId === c.id) pickHost(0); }); sock.on('data', d => c.data(d)); if (head.length) c.data(head);
+  if (waiting >= 50) return sock.destroy(); waiting++; const c = new Client(sock); c.joined = () => { if (!c.in) { c.in = true; waiting--; } }; sock.on('error', () => { }); const late = setTimeout(() => { if (!c.id) sock.destroy(); }, 10000); sock.on('close', () => { clearTimeout(late); c.joined(); if (!c.id || clients.get(c.id) !== c) return; clients.delete(c.id); log(c.name, 'left,', clients.size, 'online'); if (c.info && c.info[2] && !files.has(c.info[2])) for (const o of clients.values()) if (o.info && o.info[2] === c.info[2]) { o.text('G', c.info[2]); break; } /* left in the middle of sending */ for (const o of clients.values()) o.text('L', c.id); if (hostId === c.id) pickHost(0); }); sock.on('data', d => c.data(d)); if (head.length) c.data(head);
 });
-server.listen(PORT, HOST, () => log(`listening on ${HOST}:${PORT}`)); for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => { for (const c of clients.values()) c.end('Der Server wird neu gestartet'); setTimeout(() => process.exit(0), 300); });
+server.listen(PORT, HOST, () => log(`listening on ${HOST}:${PORT}${PASS ? ', with password' : ''}`)); for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => { for (const c of clients.values()) c.end('Der Server wird neu gestartet'); setTimeout(() => process.exit(0), 300); });

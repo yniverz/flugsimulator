@@ -6,13 +6,14 @@ One file, needs [Node.js](https://nodejs.org) 18 or later and no packages. Every
 node server.js
 ```
 
-It listens on port 8747. In the game: menu, *Mehrspieler*, enter name and address, *Verbinden*. In a browser the address shows how many players are online.
+It listens on port 8747. In the game: menu, *Mehrspieler*, enter name, address and, if the server has one, the password, *Verbinden*. In a browser the address shows how many players are online.
 
 | Option | Meaning |
 |---|---|
 | `--port 8747`, `--host 0.0.0.0` | where it listens (also `PORT` and `HOST` as environment variables) |
 | `--max 64` | highest number of players |
 | `--wx 1 --hour 10 --wind 6 --wdir 100 --turb 0.15 --ai 2` | world at the start: weather 0 to 6 as in the menu, time, wind in knots and direction, turbulence 0 to 1, traffic 0 to 3 |
+| `--password ...` | players have to enter this password; better as the environment variable `PASSWORD`, because everybody on the machine can see the options of a running program |
 | `--fixed` | players cannot change weather, time and traffic |
 
 ## Which address to type in
@@ -52,6 +53,7 @@ Start it with `--host 127.0.0.1` then, so that it can only be reached through th
 ```ini
 [Service]
 ExecStart=/usr/bin/node /opt/flugsimulator/server.js --host 127.0.0.1
+Environment="PASSWORD=choose-a-long-one"
 Restart=always
 DynamicUser=yes
 
@@ -65,7 +67,8 @@ sudo systemctl enable --now flugsimulator
 
 ## Good to know
 
-- There are no accounts and no password: whoever knows the address can join, and change the weather unless `--fixed` is set.
+- Without a password whoever knows the address can join. Everybody who is in can change the weather unless `--fixed` is set.
+- The password is never sent, only a hash of it with a random number of the server. Without encryption (`ws://`) a listener could still try out guesses, so choose a long one. The game stores it readable in its settings file.
 - The server simulates nothing and trusts what the games say about their planes. One player's game flies the planes of the computer for everybody; if that player leaves, another one takes over.
 - Weather, time and shared plane files are kept in memory and are gone after a restart. Games reconnect by themselves.
 - Traffic: about 1 KB/s from each player (10 KB/s more from the one who flies the traffic), and to each player about 1 KB/s for every other one plus up to 10 KB/s for the air traffic.

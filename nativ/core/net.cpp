@@ -2,7 +2,7 @@
 #include "game.h"
 #include <algorithm>
 #include <cstring>
-static constexpr int PROTO = 1; static constexpr size_t PIECE = 16 * 1024;
+static constexpr int PROTO = 2; static constexpr size_t PIECE = 16 * 1024;
 // ---------------------------------------------------------------- small tools
 std::string sha256(const std::string &in) {
   static const uint32_t K[64] = {0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2};
@@ -44,7 +44,7 @@ void Track::step(Aircraft &a, World &W, double now, double dt) const { // writes
   for (int i = 0; i < K.nWheel; i++) { const V3 P = a.pos + R3::mul(a.R, K.wheels[i].p); a.comp[i] = a.gearPos > .95 ? clamp(jsMax(W.height(P.x, P.z), 0) - P.y, 0, K.penMax) : 0; const double fw = V::dot(v, -a.R.col(2)), w = a.comp[i] > 0 ? fw / K.wheelR : a.wheelW[i] * (1 - dt * .4); a.wheelW[i] += (w - a.wheelW[i]) * clamp(dt * 20, 0, 1); a.wheelA[i] = std::fmod(a.wheelA[i] + a.wheelW[i] * dt, 6.28318); }
 }
 // ---------------------------------------------------------------- connection
-void Game::netStart() { net.err.clear(); const std::string u = netUrl(opt.server); if (u.empty()) { net.err = "Die Adresse sieht nicht richtig aus, zum Beispiel flug.example.de"; return; } if (opt.pilot.empty()) opt.pilot = "Pilot " + std::to_string(100 + int(mathRandom() * 900)); netStop({}); net.st = Net::Wait; net.url = u; net.name = opt.pilot; net.retry = 2; platNetOpen(u.c_str()); save(); }
+void Game::netStart() { net.err.clear(); const std::string u = netUrl(opt.server); if (u.empty()) { net.err = "Die Adresse sieht nicht richtig aus, zum Beispiel flug.example.de"; return; } if (opt.pilot.empty()) opt.pilot = "Pilot " + std::to_string(100 + int(mathRandom() * 900)); netStop({}); net.st = Net::Wait; net.url = u; net.name = opt.pilot; net.pass = opt.pass; net.retry = 2; platNetOpen(u.c_str()); save(); }
 void Game::netStop(const std::string &why) { // back to flying alone
   const bool was = net.st != Net::Off; platNetClose(); if (foc >= 1000) setFocus(0); for (auto &p : net.peers) if (p->a) R.trails->forget(p->a.get()); const std::string own = net.own; net = {}; net.err = why; if (was && !why.empty()) toast(why, 5); if (was && air) for (auto &b : air->b) air->adopt(*b, own.empty()); }
 static void netText(char k, const std::string &s) { platNetSend(k + s); }
@@ -57,6 +57,7 @@ void Game::netWorld(const std::vector<std::string> &f, size_t i, bool quiet, boo
 void Game::netMessage(const std::string &m) {
   if (m.empty()) return; const auto *d = (const unsigned char *)m.data(); switch (m[0]) {
     case 'I': { const auto f = fields(m); if (f.size() < 11) return; net.id = int(numOf(f, 1, 0, 65535)); net.host = int(numOf(f, 2, 0, 65535)); net.offs = numOf(f, 3, 0, 1e15) - platNow() * 1000; net.best = 1e9; net.syncs = 0; net.syncT = 0; net.own = f[4]; net.st = Net::On; net.retry = 2; net.peers.clear(); net.downs.clear(); hold = false; netWorld(f, 5, true); netInfo(); if (!net.wasOn) toast("Verbunden als " + net.own, 3); net.wasOn = true; break; }
+    case 'C': if (net.st == Net::Wait) { if (net.pass.empty()) { netStop("Dieser Server verlangt ein Passwort"); return; } netText('P', sha256(m.substr(1, 64) + "\n" + net.pass)); } break; // the password itself is never sent
     case 'E': { const std::string t = cut(m.substr(1), 120); netStop(t); break; } case 'M': toast(cut(m.substr(1), 120), 4); opt.wx = net.w.wx; opt.wind = net.w.wind; opt.wdir = net.w.wdir; opt.turb = net.w.turb; opt.ai = net.w.ai; opt.hour = net.hourT; net.changed = false; applyWeather(); break;
     case 'J': { const auto f = fields(m); const int id = int(numOf(f, 0, 1, 65535)); if (f.size() < 7 || !id || id == net.id || net.peers.size() > 200) return; Peer *p = net.find(id); const bool fresh = !p; if (!p) { net.peers.push_back(std::make_unique<Peer>()); p = net.peers.back().get(); p->id = id; } p->name = cut(f[1], 24); p->plane = f[2]; p->pname = cut(f[3], 40); p->hash = f[4].size() == 64 ? f[4] : ""; p->jet = f[5] == "1"; p->size = numOf(f, 6, 2, 200, 10); netPlane(*p); if (fresh && net.syncs) toast(p->name + " ist dabei", 2.5); break; }
     case 'L': { const auto f = fields(m); const int id = int(numOf(f, 0, 1, 65535)); if (foc == 1000 + id) setFocus(0); for (size_t i = 0; i < net.peers.size(); i++) if (net.peers[i]->id == id) { toast(net.peers[i]->name + " ist weg", 2.5); if (net.peers[i]->a) R.trails->forget(net.peers[i]->a.get()); net.peers.erase(net.peers.begin() + long(i)); break; } break; }

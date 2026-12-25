@@ -243,6 +243,7 @@ Learned: never index past a struct member (`(&v.x)[i]`), the optimiser breaks it
 - The server (Node, no packages) simulates nothing: passes on states, keeps weather, time and traffic level, stores plane files in memory (SHA-256 as the key, 4 MB each, 64 MB in all, least recently used out first), chooses the host. Limits on size and number of messages per player.
 - Binary messages, first byte is the kind; list in `Game::netMessage` and `message()` of the server. `PROTO` on both sides has to be raised when the format changes; both refuse another version with a readable text.
 - Own plane 15 times a second as `NState` (56 bytes: time, place, attitude, speed, acceleration, rotation, flaps, gear, engines, surfaces, lights, smoke). `Track` carries the last state on to the present (acceleration for at most 0.5 s, 2 s in all) and lets corrections fade within about 0.2 s. The correction has to be taken at one and the same moment; compared with the previous picture everything lagged by 60 ms.
+- Password (optional): after H the server sends C with a random number, the game answers P with SHA-256(number, line break, password). One try per connection, a wrong one is answered after 1 s, at most 50 connections that have not joined.
 - Clock: message Q/R, the offset with the shortest round trip counts.
 - Traffic: the computer of one player (host) flies it for all, 10 times a second; if the host leaves or is silent for 4 s, the server names another one and `AirTraffic::adopt` rebuilds the inner state from what can be seen. The host's traffic respects all players.
 - Collisions: each computer judges its own plane; who notices one tells the other. Counts only after both have been apart since the start.
@@ -253,14 +254,14 @@ Learned: never index past a struct member (`(&v.x)[i]`), the optimiser breaks it
 - macOS part: written and syntax-checked against stand-in headers on Linux only.
 
 **Next steps**
-1. **Phase 11, Windows: done 2026-12-25, runs on the user's Windows PC.** `platform/win/main.cpp`, `make win` (cross-compiled on Linux with clang, lld and mingw-w64), 1,494,016 bytes = 101 % of the old limit with multiplayer, see "Size on Windows" below.
+1. **Phase 11, Windows: done 2026-12-25, runs on the user's Windows PC.** `platform/win/main.cpp`, `make win` (cross-compiled on Linux with clang, lld and mingw-w64), 1,495,552 bytes = 101 % of the old limit with multiplayer, see "Size on Windows" below.
    - Win32 window, WGL 4.1, scan codes to e.code names, GDI outlines (Arial, Segoe UI, Bahnschrift), WASAPI, SAPI, XInput, `%APPDATA%\Flugsimulator`, UTF-8 and per-monitor DPI through `app.manifest`. No console window (user's wish); test options answer in the console the program was started from.
    - Tested in Wine 9 with Mesa llvmpipe: shaders, `--selftest` against the original, `--reg747`, 40 damaged plane files, picture against the Linux build, menu, flight, mouse, keys, full screen, saved settings, folders and plane files with umlauts. The user confirmed that it works on Windows; which parts were tried is not known in detail (gamepad, speech, several screens).
    - Wine here needs an environment without `TMP`: `env -i HOME=... PATH=/usr/bin:/bin DISPLAY=... WINEPREFIX=... /usr/lib/wine/wine64 build/win/Flugsimulator.exe ...`
    - Size on Windows: `-Oz` instead of `-Os` saves 264 KB for 2 to 6 % more computing time; own `__verbose_terminate_handler` saves 50 KB. `tools/pack.js` and `core/unpack.cpp` (own text packer: ten contexts, mixing, arithmetic coding) replaced DEFLATE and save 54 KB on every system for about 0.3 to 0.6 s at the start. Still possible: no unwind tables (40 KB, but useless crash reports).
 2. **Phase 12:** test on a real Windows PC together with the user.
 3. **AI traffic (user's wish, 2026-12-25): first version done,** see below. Ideas left: sound of planes that are not in focus, radio, traffic symbols on the navigation display, planes from files as traffic, wind-dependent runway, pushing tug.
-4. **Multiplayer (user's wish, 2026-12-25): first version done,** see above. Ideas left: chat, list of players on the map, explosion of other players' planes, saving the world of the server over a restart, a password.
+4. **Multiplayer (user's wish, 2026-12-25): first version done,** see above. Ideas left: chat, list of players on the map, explosion of other players' planes, saving the world of the server over a restart.
 
 ## 12. Planes as files, Boeing 747-8 (user's wish, 2026-12-25)
 
