@@ -1,11 +1,11 @@
 # Plane files for the flight simulator (`.flugzeug`)
 
-A plane is one text file (UTF-8). It holds data only, no program code. The three built-in planes are made of exactly these files:
-`c172.flugzeug`, `a320.flugzeug`, `b748.flugzeug`. The easiest way to a new plane is to copy the most similar one and change it.
+A plane is one text file (UTF-8). It holds data only, no program code. The five built-in planes are made of exactly these files:
+`c172.flugzeug`, `a320.flugzeug`, `b748.flugzeug`, `bu131.flugzeug` (biplane), `me262.flugzeug` (early jet fighter). The easiest way to a new plane is to copy the most similar one and change it.
 
 **Loading:** drop the file on the game window, or use "Flugzeug laden …" in the menu. The game keeps a copy in
 `~/Library/Application Support/Flugsimulator/Flugzeuge` (Windows: `%APPDATA%\Flugsimulator\Flugzeuge`, Linux: `~/.config/flugsimulator/Flugzeuge`). A folder `Flugzeuge` next to the game is read as well.
-To remove a plane, delete its file there. "Vorlagen sichern …" (or `Flugsimulator --export <folder>`) writes the three built-in planes as files.
+To remove a plane, delete its file there. "Vorlagen sichern …" (or `Flugsimulator --export <folder>`) writes the built-in planes as files.
 If something is wrong in a file, the game names the line. A name that exists already is replaced by the new version.
 
 ## Rules
@@ -20,11 +20,12 @@ If something is wrong in a file, the game names the line. A name that exists alr
 
 | Section | Contents |
 |---|---|
-| `[info]` | `id`, `name`, `type propeller` or `jet`, `displays analog`, `airbus` or `boeing` |
-| `[physics]` | masses, wing, tail, engines, gear, flaps, limits. Every line in the built-in files is commented. Up to 5 `wheel`, 12 `touch`, 8 flap steps, 4 `engines`. `yoke 1` flies conventionally, `yoke 0` with Airbus fly-by-wire |
+| `[info]` | `id`, `name`, `type propeller` or `jet`, `displays analog` (the Cessna's panel), `dials` (own round gauges, see below), `airbus` or `boeing` |
+| `[physics]` | masses, wing, tail, engines, gear, flaps, limits. Every line in the built-in files is commented. Up to 5 `wheel`, 12 `touch`, 8 flap steps (`flaps 0` alone: a plane without flaps), 4 `engines`. A `wheel ... steer` behind the centre of gravity is a tailwheel, `ridePitch` is the attitude the plane then stands in. A jet with `revk 0`, `brakemed 0`, `sbl 0` and `sbd 0` has no reverser, autobrake or airbrakes; Q and E then trim. `yoke 1` flies conventionally, `yoke 0` with Airbus fly-by-wire |
 | `[start]` | speed, attitude and thrust for the flights of the menu |
 | `[lights]`, `[effects]` | landing light, wing tips, tail, beacons; exhausts, contrails, vortices, smoke |
-| `[view]`, `[sound]` | camera distance (`scale`), `size` in metres, size of the shadow map; pitch of the fan and its hum |
+| `[view]`, `[sound]` | camera distance (`scale`), `size` in metres, size of the shadow map; pitch of the fan and its hum; `horn 0`: no stall warning |
+| `[gauges]` | the instrument panel for `displays dials`, see below |
 | `[paint]` | colours, lettering, windows, doors, stripes; `hull1..6`, `wing1..4`, `cowlz`... are simplified bodies for the reflections (leave them out: no reflections of the plane in itself) |
 | `[crash]` | pieces the plane breaks into (`part`), and which triangles belong to which piece (`take`, first match wins) |
 | `[shape]` | the outside, see below |
@@ -45,7 +46,13 @@ If something is wrong in a file, the game names the line. A name that exists alr
 | `tube`, `lathe`, `rings`, `loft`, `box`, `rbox`, `wheel`, `quad`, `fan`, `prop` | general shapes; `at=x,y,z` moves them |
 
 Materials: 0 propeller-plane hull, 1 white, 2 main colour, 3 black, 4 metal, 5 tyre, 12 red light, 13 green light, 14 lamp, 20 propeller disc,
-30 jet hull with windows, 31 grey, 32 wing tip, 33 engine cowling, 34 bright leading edge, 35 fin, 36 spoiler, 37 intake, 38 fan blades, 39 spinner.
+30 jet hull with windows, 31 grey, 32 wing tip, 33 engine cowling, 34 bright leading edge, 35 fin, 36 spoiler, 37 intake, 38 fan blades, 39 spinner,
+60 painted skin (hull, wings and fin alike), 61 canopy glass, 62 painted skin of engine pods, 63 varnished wood, 64 leather.
+
+Material 60 takes its look from `[paint]`: `skintop r g b gloss`, `skinlow r g b height` (lower colour and where it begins), `skincamo r g b 1` (second colour in splinters),
+`skinnose r g b z` (colour in front of z), `skinline height slope halfwidth ribs`, `skinlow2 height distance` (the same height for material 62; from which distance from the centre on a level surface counts as wing; for a biplane the height between the wings and how far back the lettering below the lower wing sits),
+`mottle strength width`, `crosshull z y size`, `crosswing x z size core` (Balkenkreuz), `reghull` and `regwing` (field for the lettering: from, to, from, to) and `letters r g b` (fourth number 1 in jets).
+Colours are linear light, not the numbers of a colour picker: a picker value of 128 is about .22.
 
 ## Movement (`[move]`)
 
@@ -57,7 +64,7 @@ Materials: 0 propeller-plane hull, 1 white, 2 main colour, 3 black, 4 metal, 5 t
 - `curve NAME CHANNEL x y x y ...` makes a new channel from a table
 
 Channels: `one flap flapdeg flapstep ailL ailR ele rud brake ground rspL rspR rev` (surfaces, spoilers, reverser), `swing doors stay` (gear leg, bay doors, strut door),
-`comp0..4 wheel0..4 steer` (gear travel, wheels, nose wheel), `prop`, and for the cockpit `stickx sticky yokep yoker throttle lever trim trimi park gearlv key ndmode ndrange land nav beacon strobe wing nose dome belts smoke selspd selhdg selalt wipe tiller` and more (list `CN` in `core/models.cpp`).
+`pedal`, `comp0..4 wheel0..4 steer` (gear travel, wheels, nose wheel), `prop`, and for the cockpit `stickx sticky yokep yoker throttle lever trim trimi park gearlv key ndmode ndrange land nav beacon strobe wing nose dome belts smoke selspd selhdg selalt wipe tiller` and more (list `CN` in `core/models.cpp`).
 
 A part that has no `move` line is not drawn.
 
@@ -68,3 +75,22 @@ Written by a script, one line per knob, label or box (`plate` = a panel in milli
 Without this section the plane can only be flown from outside. To get started, copy the whole section of a similar plane and move `eye` and the plane's nose so that they fit.
 
 `tools/cockpit_b748.js` shows how the cockpit of the 747 was made.
+
+## Round gauges (`[gauges]`)
+
+With `displays dials` the panel is drawn from this section, in millimetres from its top left corner. It lies in the panel texture, which the cockpit shows with material 8 (`quaduv`: u = x * scale / 2048, v = y * scale / 1024).
+
+| Statement | Meaning |
+|---|---|
+| `panel width height scale #colour` | first line; scale is pixels per millimetre |
+| `area x y w h #colour round= edge=`, `text "..." x y size #colour`, `screw x y r` | background |
+| `dial "title" "unit" x y r from to angle angle step minor label` | scale of a gauge, angles from the top clockwise; a long mark every `minor` steps, a number every `label`; `per=` divides the numbers, `ring=1` for a full circle, `map=value,angle,...` for an uneven scale, `size=`, `ty=`, `uy=`, `ink=` |
+| `arc from to #colour width` | coloured band on the dial above; twice the same value: a mark |
+| `hand VALUE length width #colour` | pointer of the dial above; `times=`, `wrap=1`, `range=from,to,angle,angle` for a scale of its own |
+| `horizon`, `turnbank`, `compass`, `beacon` + `x y r` | artificial horizon, turn needle with ball, compass, homing indicator (runway and glide path) |
+| `lamp VALUE limit x y r #colour "TEXT"` | on above the limit, with `below=1` below it |
+| `counter VALUE x y w h digits= times=` | number wheel |
+
+Values: `ias` (km/h) `alt` (m) `vsi` (m/s) `rpm rpm1 rpm2 egt1 egt2 fuel` (kg) `fuelpct flow oilt oilp flaps gear hour min sec trim hdg turn slip load loc glide dist` (km) `throttle park ground lowfuel one`.
+
+`tools/shape_bu131.py` and `tools/shape_me262.py` wrote the biplane and the jet fighter; `tools/plane_kit.py` has the parts they share, among them hulls with real cockpit openings.

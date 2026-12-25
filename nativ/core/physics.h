@@ -10,7 +10,7 @@ struct Wheel { V3 p; double k, c; bool steer, brake; };
 struct HullPt { V3 p; const char *n; };
 struct ACType {
   const char *id, *name; double S, b, c, AR, e, emptyMass, crew, fuelMax, fuel0, Ixx, Iyy, Izz, propD, propI; int nFlap; double flapStops[8]; const char *flapNames[8]; double flapRate, vfe[8];
-  double hgt, rideY, penMax, penNl, fnMax, vnMax, gMax, gMin, vmax, vmo, wheelR, steerMax, steerHi, steerV[2], hullAgl, T0; Wheel wheels[5]; int nWheel; HullPt hull[12]; int nHull;
+  double hgt, rideY, ridePitch /* attitude at rest, planes with a tailwheel */, penMax, penNl, fnMax, vnMax, gMax, gMin, vmax, vmo, wheelR, steerMax, steerHi, steerV[2], hullAgl, T0; Wheel wheels[5]; int nWheel; HullPt hull[12]; int nHull;
 };
 // The numbers of a plane file. Every name here is a line in [physics]; core/plane.cpp fills them in.
 #define PROP_NUM X(qmax) X(qidle) X(qstart) X(lift) X(stall) X(stallneg) X(inc) X(wash) X(flapspan) X(ailspan) X(ailk) X(aildeg) X(cd0) X(cdp) X(cdside) X(dragz) X(dragy) X(cmw) X(cmf) X(cyb) X(cma) X(cnb) X(clb) X(dampr) X(dampq) X(wx) X(wz) X(eleup) X(eledn) X(trimk) X(ruddeg) X(xt) X(st) X(it) X(tau) X(clt) X(epsk) X(epsl) X(xf) X(zf) X(sf) X(clf) X(tauf) X(ff) X(rpmfly) X(rpmidle)

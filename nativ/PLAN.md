@@ -309,3 +309,21 @@ Other sources (EASA TCDS IM.A.196, Boeing approach-speed list 2026, Boeing AERO 
 Tests: `--load <files>` checks plane files, `--export <dir>` writes the built-in ones, `--fly x.bmp plane=<file>` flies one, `--shot x.bmp jet=2 flaps= sb= n1= gear=`, `--reg747` (747 only: landings, take-off, cruise, held keys). `make tests` compares Cessna and A320 with the original as before (engine meshes with tolerance: normals now follow the stretched shape). 240 damaged files went through a build with address and undefined-behaviour checks without a crash.
 Known results: 747 autoland 216 ft/min calm, 324 in a thunderstorm; over 8 gust patterns 227 on average, 323 at worst (`flare 24`, `push .05`). Take-off 1,058 m at 289 t, cruise Mach .857, 10.1 t/h.
 Imported planes: `Game::importPlane`, copies in the settings folder `Flugzeuge/`; nothing is deleted while the game runs, an older version of the same file only disappears from the menu.
+
+## 13. Bücker Bü 131 and Messerschmitt Me 262 (user's wish, 2026-12-25)
+
+The user asked for an old biplane and a German fighter jet of our choice. Me 262 instead of a Eurofighter: purely German design, subsonic, so the jet model fits; the Eurofighter would need supersonic drag, afterburners and its own control laws.
+Both are built in (numbers 3 and 4; the order of the first three stays, saved settings store the number).
+
+| Where | What |
+|---|---|
+| `tools/shape_bu131.py`, `shape_me262.py` | write the plane files: `python3 tools/shape_bu131.py flugzeuge/bu131.flugzeug`. `head_*.txt` hold the numbers up to `[crash]`: change those and run the script, not the `.flugzeug` file |
+| `tools/plane_kit.py` | hulls with real cockpit openings (one skin whose cross-section stays open at the top), panel with bezels, tubes, plates |
+| `core/gauges.cpp` | `displays dials`: round gauges from `[gauges]`, checked when the file is loaded |
+| `tools/patches_planes.js` | materials 60 to 64 (painted skin with camouflage and lettering, canopy glass, engine pods, wood, leather), `uG` has 72 rows now. Glass covers one of four samples (`gl_SampleMask`), so it needs no sorting; without multisampling it looks solid |
+| `Plane::dials()` | an old plane: no voices, no automatic full thrust at the stall, light of the small cockpit |
+
+Changes for all planes: tailwheel (`wheel` with `steer` behind the centre of gravity, `ridePitch`), planes without flaps, `horn 0`, jets without reverser, autobrake and airbrakes, the stall warning of propeller planes follows the numbers of the file (Cessna unchanged).
+Figures: Bü 131 span 7.40 m, length 6.62 m, 13.5 m2, 11 degrees sweep, 380/670 kg, 105 hp, 183 km/h, climb 2.8 m/s. Me 262 span 12.5 m, length 10.6 m, 21.7 m2, 3,795 kg empty (used: 4,050 kg with guns and armour), 6,473 kg loaded, 2 x 8.8 kN, about 870 km/h, 1,200 m/min, approach 230 to 250 km/h, limit Mach .84 to .86. They come from search results (Wikipedia, airpages.ru, Wendel's notes and others), the pages themselves were blocked here. Outlines are drawn by eye, not measured as with the 747. Not modelled: nose heaviness of the Me 262 near its Mach limit, flame-outs when the throttle is moved too fast, guns.
+Test: `--regplane 3` and `--regplane 4` fly the flights of `--reg` with one of them.
+Checked on 2026-12-25 on Linux (software renderer): numbers against the original, `--reg` and `--reg747` unchanged, 800 damaged plane files under the address and undefined-behaviour sanitizers, multiplayer with both planes, crashes, smiley. Windows program built (1,595,904 bytes, about 100 KB more), neither it nor the Mac version has been run with the new planes.

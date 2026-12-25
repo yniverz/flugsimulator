@@ -9,7 +9,7 @@ CFLAGS  := -std=c++20 -Os -flto -fno-exceptions -fno-rtti -ffp-contract=off -fvi
 LIBS    := -framework Cocoa -framework OpenGL -framework AudioToolbox -framework CoreText -framework AVFAudio -framework GameController
 CORE    := $(wildcard core/*.cpp)
 HDR     := $(wildcard core/*.h) build/gen/shaders_gen.h build/gen/planes_gen.h
-PLANES  := $(wildcard flugzeuge/c172.flugzeug flugzeuge/a320.flugzeug flugzeuge/b748.flugzeug)
+PLANES  := $(wildcard flugzeuge/c172.flugzeug flugzeuge/a320.flugzeug flugzeuge/b748.flugzeug flugzeuge/bu131.flugzeug flugzeuge/me262.flugzeug)
 OBJ     := $(CORE:core/%.cpp=build/mac/%.o) build/mac/main.o build/mac/platnet.o
 APP     := build/Flugsimulator.app
 BIN     := $(APP)/Contents/MacOS/Flugsimulator

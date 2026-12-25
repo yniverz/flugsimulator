@@ -5,6 +5,7 @@
 #include <cstdlib>
 #define OUT(n) extern "C" __attribute__((export_name(#n)))
 void platLog(const char *m) { printf("%s\n", m); fflush(stdout); }
+std::string checkGauges(const Plane &) { return {}; } // round gauges are only drawn in the game
 extern "C" { void *__cxa_allocate_exception(size_t) { abort(); } void __cxa_throw(void *, void *, void *) { abort(); } } // there are no exceptions; the library only mentions them
 namespace {
 constexpr int CN = 512; int16_t grid[CN * CN]; uint8_t io[1 << 16];
