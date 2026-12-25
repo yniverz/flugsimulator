@@ -48,7 +48,7 @@ function message(c, m) {
     const want = crypto.createHash('sha256').update(c.nonce + '\n' + PASS).digest(), got = Buffer.from(m.toString('latin1', 1, 65), 'hex'); c.nonce = ''; if (got.length === 32 && crypto.timingSafeEqual(want, got)) return clients.size >= MAX ? c.end('Der Server ist voll') : join(c, c.wish); log('wrong password'); setTimeout(() => c.end('Falsches Passwort'), 1000); return;
   }
   if (!c.id) { // the first message has to say which version it is and who
-    if (k !== 'H') return c.end('Kein Flugsimulator'); const f = F(); if (+f[0] !== PROTO) return c.end(+f[0] < PROTO ? 'Dein Spiel ist zu alt für diesen Server' : 'Der Server ist älter als dein Spiel'); if (clients.size >= MAX) return c.end('Der Server ist voll');
+    if (k !== 'H') return c.end('Kein Flugsimulator'); const f = F(); if (+f[0] !== PROTO) return c.end(+f[0] < PROTO ? 'Dein Spiel ist zu alt für diesen Server. Im Menü ganz unten kannst du es aktualisieren' : 'Der Server ist älter als dein Spiel'); if (clients.size >= MAX) return c.end('Der Server ist voll');
     if (PASS) { c.wish = f[1]; c.nonce = crypto.randomBytes(16).toString('hex'); return c.text('C', c.nonce); } return join(c, f[1]);
   }
   switch (k) {

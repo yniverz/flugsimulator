@@ -10,11 +10,11 @@ struct Meter { bool on = false; double t = 0; V3 v, a, w; Quat q; void read(cons
 struct Track { // where the plane of a message is now: carried on from its last state, corrections fade in smoothly
   NState s; bool on = false; V3 dp; Quat dq{0, 0, 0, 1}; double got = 0; void feed(const NState &n, double now); void step(Aircraft &a, World &W, double now, double dt) const; void fade(double dt); void place(double now, V3 &p, Quat &q, V3 &v) const;
 };
-struct Peer { int id = 0; std::string name, plane, pname, hash; bool jet = false; double size = 10; const Plane *pl = nullptr; bool real = false; std::unique_ptr<Aircraft> a; CockpitState cp; bool ll = false; Track tr; double sun = 1, sunT = 0, seeT = 0; bool see = true, apart = false; bool hidden() const { return !tr.on || tr.s.gone || !a; } };
+struct Peer { int id = 0; std::string name, plane, pname, hash; bool jet = false; double size = 10; const Plane *pl = nullptr; bool real = false; std::unique_ptr<Aircraft> a; CockpitState cp; bool ll = false; Track tr; double sun = 1, sunT = 0, seeT = 0; bool see = true, apart = false; Ask ask; double until = 0; /* the cameras stay at its crash until then */ bool hidden() const { return !tr.on || tr.s.gone || !a; } };
 struct Shared { int wx = 1; double hour = 10, wind = 6, wdir = 100, turb = .15; int ai = 2; bool operator==(const Shared &) const = default; };
 struct Net {
   enum St { Off, Wait, On } st = Off; std::string url, name, pass, own, err; int id = 0, host = 0; std::vector<std::unique_ptr<Peer>> peers; Shared w; bool changed = false; double chT = 0;
-  double offs = 0, best = 1e9; int syncs = 0; double syncT = 0, sendT = 0, aiT = 0, upT = 0, retryT = 0, retry = 2, hourT = NIL; bool opened = false, wasOn = false, goneSent = false; Meter meter; std::map<int, Meter> botM; std::map<int, Track> botT;
+  double offs = 0, best = 1e9; int syncs = 0; double syncT = 0, sendT = 0, aiT = 0, upT = 0, retryT = 0, retry = 2, hourT = NIL; bool opened = false, wasOn = false, goneSent = false; Meter meter; std::map<int, Meter> botM; std::map<int, Track> botT; std::map<int, std::vector<V3>> routes; int turn = 0; double atcT = 0;
   std::string upHash, upText; size_t upAt = 0; bool upOn = false; struct Down { std::string d; size_t n = 0; }; std::map<std::string, Down> downs; std::map<std::string, const Plane *> known; double now() const { return platNow() * 1000 + offs; } Peer *find(int i) const { for (auto &p : peers) if (p->id == i) return p.get(); return nullptr; } bool isHost() const { return st == On && host == id; }
 };
 std::string sha256(const std::string &s); std::string netUrl(std::string s); // completes an address as people type it
