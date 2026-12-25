@@ -76,7 +76,7 @@ static void regTest() {
 void appInit() {
   if (check) { progsStart(); for (int i = 0; i < P_COUNT; i++) progsPoll(i); char s[200]; snprintf(s, sizeof s, "%s | %s\n%d programs compile and link, GL error %d", glGetString(GL_RENDERER), glGetString(GL_VERSION), (int)P_COUNT, glGetError()); platLog(s); platQuit(); return; }
   if (dumpDir) { progsStart(); MapGen map; map.run(4096, true, progress); dump("raw.bin", map.rawH); dump("mat.bin", map.matPx); dump("nz.bin", map.nz); platQuit(); return; }
-  if (reg) { G = new Game; regTest(); platQuit(); return; } if (flying) { G = new Game; flyTest(); platQuit(); return; } if (!shotOut.empty()) { R = new Renderer; shoot(); platQuit(); return; } G = new Game; G->init(progress); if (script) G->opt.vol = 0; // the test script runs silently
+  if (reg) { G = new Game; regTest(); platQuit(); return; } if (flying) { G = new Game; flyTest(); platQuit(); return; } if (!shotOut.empty()) { R = new Renderer; shoot(); platQuit(); return; } G = new Game; G->init(progress); ui.g = G; /* events arrive before the first frame is drawn */ if (script) G->opt.vol = 0; // the test script runs silently
 }
 static std::string snap;
 void appFrame() { if (G && !flying && !reg) { const double t = platNow(); G->frame(t); ui.g = G; ui.draw(t); if (!snap.empty()) { glBindFramebuffer(GL_FRAMEBUFFER, 0); writeBmp(snap, view.w, view.h); snap.clear(); } } }

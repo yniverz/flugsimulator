@@ -31,6 +31,8 @@ make check    # original untouched, shaders compile, size limit, system librarie
 make tests    # compares the numbers with the browser version
 ```
 
+For playing, use `build/Flugsimulator.app`. macOS opens the plain executable from `make single` in a Terminal window when you double-click it; the app opens only the game window.
+
 The program is signed locally only.
 
 On Linux (needs `clang`, [Node.js](https://nodejs.org) and, on Debian or Ubuntu, `libgl-dev libx11-dev libfreetype-dev libfontconfig-dev libasound2-dev`):

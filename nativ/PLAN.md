@@ -226,8 +226,10 @@ Learned: never index past a struct member (`(&v.x)[i]`), the optimiser breaks it
 
 **Linux (user's wish, 2026-12-25):** `platform/linux/main.cpp` (X11, GLX, FreeType, ALSA through `dlopen`, `/dev/input/js0`), `make linux`. `core/gl_load.h` loads the OpenGL functions through `platGL()` and is meant for Windows as well (Windows needs `glcorearb.h` from Khronos). Tested with Mesa llvmpipe under Xvfb: shaders, all test options, `--selftest` against the original, the menu in a window. NOT tested: real graphics cards, sound, gamepad, file dialogs, full screen, speech. Tests without a screen: `xvfb-run -a build/linux/flugsimulator --shot x.bmp ...`.
 
+**Fixed 2026-12-25:** crash about a second after the start when the mouse moved while loading. `Ui::g` was only set in the first drawn frame, but the main loop delivers waiting events before that; `appInit` sets it now. A new platform layer may call `appEvent` at any time after `appInit`.
+
 **Next steps**
-1. **Phase 11, Windows:** `platform/win/main.cpp` (Win32 window, WGL 4.1, loader for `gl.h`, raw keys to e.code names, WASAPI sound, SAPI voice, XInput pad, glyph outlines with `GetGlyphOutline`, settings in `%APPDATA%`), icon and version resource, `make win`. Needs a clang-based cross compiler (code uses clang vector types): **ask the user before installing**.
+1. **Phase 11, Windows:** `platform/win/main.cpp` (Win32 window, WGL 4.1, loader for `gl.h`, raw keys to e.code names, WASAPI sound, SAPI voice, XInput pad, glyph outlines with `GetGlyphOutline`, settings in `%APPDATA%`), icon and version resource, `make win`. **No console window (user's wish, 2026-12-25):** link as a window program (`-mwindows` with MinGW, `/SUBSYSTEM:WINDOWS` with clang-cl/lld), so that only the game window opens; for the command-line tests attach to the console the program was started from (`AttachConsole(ATTACH_PARENT_PROCESS)`). Needs a clang-based cross compiler (code uses clang vector types): **ask the user before installing**.
 2. **Phase 12:** test on a real Windows PC together with the user.
 
 ## 12. Planes as files, Boeing 747-8 (user's wish, 2026-12-25)
