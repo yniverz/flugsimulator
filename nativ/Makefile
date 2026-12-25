@@ -14,12 +14,12 @@ OBJ     := $(CORE:core/%.cpp=build/mac/%.o) build/mac/main.o
 APP     := build/Flugsimulator.app
 BIN     := $(APP)/Contents/MacOS/Flugsimulator
 mac: $(BIN)
-build/gen/shaders_gen.h: tools/pack_shaders.js tools/patches.js tools/patches_planes.js $(wildcard ../quellcode/js/*.js)
+build/gen/shaders_gen.h: tools/pack.js tools/pack_shaders.js tools/patches.js tools/patches_planes.js $(wildcard ../quellcode/js/*.js)
 	@mkdir -p build/gen; node tools/pack_shaders.js "$(CURDIR)/.." $@
-build/gen/planes_gen.h: tools/pack_planes.js $(PLANES)
+build/gen/planes_gen.h: tools/pack.js tools/pack_planes.js $(PLANES)
 	@mkdir -p build/gen; node tools/pack_planes.js $@ $(PLANES)
 build/mac/%.o: core/%.cpp $(HDR)
-	@mkdir -p build/mac; $(CXX) $(CFLAGS) $(if $(filter canvas,$*),-O3 -fno-math-errno) -c $< -o $@
+	@mkdir -p build/mac; $(CXX) $(CFLAGS) $(if $(filter canvas unpack,$*),-O3 -fno-math-errno) -c $< -o $@
 build/mac/main.o: platform/mac/main.mm $(HDR)
 	@mkdir -p build/mac; $(CXX) $(CFLAGS) -fobjc-arc -Wno-deprecated-declarations -c $< -o $@
 $(BIN): $(OBJ) platform/mac/Info.plist platform/mac/icon.icns
@@ -32,7 +32,7 @@ build/Flugsimulator: $(OBJ) platform/mac/Info.plist platform/icon/256.png
 linux: build/linux/flugsimulator
 LFLAGS  := -std=c++20 -O2 -fno-rtti -ffp-contract=off -ffunction-sections -fdata-sections -Wall -Wno-misleading-indentation -Wno-parentheses $(shell pkg-config --cflags freetype2 fontconfig 2>/dev/null)
 build/linux/%.o: core/%.cpp $(HDR)
-	@mkdir -p build/linux; clang++ $(LFLAGS) $(if $(filter canvas,$*),-O3 -fno-math-errno) -c $< -o $@
+	@mkdir -p build/linux; clang++ $(LFLAGS) $(if $(filter canvas unpack,$*),-O3 -fno-math-errno) -c $< -o $@
 build/linux/main.o: platform/linux/main.cpp $(HDR)
 	@mkdir -p build/linux; clang++ $(LFLAGS) -c $< -o $@
 build/linux/flugsimulator: $(CORE:core/%.cpp=build/linux/%.o) build/linux/main.o
@@ -43,7 +43,7 @@ win: build/win/Flugsimulator.exe
 WTARGET := --target=x86_64-w64-mingw32
 WFLAGS  := $(WTARGET) -std=c++20 -Oz -flto -fno-exceptions -fno-rtti -ffp-contract=off -ffunction-sections -fdata-sections -D_WIN32_WINNT=0x0A00 -D__USE_MINGW_ANSI_STDIO=1 -Wall -Wno-misleading-indentation -Wno-parentheses -Wno-ignored-attributes
 build/win/%.o: core/%.cpp $(HDR)
-	@mkdir -p build/win; clang++ $(WFLAGS) $(if $(filter canvas,$*),-O3 -fno-math-errno) -c $< -o $@
+	@mkdir -p build/win; clang++ $(WFLAGS) $(if $(filter canvas unpack,$*),-O3 -fno-math-errno) -c $< -o $@
 build/win/main.o: platform/win/main.cpp $(HDR)
 	@mkdir -p build/win; clang++ $(WFLAGS) -c $< -o $@
 build/win/res.o: platform/win/app.rc platform/win/app.manifest platform/win/icon.ico

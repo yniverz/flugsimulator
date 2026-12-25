@@ -44,7 +44,7 @@ struct Aircraft { // propeller plane; Jet derives from it. All fields live here 
   Env *env = nullptr; Ctl ctl; bool engineOn = true, gearDown = true; double fuel = 90, gearPos = 1;
   V3 pos, prevPos, vel, om; Quat q, prevQ; Mat3 R; double flapPos = 0, starter = 0, Om = 0, eps = 0; std::string crashed; double comp[5] = {}, wheelW[5] = {}, wheelA[5] = {}; double airTime = 0; LandEvt landing, landEvt; int gnd = 0;
   double stall = 0, G = 1, ay = 0, gSm = 1, aySm = 0, propAng = 0, power = 0, thrust = 0, scrape = 0, tas = 0, ias = 0, alpha = 0, beta = 0; bool onGround = false; double skid = 0, maxG = 1, squeal = 0; struct { double ail = 0, ele = 0, rud = 0; } surf; V3 accB{0, 9.81, 0}, wind; double t = 0, agl = 0, CL = 0;
-  double hdg = 0, pitch = 0, roll = 0, vs = 0, gs = 0, trk = 0, trk0 = 0; Impact impact; bool hidden = false; CockpitState *cp = nullptr; Autopilot *apRef = nullptr;
+  double hdg = 0, pitch = 0, roll = 0, vs = 0, gs = 0, trk = 0, trk0 = 0; Impact impact; bool hidden = false; V3 tint{-1, 0, 0}; double surfP = 0; /* computer planes: main colour (x < 0: as in the plane file), attitude of the last step */ CockpitState *cp = nullptr; Autopilot *apRef = nullptr;
   // jets
   const Plane *pl; double n1[4] = {20, 20, 20, 20}, rev = 0, revT = 0, sb = 0, sbPos = 0, gsp = 0; int abrk = 1; bool abrkOn = false, gspArm = false; double trimI = 0, fbI = 0, gRef = NIL, phRef = NIL, thRef = NIL; Apc apc; bool floor = false, protA = false, flareLaw = false; double dIas = 0, ip = NIL, ff = 0, egt = 400, abP = 0, rI = 0, relT = 0, air = 0, tla = NIL, ndR = 20;
   explicit Aircraft(const Plane *p = nullptr); virtual ~Aircraft() {}

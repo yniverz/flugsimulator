@@ -75,6 +75,7 @@ bool platGlyph(int face, int weight, uint32_t cp, Glyph &g) {
 void platFontMetrics(int face, int weight, double &a, double &d) { CTFontRef f = fontFor(face, weight); a = CTFontGetAscent(f) / 1000; d = CTFontGetDescent(f) / 1000; }
 
 double platNow() { static mach_timebase_info_data_t tb; if (!tb.denom) mach_timebase_info(&tb); static uint64_t t0 = mach_absolute_time(); return double(mach_absolute_time() - t0) * tb.numer / tb.denom * 1e-9; }
+void platSleep(double s) { if (s > 0) usleep(useconds_t(s * 1e6)); }
 // Test option --keys 125,m400:300,p : sends real events to the own window, one per step, then quits. Number = key, m click, r right click, h hover, d drag, w wheel, p picture (bild<n>.bmp in the folder of --out)
 static std::string testOut = "."; void appShot(const char *path);
 static void testStep() {

@@ -1,0 +1,26 @@
+// Packs text for the program, clearly smaller than DEFLATE or LZMA: predicts every bit from several contexts, mixes the predictions and stores only the surprise (arithmetic coding).
+// core/unpack.cpp does the same steps backwards. Both must calculate exactly alike, so there are only whole numbers here.
+const NC = 10, BITS = 18, MASK = (1 << BITS) - 1;
+const st = new Int32Array(4096), sq = new Int32Array(4096); { const T = [1, 2, 4, 6, 10, 17, 27, 45, 74, 120, 194, 311, 488, 747, 1102, 1546, 2048, 2550, 2994, 3349, 3608, 3785, 3902, 3976, 4022, 4051, 4069, 4079, 4086, 4090, 4092, 4094, 4095]; for (let i = 0; i < 4096; i++) { const d = i - 2048, w = d & 127, k = (d >> 7) + 16; sq[i] = (T[k] * (128 - w) + T[Math.min(k + 1, 32)] * w + 64) >> 7; } let pi = 0; for (let x = -2047; x <= 2047; x++) { const v = sq[x + 2048]; for (let i = pi; i <= v; i++) st[i] = x; pi = v + 1; } for (let i = pi; i < 4096; i++) st[i] = 2047; }
+const squash = x => sq[Math.max(-2047, Math.min(2047, x)) + 2048], RT = new Int32Array(256); for (let i = 0; i < 256; i++) RT[i] = Math.floor(131072 / (2 * i + 3));
+module.exports = function pack(src, limit = 250) {
+  const N = src.length, P = [], C = []; for (let i = 0; i < NC; i++) { P.push(new Uint16Array(1 << BITS).fill(32768)); C.push(new Uint8Array(1 << BITS)); } const n = NC + 2, W = new Int32Array(256 * n).fill(Math.floor(65536 * .28)), x = new Int32Array(n), h = new Uint32Array(NC), id = new Int32Array(NC), mp = new Uint16Array(64 * 2).fill(32768), last = new Int32Array(1 << 18).fill(-1), ap = [new Uint16Array(65536 * 33), new Uint16Array(65536 * 33)]; for (const a of ap) for (let i = 0; i < a.length; i++) a[i] = squash(((i % 33) - 16) * 128) * 16;
+  const out = []; let lo = 0, hi = 0xffffffff, mptr = -1, mlen = 0, line = 0, field = 0, key = 0, word = 0, above = -1; const lines = [0]; let start = 0, prev = -1, H = (a, b) => Math.imul(a ^ Math.imul(b + 0x9E3779B9 | 0, 0x2545F491), 0x9E3779B1) >>> 0; const at = i => i >= 0 ? src[i] : 0;
+  for (let i = 0; i < N; i++) {
+    const c1 = at(i - 1), c2 = at(i - 2), c3 = at(i - 3), c4 = at(i - 4), c5 = at(i - 5), c6 = at(i - 6), o2 = c1 | c2 << 8, o3 = o2 | c3 << 16, o4 = (o3 | c4 << 24) >>> 0, up = above >= 0 ? at(above) | (above + 1 < i ? at(above + 1) : 0) << 8 : 0;
+    h[0] = 0; h[1] = H(c1, 1); h[2] = H(o2, 2); h[3] = H(o3, 3); h[4] = H(o4, 4); h[5] = H(H(o4, 5), c5 | c6 << 8); h[6] = H(H(word, 6), field); h[7] = H(H(key, 7), field * 256 + c1); h[8] = H(H(up, 8), c1); h[9] = H(H(word, 9), (above >= 0 ? at(above) : 0) | field << 8);
+    if (mlen > 0 && mptr < i) { } else mlen = 0; let c0 = 1; const ch = src[i];
+    for (let b = 7; b >= 0; b--) {
+      for (let k = 0; k < NC; k++) { const j = id[k] = (Math.imul(h[k] + Math.imul(c0, 0x3D4D51CB) | 0, 0x9E3779B1) >>> (32 - BITS)) & MASK; x[k] = C[k][j] ? st[P[k][j] >> 4] : 0; }
+      let mi = -1; if (mlen > 0) { const e = src[mptr] | 256; if (e >> (b + 1) === c0) { const bit = e >> b & 1; mi = Math.min(mlen, 63) * 2 + bit; x[NC] = st[mp[mi] >> 4]; } else { mlen = 0; x[NC] = 0; } } else x[NC] = 0; x[NC + 1] = 256;
+      const w0 = c0 * n; let dot = 0; for (let k = 0; k < n; k++) dot += x[k] * W[w0 + k]; const s = Math.max(-2047, Math.min(2047, Math.floor(dot / 65536))), pr = squash(s);
+      const a = (s + 2048) * 32, q = a >> 12, f = a & 4095, a0 = (c0 | c1 << 8) * 33 + q, h2 = (H(o2, 77) + c0 & 65535) * 33 + q, r1 = (ap[0][a0] * (4096 - f) + ap[0][a0 + 1] * f) / 65536 | 0, r2 = (ap[1][h2] * (4096 - f) + ap[1][h2 + 1] * f) / 65536 | 0; let p = 2 * pr + r1 + r2 + 2 >> 2; p = Math.max(1, Math.min(4095, p));
+      const y = ch >> b & 1, r = hi - lo, mid = lo + Math.floor(r / 4096) * p + (((r % 4096) * p) >> 12); if (y) hi = mid; else lo = mid + 1; while (((lo ^ hi) & 0xff000000) === 0) { out.push(hi >>> 24); lo = lo << 8 >>> 0; hi = (hi << 8 | 255) >>> 0; }
+      const er = ((y << 12) - pr) * 6; for (let k = 0; k < n; k++) W[w0 + k] += (x[k] * er + 32768) >> 16; const t = y ? 65535 : 0; for (let k = 0; k < NC; k++) { const j = id[k], m = C[k][j]; P[k][j] += Math.floor((t - P[k][j]) * RT[m] / 65536); if (m < limit) C[k][j]++; } if (mi >= 0) mp[mi] += (t - mp[mi]) >> 6; for (const [t0, o] of [[ap[0], a0], [ap[1], h2]]) { const z = f > 2047 ? o + 1 : o; t0[z] += (t - t0[z]) >> 6; } c0 = c0 << 1 | y;
+    }
+    // contexts for the next character: word, number of the field in the line, first word of the line, the place above in the line before
+    if (ch === 10) { prev = start; start = i + 1; above = prev; field = 0; key = 0; word = 0; } else { if (ch === 32) { field++; word = 0; if (above >= 0) { while (above < start && src[above] !== 32 && src[above] !== 10) above++; if (src[above] === 32) above++; } } else { word = H(word, ch); if (!field) key = H(key, ch); if (above >= 0 && src[above] !== 32 && src[above] !== 10) above++; } }
+    if (mlen > 0 && src[mptr] === ch) { mptr++; if (mlen < 65535) mlen++; } else mlen = 0; if (i >= 5) { const g = H(H(src[i] | src[i - 1] << 8 | src[i - 2] << 16, 11), src[i - 3] | src[i - 4] << 8 | src[i - 5] << 16) >>> 14; if (!mlen && last[g] >= 0) { mptr = last[g]; while (mlen < 40 && mptr - mlen > 0 && src[mptr - 1 - mlen] === src[i - mlen]) mlen++; } last[g] = i + 1; }
+  }
+  for (let k = 0; k < 4; k++) { out.push(lo >>> 24); lo = lo << 8 >>> 0; } return Buffer.from(out);
+};

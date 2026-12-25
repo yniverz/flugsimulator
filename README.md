@@ -13,6 +13,7 @@ The game's interface is in German.
 
 - **Three planes:** Cessna 172, Airbus A320 and Boeing 747-8 (native version only), each with its own flight model, 3D cockpit, clickable controls and working displays
 - **Autopilot** with ILS approach and automatic landing in the jets; Airbus fly-by-wire or a conventional yoke
+- **Air traffic:** planes of the computer park, taxi, take off, fly and land at all three airports, airliners pass high above. Click one in an outside view (or press Tab) and the cameras follow it
 - **World** with towns, moving traffic, bridges, airports, mountains and sea, by day and night and in different weather
 - **Crashes** with break-up, fire and debris, contrails, exhaust shimmer, Doppler sound
 - **Cameras:** cockpit, chase, orbit, a spectator with a telephoto lens and a free camera
@@ -51,9 +52,9 @@ cd nativ
 make win      # build/win/Flugsimulator.exe, one file, nothing to install
 ```
 
-It has only run in Wine so far, not on a real Windows PC. It is not signed, so Windows shows a warning at the first start ("More info", then "Run anyway"). F11 or Alt+Enter switches to full screen.
+It is not signed, so Windows shows a warning at the first start ("More info", then "Run anyway"). F11 or Alt+Enter switches to full screen.
 
-**From a USB stick:** the game loads itself into memory completely at the start, so the stick can be pulled out while playing. Settings are stored on the computer, not on the stick. Tested on Linux only so far.
+**From a USB stick:** the game loads itself into memory completely at the start, so the stick can be pulled out while playing. Settings are stored on the computer, not on the stick.
 
 ## Your own planes
 
@@ -72,6 +73,7 @@ Every plane is a readable text file, see [`nativ/flugzeuge/`](nativ/flugzeuge/) 
 | Space, B | brakes |
 | K, 6 | autopilot, ILS approach with autoland (jets) |
 | C, 1 to 4, 0 | cameras, free camera |
+| Click, Tab, X | from outside: look at another plane, next plane, back to your own |
 | N, P, R, Esc | map, parking brake, restart, menu |
 
 The full list is in the game's help.

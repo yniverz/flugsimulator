@@ -60,6 +60,7 @@ void platFontMetrics(int face, int weight, double &a, double &d) { FT_Face f = f
 
 // ---------------------------------------------------------------- window
 double platNow() { static double t0 = -1; timespec t; clock_gettime(CLOCK_MONOTONIC, &t); const double v = double(t.tv_sec) + t.tv_nsec * 1e-9; if (t0 < 0) t0 = v; return v - t0; }
+void platSleep(double s) { if (s <= 0) return; timespec t{time_t(s), long(std::fmod(s, 1) * 1e9)}; nanosleep(&t, nullptr); }
 static void mods(Event &e, unsigned s) { e.shift = s & ShiftMask; e.ctrl = s & ControlMask; e.meta = s & Mod4Mask; e.alt = s & Mod1Mask; }
 static void pump() {
   static double lx, ly; static bool down[256]; const double k = view.scale; while (!quit && XPending(dpy)) { XEvent x; XNextEvent(dpy, &x); switch (x.type) {

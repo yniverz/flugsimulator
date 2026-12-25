@@ -8,6 +8,7 @@
 struct View { int w = 1280, h = 720; double scale = 1; bool focused = true; }; // w,h in real pixels
 extern View view;
 double platNow();                       // seconds, monotonic
+void platSleep(double s);               // waits at least about this long, accurate to a millisecond
 void platPresent();                     // show the picture and handle waiting events (used during loading)
 void platQuit();
 [[noreturn]] void platFatal(const char *msg);

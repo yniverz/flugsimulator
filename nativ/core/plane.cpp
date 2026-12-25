@@ -1,5 +1,5 @@
 #include "plane.h"
-#include "inflate.h"
+#include "unpack.h"
 #include "platform.h"
 #include "../build/gen/planes_gen.h"
 #include <cstddef>
@@ -72,5 +72,5 @@ std::string addPlane(const std::string &text, const std::string &file, int *inde
   if (index) *index = int(PLANES.size()); PLANES.push_back(std::move(p)); return {}; // planes in use may point to an older version, so nothing is ever replaced or deleted while the game runs
 }
 void initPlanes() {
-  if (!PLANES.empty()) return; std::vector<unsigned char> raw(PL_RAW + 1); inflateRaw(plData, PL_PACKED, raw.data(), PL_RAW); size_t o = 0; for (unsigned n : plSize) { const std::string e = addPlane(std::string((const char *)raw.data() + o, n), ""); if (!e.empty()) { platLog(("built-in plane: " + e).c_str()); abort(); } o += n; }
+  if (!PLANES.empty()) return; std::vector<unsigned char> raw(PL_RAW + 1); unpack(plData, raw.data(), PL_RAW); size_t o = 0; for (unsigned n : plSize) { const std::string e = addPlane(std::string((const char *)raw.data() + o, n), ""); if (!e.empty()) { platLog(("built-in plane: " + e).c_str()); abort(); } o += n; }
 }

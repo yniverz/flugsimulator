@@ -1,13 +1,14 @@
 #pragma once
 #include "renderer.h"
+#include <map>
 #include <memory>
 // Port of trails.js (contrails, wing vapour, aerobatic smoke) and skywrite.js (smiley autopilot, air between telephoto lens and aircraft).
 struct Smoke { const char *n; V3 c; }; constexpr int NSMOKE = 8; extern const Smoke SMOKE[NSMOKE];
 struct TNode { double t = 0; V3 p, w; V2 rt; V3 fw; double s = 0, v = 0; int k = 0; double sg = 1, lx = 7.65, r = 0, L0 = 0, L = 0, sup = 0, wd = 1; V3 c; int i = 0; }; // k: 0 contrail, 1 vortex, 2 smoke
 struct Trails {
-  World &W; double t = 0, s = 0; struct Chain { bool on = true; int key; int n = 1; std::vector<TNode> N; }; std::vector<std::unique_ptr<Chain>> ch; Chain *on[9] = {}; double acc[9] = {}, gc = 0;
-  explicit Trails(World &w) : W(w) {} void clear(); void step(double dt, Aircraft &ac, const SkyEnv &e, const V3 *smoke, bool sky); int build(float *D, int max, const V3 &cam, const Scene &S, double pix, const Renderer &r); double humid(const V3 &p, const SkyEnv &e) const; struct Con { double k, rhi, T, U; }; Con contrail(const V3 &p, double M, const SkyEnv &e) const; void at(const TNode &n, double *o) const;
-private: void put(int key, double dt, double step, const TNode *p);
+  World &W; double t = 0; struct Chain { bool on = true; int key; int n = 1; std::vector<TNode> N; const Aircraft *ac = nullptr; double s = 0; }; std::vector<std::unique_ptr<Chain>> ch; struct Src { Chain *on[9] = {}; double acc[9] = {}, s = 0; } own; std::map<const Aircraft *, Src> oth; Src *cur = &own; double gc = 0;
+  explicit Trails(World &w) : W(w) {} void clear(); void step(double dt, Aircraft &ac, const SkyEnv &e, const V3 *smoke, bool sky); void other(double dt, Aircraft &ac, const SkyEnv &e); /* after step: contrails and wing vapour of another plane */ int build(float *D, int max, const V3 &cam, const Scene &S, double pix, const Renderer &r); double humid(const V3 &p, const SkyEnv &e) const; struct Con { double k, rhi, T, U; }; Con contrail(const V3 &p, double M, const SkyEnv &e) const; void at(const TNode &n, double *o) const;
+private: void put(int key, double dt, double step, const TNode *p, const Aircraft *ac); void emit(double dt, Aircraft &ac, const SkyEnv &e, const V3 *smoke, bool sky);
 };
 struct Sky : Skywriter { // planned in the picture of the spectator on the ground, flown relative to the air
   double t = 0, drift[2] = {}, inte, thr, alt, V0, R = 380, dur = 0, e = 0; int i = 0, end = 0; bool smoke = false, done = false, justDone = false, free_ = false; V3 M, C; std::vector<V2> P; std::vector<double> H, K; std::vector<char> on; std::vector<V3> rm;

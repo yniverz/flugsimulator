@@ -12,7 +12,8 @@ struct SkyEnv { double hour = 10, cover = .4, base = 1300, top = 2500, cirrus = 
 struct Lt { V3 sun, sunT, dir, col, au, ad, moon; double night = 0; bool moonlit = false; };
 struct GMesh { GLuint vao = 0, buf = 0; int n = 0; };
 struct Wreck; struct Trails; struct Plane;
-struct Scene { V3 cam; Mat3 R; double fov = 1; V3 pos; Quat q; Aircraft *ac = nullptr; bool inside = false; CockpitState *cp = nullptr; Wreck *wreck = nullptr; double ll = 0, sunVis = 1, camDist = 10, grey = 0; bool hyper = true, tele = false; double zoomK = 1; bool hasFocus = false; V3 focus; bool hasVel = false; V3 vel; };
+struct Other { Aircraft *ac; V3 pos; Quat q; double sun; bool ll; const CockpitState *cp; }; // further planes in the picture
+struct Scene { std::vector<Other> others; V3 cam; Mat3 R; double fov = 1; V3 pos; Quat q; Aircraft *ac = nullptr; bool inside = false; CockpitState *cp = nullptr; Wreck *wreck = nullptr; double ll = 0, sunVis = 1, camDist = 10, grey = 0; bool hyper = true, tele = false; double zoomK = 1; bool hasFocus = false; V3 focus; bool hasVel = false; V3 vel; };
 struct Lamp { V3 w, c; double I, E; V3 d; double a, b; };
 struct TypeGfx { const Plane *p = nullptr; std::string err; std::map<std::string, GMesh> m; std::map<std::string, std::vector<float>> cpu; std::vector<HotSpot> hot; V3 eye; GLuint tex = 0, art = 0, reg = 0; Canvas artC; };
 struct Rgba { GLuint t = 0, f = 0; int w = 0, h = 0; };
@@ -36,7 +37,7 @@ private:
   struct Env3 { GLuint t, z; int n; double age = 1e9; int k = 0, last = 0; V3 P[6]; struct { GLuint a, b; Mat3 R; } f[6]; } env3; struct { float g = 0, P[18], l[32], c[24], d[32], e[8]; } envU; struct { GLuint f = 0, t, r; } hiT; struct HiBox { bool on = false; double c[2], s[2]; int w, h; double k, L, rad; };
   void initGeo(); void bakeFlora(int tile); void initAircraft(); void initShadow(); void initEnv(); void lightning(double dt, const V3 &cam); bool visBox(double x, double z, double s, double a, double b, const V3 &c) const; void terrain(const V3 &cam, double zk); void drawTerr(const V3 &cam, double zk); void treeSel(const V3 &cam, double R, int C = 0, const V3 *eye = nullptr); void drawTrees(int pass, const float *cas = nullptr); void drawBld(int pass, const V3 &cam, double R, const float *cas = nullptr);
   double nearTele(const V3 &cam, const Scene &S) const, nearFor(const V3 &cam, const Scene &S, double n0) const; HiBox hiBox(const Scene &S, const V3 &aRel, const Mat4 &VP) const; GLuint drawHi(const HiBox &B, const Scene &S, const Mat4 &VP, const std::vector<PartDraw> &ps, const Mat4 &model, double sunV, double refl, double curv);
-  std::vector<Lamp> ownLights(const Scene &S, const Mat3 &Ra, bool inside) const; void drawEnv(const Scene &S); void drawDisc(const Mat4 &model, const Aircraft &ac, double sunV); void props(int pass, const V3 &cam); void setUbo(const float *f, int n); void blit(GLuint from, GLuint to, int w, int h, GLbitfield mask); void pointLights(bool dyn);
+  std::vector<Lamp> ownLights(const Scene &S, const Mat3 &Ra, bool inside) const; void drawEnv(const Scene &S); void drawDisc(const Mat4 &model, const Aircraft &ac, double sunV); int drawOthers(const Scene &S, int pass, const V3 &from); /* pass 0 picture, 2 shadow, -1 propeller discs and lights; returns the number of lights */ void props(int pass, const V3 &cam); void setUbo(const float *f, int n); void blit(GLuint from, GLuint to, int w, int h, GLbitfield mask); void pointLights(bool dyn);
 };
 Mat4 shadowMat(const V3 &L, const V3 &c, double ext, double dep);
 inline double lum(const V3 &c) { return c.x * .2126 + c.y * .7152 + c.z * .0722; }

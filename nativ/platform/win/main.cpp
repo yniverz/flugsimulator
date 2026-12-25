@@ -57,6 +57,7 @@ void platFontMetrics(int face, int weight, double &a, double &d) { const Font &f
 
 // ---------------------------------------------------------------- window
 double platNow() { static LARGE_INTEGER f, t0; LARGE_INTEGER t; if (!f.QuadPart) { QueryPerformanceFrequency(&f); QueryPerformanceCounter(&t0); } QueryPerformanceCounter(&t); return double(t.QuadPart - t0.QuadPart) / double(f.QuadPart); }
+void platSleep(double s) { static HANDLE t = CreateWaitableTimerExW(nullptr, nullptr, 2 /* high resolution, Windows 10 1803 and later */, TIMER_ALL_ACCESS); if (s <= 0) return; LARGE_INTEGER d; d.QuadPart = -LONGLONG(s * 1e7); if (t && SetWaitableTimer(t, &d, 0, nullptr, nullptr, FALSE)) WaitForSingleObject(t, INFINITE); else if (s > .016) Sleep(DWORD((s - .016) * 1000)); }
 static void frame() { static bool in = false; if (in || quit) return; in = true; appFrame(); SwapBuffers(dc); in = false; }
 static void mods(Event &e) { auto k = [](int v) { return GetKeyState(v) < 0; }; e.shift = k(VK_SHIFT); e.ctrl = k(VK_CONTROL); e.meta = k(VK_LWIN) || k(VK_RWIN); e.alt = k(VK_MENU); }
 static HCURSOR cursor() { return curKind == 2 ? nullptr : LoadCursorW(nullptr, curKind == 1 ? IDC_HAND : curKind == 3 ? IDC_SIZEALL : IDC_ARROW); }

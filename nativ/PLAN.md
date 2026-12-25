@@ -130,7 +130,7 @@ Each phase ends with something that can be checked. Mac first; the Windows layer
 
 | # | Phase | Done when | State |
 |---|---|---|---|
-| 0 | Build system, shader export and packing, inflate, size check, original check | An empty window opens, all 37 programs compile inside the app | **done** |
+| 0 | Build system, shader export and packing, unpacking, size check, original check | An empty window opens, all 37 programs compile inside the app | **done** |
 | 1 | math, physics, a320, weather | Flight runs match the original number by number | **done** |
 | 2 | world, height map generation, towns, roads | Same height map in: same buildings, roads, runways | **done** |
 | 3 | Renderer I: terrain, sky, clouds, trees, buildings, shadows | Fixed views match browser screenshots | **done** |
@@ -230,15 +230,24 @@ Learned: never index past a struct member (`(&v.x)[i]`), the optimiser breaks it
 
 **Runs without its file (user's wish, 2026-12-25):** the stick with the game can be pulled out while playing. `holdInMemory` in each platform layer: Linux starts again from a copy in memory (`memfd`), so the drive can even be unmounted; Windows (`VirtualLock`) and macOS (`mlock`) load every page of the program and lock it, but the drive counts as in use until the game ends. The game must never read from its own file or folder after the start. Tested on Linux by unmounting the drive during loading; not tested on Windows and macOS.
 
+**Air traffic (2026-12-25), `core/airtraffic.*`:** up to 13 planes (menu "Verkehr": 0, 4, 8, 13). Not the full physics but a point with air mass, wind, bank and climb, attitude from the lift data of the plane file, and paths on the ground.
+- Phases: Park, Push, TaxiOut, Hold, LineUp, Takeoff, Climb, Route, Final, Rollout, TaxiIn; Cruise for airliners passing high above; Lost after a collision with the player; Away while out of the world.
+- Rules: Nordhaven's taxiway is one-way (against the landing direction), everybody leaves the runway at +396 m or at the end; the small airports have one movement at a time; Steinalm is landed from the south-east and left to the south-east because of the mountains; landing slots are 100 s apart; the player counts as traffic (runway blocked: no slot, go-around). Runway 07 is always used, whatever the wind.
+- Focus: `Game::foc` / `sub()`; the chosen plane becomes `Scene::ac`, so reflections, telephoto detail, heat and sound go to it; the player's own plane is then drawn through `Scene::others`.
+- Test: `--ai <level> <hours>` flies the traffic alone and reports conflicts, stuck planes, ground clearance, touchdowns and the collision test; level 13 = level 3 with the player on the runway every 15 minutes. 12 hours take about 14 s. Result: no conflicts, nobody stuck. `--fly ... ai=3 foc=<plane>` or `click=<plane>` for pictures.
+- Long lines: never put a `//` comment in the middle of one, it swallows the rest (happened twice, once without a compiler error).
+
+**Frame limiter (2026-12-25):** `Game::pace`, menu "Bilder pro Sekunde höchstens" (unlimited, 30, 60, 120), `platSleep` on each system, last 1.5 ms by waiting actively. The automatic resolution ignores the time spent waiting.
+
 **Next steps**
-1. **Phase 11, Windows: built 2026-12-25, not tested on Windows.** `platform/win/main.cpp`, `make win` (cross-compiled on Linux with clang, lld and mingw-w64), 1,433,600 bytes = 97 % of the limit. **Nearly full:** new features need room, see "Size on Windows" below.
+1. **Phase 11, Windows: done 2026-12-25, runs on the user's Windows PC.** `platform/win/main.cpp`, `make win` (cross-compiled on Linux with clang, lld and mingw-w64), 1,435,648 bytes = 97 % of the limit with the air traffic. **Nearly full:** new features need room, see "Size on Windows" below.
    - Win32 window, WGL 4.1, scan codes to e.code names, GDI outlines (Arial, Segoe UI, Bahnschrift), WASAPI, SAPI, XInput, `%APPDATA%\Flugsimulator`, UTF-8 and per-monitor DPI through `app.manifest`. No console window (user's wish); test options answer in the console the program was started from.
-   - Tested in Wine 9 with Mesa llvmpipe: shaders, `--selftest` against the original, `--reg747`, 40 damaged plane files, picture against the Linux build, menu, flight, mouse, keys, full screen, saved settings, folders and plane files with umlauts. NOT tested: real Windows, real graphics drivers, sound, speech, gamepad, file dialogs, dropping files, several screens and scalings.
+   - Tested in Wine 9 with Mesa llvmpipe: shaders, `--selftest` against the original, `--reg747`, 40 damaged plane files, picture against the Linux build, menu, flight, mouse, keys, full screen, saved settings, folders and plane files with umlauts. The user confirmed that it works on Windows; which parts were tried is not known in detail (gamepad, speech, several screens).
    - Wine here needs an environment without `TMP`: `env -i HOME=... PATH=/usr/bin:/bin DISPLAY=... WINEPREFIX=... /usr/lib/wine/wine64 build/win/Flugsimulator.exe ...`
-   - Size on Windows: `-Oz` instead of `-Os` saves 264 KB for 2 to 6 % more computing time; own `__verbose_terminate_handler` saves 50 KB. Still possible: no unwind tables (40 KB, but useless crash reports), smaller 256-pixel icon (up to 30 KB), better packing of planes and shaders (LZMA instead of deflate, estimated 40 KB).
+   - Size on Windows: `-Oz` instead of `-Os` saves 264 KB for 2 to 6 % more computing time; own `__verbose_terminate_handler` saves 50 KB. `tools/pack.js` and `core/unpack.cpp` (own text packer: ten contexts, mixing, arithmetic coding) replaced DEFLATE and save 54 KB on every system for about 0.3 to 0.6 s at the start. Still possible: no unwind tables (40 KB, but useless crash reports).
 2. **Phase 12:** test on a real Windows PC together with the user.
-3. **AI traffic (user's wish, 2026-12-25), after Windows:** other planes flown by the computer.
-4. **Multiplayer (user's wish, 2026-12-25), after the AI traffic.** Worth keeping in mind for step 3: other planes should be drawn from a small state (type, position, attitude, speed, gear, flaps, lights) that can come from the computer or from the network.
+3. **AI traffic (user's wish, 2026-12-25): first version done,** see below. Ideas left: sound of planes that are not in focus, radio, traffic symbols on the navigation display, planes from files as traffic, wind-dependent runway, pushing tug.
+4. **Multiplayer (user's wish, 2026-12-25), after the AI traffic.** `Scene::others` draws any `Aircraft` whose fields are filled in, as `AirTraffic::finish` does; planes of other players only need their state (type, position, attitude, speed, gear, flaps, engines, lights) written the same way.
 
 ## 12. Planes as files, Boeing 747-8 (user's wish, 2026-12-25)
 
