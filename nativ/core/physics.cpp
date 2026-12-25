@@ -111,10 +111,12 @@ void Aircraft::touch(double sink) { if (airTime > 1.5) { landEvt = {true, sink, 
 void Aircraft::crash(const std::string &msg) { impact = {msg, pos, q, vel, om}; crashed = msg; vel = {}; om = {}; }
 
 void Autopilot::engage(Aircraft &ac) { on = true; sky = nullptr; hdg = jsRound(ac.hdg); alt = jsRound(ac.pos.y / FT / 100) * 100; i = ac.ctl.pitch; }
+double Autopilot::rate(const Aircraft &ac, bool climb) const { const double v = climb ? up : dn; return !nil(v) ? v : ac.jet() ? climb ? 2500 : 2200 : climb ? 650 : 600; } // ft/min; the built-in values are rounded
+void Autopilot::limit(const Aircraft &ac, bool climb, int dir) { const double st = ac.jet() ? 100 : 50; (climb ? up : dn) = clamp((jsRound(rate(ac, climb) / st) + dir) * st, st, ac.jet() ? 6000 : 1500); }
 void Autopilot::step(Aircraft &ac, double dt) {
   if (sky) { auto s = sky; if (!s->step(ac, dt)) { sky = nullptr; engage(ac); } return; }
   Ctl &c = ac.ctl; double e = wrapPi((hdg - ac.hdg) * DEG) / DEG, rc = clamp(e * 1.1, -20, 20); c.roll = clamp((rc - ac.roll) * 0.022 - ac.om.x * 0.28, -.6, .6);
-  double vsT = clamp((alt * FT - ac.pos.y) * 0.07, -3.0, lerp(-2.6, 3.2, clamp((ac.ias / KT - 56 + ac.flapPos * .2) / 14, 0, 1))), pc = clamp((vsT - ac.vs) * 1.5, -7, 7) * DEG, err = pc - ac.om.y * 0.9;
+  const double U = nil(up) ? 3.2 : up * FT / 60, D = nil(dn) ? 3 : jsMin(dn * FT / 60, jsMax(3, (ac.K().vmax * .8 - ac.ias / KT) * .5)); /* never steeper than the speed allows */ double vsT = clamp((alt * FT - ac.pos.y) * 0.07, -D, lerp(-2.6, U, clamp((ac.ias / KT - 56 + ac.flapPos * .2) / 14, 0, 1))), pc = clamp((vsT - ac.vs) * 1.5, -7, 7) * DEG, err = pc - ac.om.y * 0.9;
   i = clamp(i + clamp(vsT - ac.vs, -2, 2) * 0.016 * dt, -.5, .5); c.pitch = clamp(i + err * 0.9 * clamp(50 / jsMax(ac.tas, 20), .5, 1.6), -.6, .6); double d = clamp(i, -1, 1) * dt * 0.25; c.trim = clamp(c.trim + d, -1, 1); i -= d * 2;
 }
 
@@ -216,6 +218,6 @@ void AutoflightA::step(Aircraft &ac, double dt) {
   if (trk) { const double off = clamp(g.cr * .00065 * clamp(9000 / jsMax(g.al + 2500, 2500), .5, 2.6), -35 * DEG, 35 * DEG); ph = clamp((g.te + off) * 1.7 * Vg / 72, -25 * DEG, 25 * DEG); lat = "LOC"; c.yaw = 0; if (ac.agl < 60) ph = clamp(ph, -6 * DEG, 6 * DEG); }
   else { c.yaw = 0; const double e = wrapPi((hdg - ac.hdg) * DEG); ph = clamp(e * 1.15, -25 * DEG, 25 * DEG); lat = "HDG"; }
   if (appr == "GS") { vsT = -std::tan(3 * DEG) * ac.gs - clamp(g.he * .13, -4, 3.5); k = .8; ver = "G/S"; const double fh = ac.pl->jp.flare; if (ac.agl < fh) { ver = "FLARE"; vsT = -(.55 + jsMax(ac.agl, 0) * (.185 * 17 / fh)); k = 1.25; const double dc = wrapPi((rw->hdg - ac.hdg) * DEG); if (ac.agl < 7) { c.yaw = clamp(dc * 3.2, -.8, .8); ph = clamp(ac.beta * -.2, -3 * DEG, 3 * DEG); } } }
-  else { const double e = alt * FT - ac.pos.y; vsT = clamp(e * .09, -11, 12.5); const double lo = ac.ias / KT - jsMax(ac.speeds().vls, target(ac) - 12); if (vsT > 0) vsT = jsMin(vsT, clamp(3 + lo * .7, -1, 12.5)); ver = std::fabs(e) < 12 ? "ALT" : e > 0 ? "CLB" : "DES"; }
+  else { const double e = alt * FT - ac.pos.y; const double U = nil(up) ? 12.5 : up * FT / 60, D = nil(dn) ? 11 : jsMin(dn * FT / 60, jsMax(11, 3 + jsMin(ac.pl->jp.vsel, machIas(ac, ac.pl->jp.mmo)) - ac.ias / KT)); /* steeper than usual only while the speed allows it */ vsT = clamp(e * .09, -D, U); const double lo = ac.ias / KT - jsMax(ac.speeds().vls, target(ac) - 12); if (vsT > 0) vsT = jsMin(vsT, clamp((3 + lo * .7) * jsMax(1, U / 12.5), -1, U)); ver = std::fabs(e) < 12 ? "ALT" : e > 0 ? "CLB" : "DES"; }
   phi = mv(phi, ph, 5 * DEG * dt); gam = mv(gam, std::atan2(vsT, jsMax(ac.tas, 40)), (ver == "FLARE" ? 3 * DEG : 1.1 * DEG) * dt); ac.apc = {true, phi, gam, k, NIL}; if (ac.pl->jp.yoke && ver == "FLARE") { ac.apc.k = 2; ac.apc.push = .05; } // a heavy plane is not pushed onto the runway when a gust carries it
 }
