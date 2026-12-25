@@ -1,0 +1,33 @@
+#pragma once
+// Planes as text files: the same loader reads the built-in planes and imported ones. The format is described in flugzeuge/FORMAT.md.
+#include "physics.h"
+#include "models.h"
+#include <cstdlib>
+#include <map>
+inline double fileNum(const char *s) { const double v = atof(s); return v == v ? clamp(v, -1e12, 1e12) : 0; } // no infinities or not-a-numbers from files
+struct Stmt { std::string k; std::vector<std::string> a; std::vector<std::pair<std::string, std::string>> o; std::vector<std::vector<double>> r; int line = 0; // keyword, arguments, options key=value, number rows below
+  double n(size_t i, double d = 0) const { return i < a.size() ? fileNum(a[i].c_str()) : d; } const std::string *opt(const char *key) const { for (auto &p : o) if (p.first == key) return &p.second; return nullptr; } double on(const char *key, double d) const { auto s = opt(key); return s ? fileNum(s->c_str()) : d; } std::vector<double> ov(const char *key) const; };
+using Section = std::vector<Stmt>;
+// everything the hull shader, lights, trails and sound need to know about a plane
+struct PlaneLook {
+  V3 base{.5, .5, .5}, base2{.8, .3, .02}, ll, nav, tail, bcn[2]; int nb = 1; double sh = 24, nearZ = .04, farZ = 70, amb = .7, I = 3, scale = 3.7, size = 41, wreckK = 1; std::string title, reg, reg2; std::vector<V3> heat, con, vfl, vtp; V3 smoke; double nozzle = .5, conR = 1, vtxB = 26.8, land = 0;
+  float u[60 * 4] = {}; // numbers for the shader, see [paint]
+};
+struct PlaneSound { double fan = 2900, buzz = 82, vol = 1, low = 1; };
+struct StartVals { double cruiseV = 228, cruisePit = 2.2, cruiseThr = .72, cruiseN1 = 82, cruiseAlt = 34000, airV = 152, airPit = 2.4, airThr = .45, airN1 = 64, autoV = 128, finalV = 156, finalFlaps = 3, finalThr = .3, finalN1 = 50, toFlaps = 1, vr = 140; };
+struct CrashPart { std::string k, p; V3 c, h; double m = 0, vn = 5, fuel = 0, wear = 0; bool eng = false, gear = false; };
+struct CrashRule { std::string to; std::vector<std::string> parts; double lo[3], hi[3]; double jag = 0; }; // first match wins; x counts as |x|
+struct Plane {
+  std::string id, name, file /* empty: built in */, text, err; bool jet = false; std::string disp = "analog"; ACType ac{}; PropP pp{}; JetP jp{}; PlaneLook look; PlaneSound snd; StartVals start; std::vector<CrashPart> crash; std::vector<CrashRule> rules; double crashR = 1.9, shatter = 26; std::vector<std::string> flapN;
+  std::map<std::string, Section> sec; bool parsed = false, old = false; /* old: replaced by a newer version of the same file */
+  bool load(const std::string &t); // reads all numbers; shape and cockpit stay text until the plane is chosen
+};
+extern std::vector<std::unique_ptr<Plane>> PLANES; int planeIndex(const Aircraft &a); const Plane &builtin(int i);
+void initPlanes(); std::string addPlane(const std::string &text, const std::string &file, int *index = nullptr); // returns an error text or nothing
+Model buildPlane(const Plane &p, int quality); // models.cpp, cockpits.cpp
+std::vector<PartDraw> planeParts(const Plane &p, Aircraft &ac, bool inside);
+// channels: named signals that move parts
+struct Chan { static int find(const std::string &n); }; void channels(Aircraft &ac, double *c); constexpr int NCHAN = 96;
+struct Pane { V3 P, U, V, out; double w, h; }; struct Wiper { double u = 0, v = 0, sweep = 1.36, r0 = .17, r1 = .80; bool on = false; };
+struct MoveOp { char t; V3 p, a; int ch; double k; }; struct Move { std::string part; std::vector<MoveOp> op; std::vector<MoveOp> cond; bool inside = false; };
+struct Rig { std::map<std::string, Hinge> hinge; std::vector<Move> mv; struct Curve { int ch, to; std::vector<double> x, y; }; std::vector<Curve> cur; std::vector<Pane> pane; Wiper wip; std::map<std::string, std::pair<int, int>> lamps; bool ok = false; }; Rig &rigOf(const Plane &p);

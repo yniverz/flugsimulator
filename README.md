@@ -1,0 +1,72 @@
+# Flugsimulator
+
+A realistic flight simulator in two versions that share one design:
+
+- **Native** ([`nativ/`](nativ/)): C++20 and OpenGL 4.1, a single program of about 1.3 MB without any libraries beyond the system's own. macOS on Apple Silicon.
+- **Browser** ([`Flugsimulator.html`](Flugsimulator.html)): the original, one static HTML file. Download it and open it, no server needed.
+
+The game's interface is in German.
+
+![Boeing 747-8 in flight and its cockpit](nativ/bilder/747-8.png)
+
+## What is in it
+
+- **Three planes:** Cessna 172, Airbus A320 and Boeing 747-8 (native version only), each with its own flight model, 3D cockpit, clickable controls and working displays
+- **Autopilot** with ILS approach and automatic landing in the jets; Airbus fly-by-wire or a conventional yoke
+- **World** with towns, moving traffic, bridges, airports, mountains and sea, by day and night and in different weather
+- **Crashes** with break-up, fire and debris, contrails, exhaust shimmer, Doppler sound
+- **Cameras:** cockpit, chase, orbit, a spectator with a telephoto lens and a free camera
+
+The native version contains things the browser version does not: the 747, planes as files, better clouds and edges, and more.
+
+## Building the native version
+
+You need a Mac with Apple Silicon, the Xcode command line tools and [Node.js](https://nodejs.org) (only for building and testing).
+
+```bash
+cd nativ
+make mac      # build/Flugsimulator.app
+make single   # build/Flugsimulator, one plain executable
+make check    # original untouched, shaders compile, size limit, system libraries only
+make tests    # compares the numbers with the browser version
+```
+
+The program is signed locally only. A Windows version is planned but does not exist yet.
+
+## Your own planes
+
+Every plane is a readable text file, see [`nativ/flugzeuge/`](nativ/flugzeuge/) and the [description of the format](nativ/flugzeuge/FORMAT.md). Drop a `.flugzeug` file on the game window or use "Flugzeug laden …" in the menu.
+
+## Main keys
+
+| Key | |
+|---|---|
+| Arrow keys | pitch and roll |
+| A / D | rudder |
+| W / S | thrust, S on the ground in the jets: reverse |
+| F / V | flaps out / in |
+| G | landing gear (jets) |
+| Q / E | trim (Cessna), spoilers (jets) |
+| Space, B | brakes |
+| K, 6 | autopilot, ILS approach with autoland (jets) |
+| C, 1 to 4, 0 | cameras, free camera |
+| N, P, R, Esc | map, parking brake, restart, menu |
+
+The full list is in the game's help.
+
+## Folders
+
+| Folder | |
+|---|---|
+| `quellcode/` | source of the browser version, `python3 build.py` packs it into `Flugsimulator.html` |
+| `nativ/core/` | shared game code, no system headers |
+| `nativ/platform/` | window, input, sound output and text for each system |
+| `nativ/flugzeuge/` | the planes |
+| `nativ/tools/`, `nativ/tests/` | shader export, plane tools, comparisons |
+| `nativ/PLAN.md` | working notes: architecture, decisions, test commands |
+
+The browser version stays frozen: the native build reads its shaders and `make check` verifies its fingerprints.
+
+## Accuracy
+
+This is a game, not training software. Main dimensions, weights and engine data follow published sources; fine handling values and some positions are estimates. The airline is fictional. The project is not connected to Cessna, Airbus or Boeing.

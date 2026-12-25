@@ -1,0 +1,260 @@
+# Native Flight Simulator: Plan
+
+Goal: rewrite the browser game as two standalone programs, **one for macOS and one for Windows**, from one shared C++ game core.
+No browser, no web engine, no JavaScript engine, no runtime packages. Each program **≤ 1.4 MB (hard limit 1,474,560 bytes)**.
+
+Status: plan written 2026-12-24, published on GitHub 2026-12-25. Progress: see the table in section 7 and the notes in section 11.
+
+## 1. Rules
+
+1. **The original is read-only.** Never edit `Flugsimulator.html` or anything in `quellcode/`. Everything new goes in `nativ/`.
+   - Proof: `shasum -a 256 -c nativ/original/original.sha256`, run from the workspace root after every phase. Every line must say OK.
+   - Safety copy: `nativ/original/original.zip`.
+2. The user decided: option 2 (true rewrite), Mac **and** Windows, two separate programs.
+3. In-game text stays German, word for word as in the original.
+4. Same look, same physics, same keys. No new features and no "improvements" during the port.
+5. Installing anything (Windows compiler, Wine) needs the user's OK first: name, source, size.
+6. Windows counts as "working" only after a run on a real Windows PC. Until then say "built, not tested on Windows".
+
+## 2. What was tested before planning (facts)
+
+| Question | Result |
+|---|---|
+| Does macOS 27.3 still offer OpenGL? | Yes: Apple M4 Max, OpenGL 4.1, GLSL 4.10 |
+| Do the existing shaders work there? | **All 37 programs compile and link, 0 errors.** Only the first line changes to `#version 410 core` |
+| Limits | 16 texture units per stage (enough, all link), 80 combined (game uses 29), MSAA 4×, textures 16384 |
+| Shader text, fully expanded | 196 KB; 40 KB compressed (xz) |
+| 3D models baked as data? | **No.** 1.33 MB (A320) + 0.84 MB (Cessna) compressed. The model-building code must be ported |
+| Empty C++ program (vector, map, function) | 34 KB |
+| JavaScript to port | about 528 KB without shaders, about 3,000 very dense lines |
+| Windows compiler on this Mac | None (no mingw, zig, Wine). Homebrew is present |
+
+Not tested yet: whether the shaders give the same *picture* natively, any Windows graphics driver, final size.
+
+Repeat the shader test (from the workspace root):
+`mkdir -p /tmp/sh && node nativ/tools/dump_shaders.js "$PWD" /tmp/sh && clang -O2 -o /tmp/glc nativ/tools/gl_check.c -framework OpenGL && /tmp/glc /tmp/sh`
+
+## 3. Architecture
+
+```
+nativ/
+  PLAN.md            this file; keep the progress table up to date
+  original/          safety copy and fingerprints
+  tools/             shader export, packing, comparison tests
+  core/              shared game code (C++20), no system headers
+  platform/mac/      window, input, sound output, text, speech, gamepad (Objective-C++)
+  platform/win/      the same for Windows (Win32)
+  tests/             number and image comparisons with the original
+  build/             output (can be deleted)
+```
+
+**Language:** C++20, `-Os -flto -fno-exceptions -fno-rtti -ffp-contract=off`, dead code stripped. All game maths in `double`, like JavaScript, so results can be compared number by number.
+
+**Graphics:** OpenGL 4.1 core on both systems.
+**Shaders:** a build script runs the original JS files in Node, exports the finished shader text, removes duplicates and comments, compresses it and embeds it. They are never copied by hand. Decompression: own small inflate routine.
+
+**2D drawing** (cockpit displays, map, menu, HUD, labels): own small canvas class `Ctx2D` in the core with the same method names as the browser (`beginPath`, `arc`, `fill`, `clip`, `setLineDash`, ...), so drawing code can be carried over almost line by line and looks the same on both systems. Needed: paths, arcs, ellipses, quadratic curves, strokes with caps/joins/dashes, clipping, transforms, linear/radial gradients, image drawing, soft shadow, alpha. Only the outlines of letters come from the system (Core Text / GDI or DirectWrite).
+
+**Platform layer:** one small header, `platform.h`:
+window + GL context + vsync, pixel scale, mouse/keyboard/wheel/drag, fullscreen, clock, audio callback, glyph outlines and widths, speech, gamepad, load/save settings, fatal error box.
+
+| | macOS | Windows |
+|---|---|---|
+| Window, GL | Cocoa, NSOpenGLContext | Win32, WGL (4.1 core), own GL loader |
+| Sound | AudioToolbox | WASAPI |
+| Text outlines | Core Text | GDI `GetGlyphOutline` or DirectWrite |
+| Speech | AVFAudio | SAPI |
+| Gamepad | GameController | XInput (loaded at runtime) |
+| Settings | `~/Library/Application Support/Flugsimulator` | `%APPDATA%\Flugsimulator` |
+| Result | `Flugsimulator.app` (arm64) | `Flugsimulator.exe` (x86-64), a single file |
+
+An Intel-Mac version would be a separate build, because a combined one doubles the size.
+
+## 4. What has to be ported
+
+Read each original file fully right before porting it.
+
+| Original | KB | Goes to | Notes |
+|---|---|---|---|
+| math.js | 5 | core/math | vectors, quaternions, matrices, `table`, seeded `rng` |
+| physics.js | 20 | core/physics | Cessna, weather, autopilot; 240 Hz steps |
+| a320.js | 18 | core/a320 | fly-by-wire, engines, autothrust, ILS, autoland |
+| world.js | 35 | core/world | towns, roads, airports, obstacles; exports `LAYOUT_GLSL` |
+| traffic.js | 46 | core/traffic | lanes, junctions, routing, bridges, car meshes; 4 shaders |
+| aircraft.js, a320model.js | 31 | core/models | mesh builder, airfoils, both planes, moving parts |
+| cockpit172.js, cockpit320.js | 92 | core/cockpits | 3D cockpits, click zones, large label texture |
+| instruments.js, glass.js | 79 | core/displays | Cessna gauges, PFD/ND/ECAM; uses `Ctx2D` |
+| flora.js | 10 | core/flora | tree atlas |
+| crash.js | 28 | core/crash | break-up, debris, fire, particles |
+| trails.js, skywrite.js | 33 | core/trails | contrails, vapour, smoke, smiley autopilot, air shimmer |
+| renderer.js | 71 | core/renderer | all passes, reflections, distant-plane anti-aliasing |
+| shaders.js + others | 114 | automatic | exported, not rewritten |
+| audio.js | 16 | core/audio | see below |
+| main.js | 61 | core/game | cameras, input, scenarios, loop |
+| index.html | 16 | core/ui | menu, HUD, help, free camera, smoke and end panels |
+
+**Sound:** own mini mixer replacing Web Audio: 9 oscillator set-ups (incl. one custom waveform), 6 filters, looping noise, gains with ramps, compressor, and the exact two-tap Doppler delay line with instant switch on camera cuts.
+
+**Interface:** drawn with `Ctx2D` into a texture, redrawn only on change. Buttons, sliders, check boxes, dropdown, colour dots, keyboard focus. Fonts: Avenir Next / DIN Alternate on Mac, Segoe UI / Bahnschrift on Windows, like the original CSS.
+
+## 5. Known traps
+
+- Turn on `GL_PROGRAM_POINT_SIZE` and `GL_TEXTURE_CUBE_MAP_SEAMLESS`; browsers do this automatically.
+- OpenGL 4.1 lacks `glTexStorage*` and `glInvalidateFramebuffer`: allocate every mip level by hand, set `TEXTURE_MAX_LEVEL`, skip invalidate.
+- JavaScript `%`, `Math.round`, `| 0`, `>>>`, `Math.sign(0)`, sort order, `undefined`/`NaN` fallbacks (`??`, `||`) differ from C++. Write tested helpers.
+- The order of `Math.random()`/`rng` calls must stay identical, also inside argument lists (C++ does not fix argument order!).
+- Dijkstra needs double precision; float made distant nodes unreachable.
+- World building reads the height map back from the GPU, so tiny differences between drivers are possible. Compare game logic with the *same* height map fed into both versions.
+- Renderer field names clashed before (`trS`). Use separate structs.
+- Never read a texture that is attached to the current framebuffer (reflection cube, depth); the original already avoids this.
+- Windows drivers (NVIDIA, AMD, Intel) are stricter or different with GLSL than Apple. Keep a readable error box with the shader log.
+- Windows number format, high-DPI scaling, and two-GPU laptops (`NvOptimusEnablement`, `AmdPowerXpressRequestHighPerformance`).
+- Mac: sign ad hoc. Others will see an "unknown developer" warning; Windows shows SmartScreen.
+- Do not use executable packers such as UPX: virus scanners often flag them.
+
+## 6. Size budget (estimate, checked after every phase)
+
+| Part | KB |
+|---|---|
+| Game code, compiled | 550 to 850 |
+| Shaders, compressed | 40 to 60 |
+| Platform layer, decompression | 50 to 120 |
+| Icon, bundle files, signature | 20 to 40 |
+| **Total** | **about 660 to 1,070** (limit 1,440) |
+
+If it gets tight: `-Oz`, fewer templates, own small containers, compressed text tables.
+
+## 7. Phases
+
+Each phase ends with something that can be checked. Mac first; the Windows layer starts early so that nothing Mac-only creeps into the core.
+
+| # | Phase | Done when | State |
+|---|---|---|---|
+| 0 | Build system, shader export and packing, inflate, size check, original check | An empty window opens, all 37 programs compile inside the app | **done** |
+| 1 | math, physics, a320, weather | Flight runs match the original number by number | **done** |
+| 2 | world, height map generation, towns, roads | Same height map in: same buildings, roads, runways | **done** |
+| 3 | Renderer I: terrain, sky, clouds, trees, buildings, shadows | Fixed views match browser screenshots | **done** |
+| 4 | Models and both planes from outside, reflections, lights | Image comparison, day and night | **done** |
+| 5 | Game loop, all five cameras, keyboard, mouse; **first flyable version** | Take off, fly, land | **done** |
+| 6 | `Ctx2D`, displays, 3D cockpits, clickable switches | Cockpit comparison, all switches work | **done** |
+| 7 | Menu, HUD, help, panels, map, settings | Playable from start to end without the browser version | **done** |
+| 8 | Traffic, bridges, crash, trails, smiley, shimmer | Traffic numbers as in the original, crash runs through | **done** |
+| 9 | Sound, Doppler, speech, gamepad | Doppler within about 2 Hz of theory, as in the original | **done** |
+| 10 | Mac finish: icon, bundle, signature, speed, full test | All checks from section 8, ≤ 1.4 MB | **done** |
+| 11 | Windows version: install compiler (**ask first**), build, `.exe` | Builds without errors, ≤ 1.4 MB | open |
+| 12 | Test on a real Windows PC with the user, fix what turns up | Runs there, all checks passed | open |
+
+## 8. How it is checked
+
+- **Numbers:** run the original JS in Node and the C++ core with the same inputs and seeds, compare the results. Target: difference below 1e-9 for pure maths, below 1e-6 after long runs.
+- **Flights:** the existing test pilot `reg()` in `nativ/tools/browser_test_helper.js` (three Cessna landings, two A320 autolands incl. thunderstorm) as a native test too.
+- **Images:** same view in the browser and native, side by side and as a difference image. A hidden command-line option `--shot` renders fixed scenes to files.
+- **Speed:** frame time at least as good as in the browser (original: about 4 to 10 ms in the small test window).
+- **Independence:** list the linked libraries. Only system libraries and the graphics driver are allowed.
+- **Size:** the build fails above 1,474,560 bytes.
+
+Browser reference: build the test page only in the scratchpad, never in the workspace root's original files. `browser_test_build.sh` writes into the original folder's parent and must be adapted before use.
+
+## 9. Effort and risks
+
+- About 170,000 to 200,000 tokens of code. Pure writing is roughly half an hour for Claude; building, comparing and fixing take far longer, realistically several hours over many rounds and probably several compactions.
+- Biggest risks: (1) Windows graphics drivers, untestable here; (2) small behaviour differences in 3,000 dense lines, hence the number comparisons; (3) Apple has marked OpenGL as outdated and could remove it one day. Then only the graphics layer would have to move to Metal.
+- After the port there are two versions. Changes to the browser game do not reach the native ones automatically, except shaders.
+
+## 10. Next step after compaction
+
+1. Read this file.
+2. Check the original: `shasum -a 256 -c nativ/original/original.sha256`.
+3. Start phase 0 and update the table in section 7 after every phase.
+
+## 11. Progress notes
+
+Build and test (in `nativ/`): `make mac`, `make check` (original untouched, shaders, libraries, size), `make tests` (numbers against the original, needs Node).
+Command line of the program: `--check`, `--dump <dir>` (writes maps), `--selftest <dir>`.
+
+- **Phase 0:** 37 programs embedded as 42 KB (every distinct source line stored once, then deflate). Window, menu, keyboard, mouse, settings folder.
+- **Phase 1:** all flight runs (Cessna free, wind, take-off, autopilot, stall; A320 free, take-off, autopilot, autoland) match to better than 1e-11.
+- **Phase 2:** the graphics card builds the map in about 0.5 s; towns, streets, buildings, lamps, airports, navigation identical to the original on the same height map.
+- Physics fields of the A320 live in the base struct `Aircraft`, so displays and sound can use one type. JavaScript `null`/`undefined` numbers are `NIL` (NaN), test with `nil(x)`.
+- **Phases 3 and 4:** `renderer.cpp`, `renderer_init.cpp`, `mapgen.cpp`, `atmo.cpp`, `models.cpp`, `meshbuilder.cpp`. 17 fixed views (`tests/views.txt`) deviate from the browser by 0.01 to 0.5 of 255 on average (night 1.5: light points are rasterised slightly differently, looks the same). Still missing in the pictures: bridges, cars, lettering on the aircraft and runway numbers (text needs phase 6; placeholders in `later.cpp`).
+- **Phase 5:** `game.cpp`. All scenarios, keys, five cameras, mouse, landing card and crash result texts. The five test landings (`--reg`) agree with the browser within 1 to 3 ft/min and 0.4 m, both autolands exactly. Until the menu exists: arrow keys choose, W weather, Enter starts, all texts in the window title (`title()` in `app.cpp`, remove in phase 7).
+- **From phase 8, already done:** `crash.cpp`, `trails.cpp` (contrails, vapour, smoke, smiley, telephoto air). Not compared numerically yet, only by eye: smiley plan and flight, `Trails::at`, `airPath`.
+
+Tests: `make check`; `make tests`; `<app> --reg`; `tests/shot.sh out.png key=value..` (fixed view); `tests/fly.sh out.png type= scen= cam= skip= secs= keys= press=` (real flight); `<app> --keys 125,36` (real key events in the window).
+Picture comparison: `node tests/ref_server.js <dir>/ref 8765`, open `http://localhost:8765/` in the browser pane, run `await shotRef((await (await fetch('/views')).text()).trim().split('\n'))`, then `tests/images.sh <dir>`. Run independent tests in parallel, but not the speed measurements.
+
+Learned: never index past a struct member (`(&v.x)[i]`), the optimiser breaks it; use `v[i]`. JavaScript evaluates arguments left to right, C++ does not: pull every random call into its own variable first.
+
+
+
+
+- **Phase 6:** `canvas.*` (own 2D canvas, glyph outlines from the platform via `platGlyph`), `plate.*` (panel kit, stroke font), `cockpits.cpp`, `panel172.cpp`, `glass320.cpp`, `panels.cpp`. Both 3D cockpits are **recorded, not retyped**: `tools/pack_cockpits.js` runs the original builders in Node and stores their 3,986 calls as 46 KB of data; `cockpits.cpp` replays them. Displays are hand-ported.
+  Checked: 13 flights against the browser (`tests/flights.txt`; A320 0.07 to 0.2, Cessna up to 1.0 of 255), cockpit meshes and click zones numerically, 760 switch actions identical. Drawing the displays costs 3 to 4.5 ms, 30 times a second (possible improvement in phase 10).
+  Browser side: `tests/ref_server.js` + `tests/ref_page.js`; in the page `await flyRef((await (await fetch('/flights')).text()).trim().split('\n'))`, natively `tests/flights.sh <dir>`.
+
+- **Phase 8, rest:** `traffic.*`, `traffic_gl.cpp`. Road network, bridges, car models and far traffic are numerically identical to the original. Simulated cars are identical for the first 10 s, then individual cars diverge through rounding (chaotic, totals stay the same); `tests/compare.js` allows 2 % for `cars`. `later.cpp` is gone. Pictures with cars compared (`tests/views_cars.txt`, `shotRef(lines, true)`): 0.02 to 0.3 of 255, single cars in the same places.
+
+- **Phase 7:** `core/ui.cpp`. Every panel is a small canvas and texture ("layer") that is redrawn only when its key string changes; coordinates are absolute window points. Positions were measured in the browser (text lines and boxes of every panel). Mouse and keys go to `Ui::event` first, then to `Game::event`. Added beyond the original: Enter starts the flight in the menu, arrow and page keys scroll. The game pauses when the window is hidden.
+  Tests: `tests/fly.sh out.png ui=1 menu=1|2 wheel= help=1 end=1 card=1 scale=2`, and the real window with a script: `tests/window.sh <dir> 36,m400:300,p` (number = macOS key code, m click, r right click, h hover, d drag, w wheel, p picture; it never saves the user's settings).
+  Cost at Retina size: display 1.3 ms per frame, menu 14 ms per redraw while scrolling (phase 10).
+
+- **Phase 9:** `core/sound.cpp`: small sound engine with the rules of WebAudio (parameter automation, filters, compressor, two-tap delay for Doppler) and the wiring of `audio.js`. Compared with the browser in memory (`<app> --sound file`, `await soundRef()` in the reference page, `node tests/sounddiff.js original native`): 99 % the same waveform, loudness within 0.4 dB. The explosion's low sine starts with another phase in the browser, inaudible. Loudspeaker path and voice (Daniel) checked in the real window, silently. The gamepad (`GameController`) is written but **untested, no pad here**; plain USB joysticks are not covered by it.
+- **Phase 10:** displays 3 to 3.5 ms per drawing (before 4 to 4.5), menu redraw 6.5 ms at Retina size (before 14, stored letters), icon (`tools/icon.swift`, files in `platform/icon` and `platform/mac/icon.icns`), signed locally. Full test 2026-12-25: 17 views and 13 flights with traffic 0.01 to 1.4 of 255, numbers, five landings, window scripts including crash and restart. 1,061,697 bytes (72 %).
+
+- **Single file (user's wish 2026-12-25):** `make single` builds `build/Flugsimulator`, one plain executable with info file and icon embedded (1,020,608 bytes), tested alone in an empty folder. Apple Silicon only, like the `.app`.
+
+- **Changes that exist only in the native version (user's wishes, 2026-12-25).** The original stays untouched: `tools/patches.js` holds text patches that are applied in memory when shaders and cockpits are packed (and in `tests/reference.js`, so the number comparison stays valid). Pictures therefore no longer match the browser exactly (clouds, A320 shape, contrails).
+  - A320 speed: selection up to 350 kt, above 29,000 ft as Mach number up to .82; managed 250 kt, above 10,000 ft 300 kt, in cruise Mach .78. The FCU shows the speed being held, a dot marks "managed". Display has a column for true airspeed.
+  - Cockpit: side wall, shelf and cupboard closed, black gap behind the door. Wheel on cockpit controls: pushing up increases (`Event::up`).
+  - Doppler only from the movement of the aircraft (`Sound::route`, `lag`); check with `--sound <x>ride|free|pass<y>` and `tests/pitch.js`.
+  - Wipers start by themselves in rain (`Game::tick`, `cockpits.cpp`, `glass()` in the comp shader), 1.3 s per stroke, 0.8 s in thunderstorms (rates estimated, no source found). No rain above the clouds.
+  - Wing 42 cm further forward, engine inlet 11.19 m behind the nose, after Airbus Aircraft Characteristics A320 (May 2023), figure 2-2-0-991-004-A01.
+  - Surface imperfections of both aircraft (last entry of `R['shaders.js']`): uneven gloss, skin waviness between frames, scratches, grime along the airflow, soot, oil.
+  - Heat shimmer behind the engines (`Renderer::heat`, program `heat`): eddies of fixed size classes blended by jet width, never `time / width` (that made the pattern ever finer the longer the game ran). Only within about 700 m. Test late with `time=1900`, off with `noheat=1`.
+  - Contrails: as wide as the engine at once, fade in over 75 m, wide after 200 m, slowly afterwards, soft edges. Dirt streaks: `skr()` in `tools/patches.js`, layers of unrelated size, never a texture scale above 1 (repeats every tile).
+  - Long lenses (cinematic camera, zoomed free camera): deep blue sky and blue haze (`uSk`, `uVe.w`) in clear weather with the sun up, program `lens` for soft detail, sharpening halos, coarse colour and noise. The grain has a fixed size and hangs on the centre of the picture, never on the zoom. All effects 20 % weaker at the user's wish (2026-12-25).
+  - Turning the camera with the mouse (`turn` in `Game::event`): slow movement turns half a point of picture per point of mouse, fast movement (from 700 points per second) at the old speed; no smoothing (user's wish: exact, no gliding). `main.mm` takes the movement from the position (fractions of a point), not from the rounded `deltaX`. Check: `--fly x.bmp cam=2 drag=1 rate=20`.
+  - Explosion shake (`jolt` in `Game::tick`): only cameras close to the blast, full strength up to 150 m, none from 400 m on, weaker when zoomed in, never for the cinematic camera (user's wish).
+  - FPS counter top right (hidden with U like the rest of the display). The sway of the cinematic camera rests while the flight is paused.
+  - Clouds: warped and rotated layers, tops of different height; `Renderer::cloudN` must stay equal to `cloudCov` in the shader.
+  - Smooth edges: samples of a pixel are averaged by visible brightness (`rsv`), FXAA on the finished picture (`fxaa`), stripes on the aircraft with `bnd()`, four points per pixel at field borders, thin ground lines with `cvL()` (exact covered share; the old formula gave zero to a line between two rows, so it broke into dashes). The same for patterns inside of lines (stop line, dashes, zebra): never `step(fract())` on the ground. Check spot: `tests/shot.sh x.png q=2 w=2400 h=1520 x=-15.03 z=8.30 agl=30 hdg=196 pitch=-9 fov=40`. Dark fillings in the rudder slots (part `plug`).
+  - Outline of the aircraft: the original stores normals either way round and turns them per pixel, which goes wrong in slivers at the outline (light dots along the lower edge of engine and hull). `skinOut` (set by the renderer, not by the self test) makes `MB::loft` point outer skins outwards and marks them with u = -9; the shader (`fc()` in `tools/patches.js`) then keeps every normal facing the eye, `vN` is `centroid`, reflections are capped at 1 and their blur is limited at the edge. The closed gear doors take the normals of the hull (16 mm proud, their edges caught the sun). Check spots: `tests/shot.sh x.png q=2 w=1600 h=1000 jet=1 gear=0 x=-14 z=9 agl=400 hdg=20 pitch=-3 ac=60 achdg=300 hour=19.3 fov=22` and `x=4 z=2 agl=900 hdg=100 pitch=-3 ac=45 achdg=20 hour=19.6 fov=30`.
+  - Horizon from high up: the sky table is split exactly at the true horizon (`uAmbUp.w` = dip, set in `render` and `drawEnv`), `FS_SKY` draws the sea behind the edge of the map (+-164 km), haze over the ground (`hzc`) takes the light on the way to the ground when the sun is low, from 500 to 2,600 m of height on. By day the haze is the old one. Check: `tests/shot.sh x.png q=2 w=1600 h=660 jet=1 gear=0 x=-10 z=5 alt=11500 hdg=62 pitch=-14 ac=60 achdg=70 fov=50 hour=5.2`; mountain across the horizon: `alt=2000 pitch=-4 hour=5.4`.
+  - Stars (`stars` in `FS_SKY`, uniform `uSt`): one fixed set of 28,000 stars for every zoom (user's wish: no levels by zoom, no limit by hand), counts N = 10^(m/2+.7), each exactly one pixel, only the brightest have a small halo. `Renderer::starExp` is the exposure: moon and twilight close it down, so faint stars sink into the black by themselves. FXAA skips single points and `lens` keeps them, otherwise they grow into crosses or vanish when zooming. Random positions, no constellations, no Milky Way (the moon is always up at night). Check: a star keeps its brightness from fov 20 to 1.2.
+  - Exhaust (`FS_HEAT`): the pattern is thrown anew all the time (`uTm` counts the pictures, rests in a pause); the three larger sizes swing to and fro from picture to picture, because pure chance also contains slow swings that look like bobbing at 5 to 8 Hz, four sizes down to a few pixels, every ray spread along its bend and a little to all sides, so the view is matte. Mean of the pattern must stay zero (`-.55`). Tint hardly visible (`tint` in `Renderer::heat`, .045), user's wish.
+  - Speed: a vertex attribute divisor of 1024 makes Apple's driver about 20 times slower, that hit the trees on "Hoch". Every tile is stored twice with 512 now: 30 -> 10 ms per frame. Measure passes with `tests/shot.sh x.png bench=30 prof=1 q=2`, and only while the user is not playing.
+
+**Next steps**
+1. **Phase 11, Windows:** `platform/win/main.cpp` (Win32 window, WGL 4.1, loader for `gl.h`, raw keys to e.code names, WASAPI sound, SAPI voice, XInput pad, glyph outlines with `GetGlyphOutline`, settings in `%APPDATA%`), icon and version resource, `make win`. Needs a clang-based cross compiler (code uses clang vector types): **ask the user before installing**.
+2. **Phase 12:** test on a real Windows PC together with the user.
+
+## 12. Planes as files, Boeing 747-8 (user's wish, 2026-12-25)
+
+User's decisions: 747-**8** (passenger); importable format = **own readable text files** (no .glb). All three planes stay built in *and* exist as importable files. If the program gets close to 1.4 MB, planes may move out into import-only files (first the 747, then the A320, the Cessna stays as long as it fits); realism must not suffer from the limit.
+Backup of the state before: scratchpad `before747/` (sources and game).
+
+Design:
+- `flugzeuge/c172.flugzeug`, `a320.flugzeug`, `b748.flugzeug` are the source of truth. `tools/pack_planes.js` deflates them into `build/gen/planes_gen.h`; the game reads built-in and imported planes with the same loader (`core/plane.*`). Files contain data only, never code.
+- Sections: `[info]`, `[physics]`, `[start]`, `[shape]`, `[move]` (part -> translations/rotations driven by named channels), `[paint]` (numbers for the hull shader), `[lights]`, `[engines]`, `[sound]`, `[crash]`, `[cockpit]` (the recorded calls as text lines; displays chosen from `analog`, `airbus`, `boeing`).
+- `Aircraft` = propeller model, `Jet` (was `A320`) = jet model; both take every number from the file. Control law `fbw` or `yoke`.
+- Import: drop a file on the window, menu button, or folder `~/Library/Application Support/Flugsimulator/Flugzeuge` and `Flugzeuge` next to the program.
+- Order: format and loader, Cessna and A320 as files (`make tests` must still match), import and menu, then 747.
+747-8 figures (read: EASA TCDS IM.A.196, Boeing approach-speed list 2026, Boeing AERO Q3 2010, FlightGlobal, Wikipedia): length 76.25 m, span 68.4 m, height 19.5 m, wing 554 m², sweep 37.5°, fin sweep 45°, dihedral 7°, hull width 6.50 m, top of upper deck 9.80 m above ground, tail span 22.2 m, wheelbase 29.7 m, outer engines 20.8 m from the centre, nacelle clearance 0.6-0.8 m inside and 1.3-1.7 m outside, wingtip 6.0 m, OEW 220,128 kg, MTOW 447,696 kg, MLW 312,072 kg, 4 x GEnx-2B67 296 kN, fan 2.66 m with 18 blades, VMO/MMO 365/.90, cruise .855, approach 153 kt, cabin windows 273 x 388 mm, 16+2 wheels 52x21 inch. Only from flash cards: flap limits 285/265/245/235/210/185, gear 270. NOT found, estimated from general knowledge: inner engines 11.7 m, door positions, wing/body gear positions, nose to nose gear.
+
+**State 2026-12-25: finished.** 1,259,937 bytes as .app (85 %), 1,235,344 as single file, so all three planes stay built in.
+
+| Where | What |
+|---|---|
+| `flugzeuge/*.flugzeug` | the planes, source of truth, format in `flugzeuge/FORMAT.md`. `tools/pack_planes.js` packs them |
+| `core/plane.h`, `plane.cpp` | parser, numbers of the physics (`PROP_NUM`, `JET_NUM`), look, crash pieces, list `PLANES` |
+| `core/models.cpp` | `[shape]` -> meshes (`Shaper`), `[move]` -> matrices (`readRig`, `planeParts`), channels (`CN`, `channels`) |
+| `core/cockpits.cpp` | `[cockpit]` -> panels and controls |
+| `core/physics.cpp` | `Aircraft` (propeller), `Jet`; `yoke 1` = conventional controls, the autopilot uses the same inner loops as the Airbus |
+| `core/glass747.cpp` | Boeing displays; `TerrMap` is shared with `glass320.cpp` |
+| `tools/patches_planes.js` | hull shader reads places and colours from `uG[60]`; names in `core/plane.cpp` (`PN`) |
+| `tools/make_planes.js`, `record_cockpit.js`, `head_*.txt` | wrote the Cessna and A320 files once from the original |
+| `tools/cockpit_b748.js`, `shape_b748.py` | wrote the 747 file: `node tools/cockpit_b748.js .. ck.txt; python3 tools/shape_b748.py flugzeuge/b748.flugzeug ck.txt` |
+
+Tests: `--load <files>` checks plane files, `--export <dir>` writes the built-in ones, `--fly x.bmp plane=<file>` flies one, `--shot x.bmp jet=2 flaps= sb= n1= gear=`, `--reg747` (747 only: landings, take-off, cruise, held keys). `make tests` compares Cessna and A320 with the original as before (engine meshes with tolerance: normals now follow the stretched shape). 240 damaged files went through a build with address and undefined-behaviour checks without a crash.
+Known results: 747 autoland 218 ft/min calm, 329 in a thunderstorm; over 8 gust patterns 227 on average, 323 at worst (`flare 24`, `push .05`). Take-off 1,068 m at 289 t, cruise Mach .857, 10.1 t/h.
+Imported planes: `Game::importPlane`, copies in the settings folder `Flugzeuge/`; nothing is deleted while the game runs, an older version of the same file only disappears from the menu.

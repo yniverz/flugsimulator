@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flugsimulator Nordhaven</title>
+<style>
+:root{--ink:#0d151d;--panel:rgba(13,21,29,.86);--line:rgba(255,255,255,.14);--tx:#eef2f4;--mut:#a9b6bf;--acc:#ff9d2e;--font:"Avenir Next","Segoe UI",system-ui,sans-serif;--num:"DIN Alternate","Bahnschrift","Roboto Condensed",var(--font)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--ink);color:var(--tx);font:15px/1.45 var(--font);overflow:hidden}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:inherit;cursor:pointer}button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#load{position:fixed;inset:0;background:var(--ink);display:grid;place-content:center;gap:18px;justify-items:start;z-index:9;padding:24px}
+#load h1{font:600 34px/1.1 var(--font);margin:0}#load p{margin:0;color:var(--mut);max-width:60ch}#load .bar{width:min(420px,80vw);height:3px;background:rgba(255,255,255,.12)}#loadB{height:100%;background:var(--acc);transform-origin:0 0;transform:scaleX(0);transition:transform .2s}
+#load.err .bar{display:none}#load.err p{color:#ffb4a6}
+#menu{position:fixed;inset:0 auto 0 0;width:min(480px,100vw);background:var(--panel);backdrop-filter:blur(14px);padding:28px 30px 24px;overflow:auto;z-index:5;display:flex;flex-direction:column;gap:20px}
+#menu h1{font:600 28px/1.15 var(--font);margin:0}#menu h2{font:600 14px/1 var(--font);margin:0 0 10px;color:var(--mut)}
+#scens{display:grid;gap:2px}#scens button{text-align:left;background:none;border:0;border-left:3px solid transparent;padding:8px 12px;display:grid}#scens button:hover{background:rgba(255,255,255,.06)}#scens button[aria-pressed=true]{border-color:var(--acc);background:rgba(255,157,46,.13)}#scens b{font-weight:600}#scens span{color:var(--mut);font-size:13.5px}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}.seg button{flex:1;background:none;border:0;border-right:1px solid var(--line);padding:8px 4px;font-size:14px}.seg button:last-child{border:0}.seg button:hover{background:rgba(255,255,255,.07)}.seg button[aria-pressed=true]{background:var(--acc);color:#201000;font-weight:600}
+.row{display:grid;grid-template-columns:104px 1fr 112px;gap:12px;align-items:center;padding:4px 0}.row output{font-size:13.5px;color:var(--mut);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--acc)}.chk{display:flex;gap:10px;align-items:flex-start;padding:4px 0}.chk input{accent-color:var(--acc);width:17px;height:17px;margin:2px 0 0}.chk span{color:var(--mut);font-size:13.5px;display:block}
+.act{display:flex;gap:10px;flex-wrap:wrap}#menu .act{position:sticky;bottom:-24px;margin:auto -30px -24px;padding:14px 30px 18px;background:#111b24;border-top:1px solid var(--line)}.pri{background:var(--acc);color:#201000;border:0;border-radius:6px;padding:12px 22px;font-weight:600}.pri:hover{background:#ffb25a}.sec{background:none;border:1px solid var(--line);border-radius:6px;padding:12px 18px}.sec:hover{background:rgba(255,255,255,.08)}
+#qNote{font-size:13.5px;color:var(--acc);margin:8px 0 0}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:2;text-shadow:0 1px 3px rgba(0,0,0,.75)}
+.strip{position:absolute;left:50%;top:14px;transform:translateX(-50%);display:flex;background:rgba(8,14,20,.46);border-radius:8px;padding:7px 6px}.strip div{padding:0 15px;min-width:88px;text-align:center;border-right:1px solid var(--line)}.strip div:last-child{border:0}.strip b{display:block;font:600 25px/1 var(--num);font-variant-numeric:tabular-nums}.strip span{white-space:nowrap;font-size:12px;color:#cdd7dd}
+#warn{position:absolute;top:84px;left:0;right:0;text-align:center;font:600 19px/1 var(--num);color:#ff5a3c;letter-spacing:.03em}#hAp{position:absolute;top:112px;left:0;right:0;text-align:center;font:600 16px/1 var(--num);color:#8dffa0;white-space:pre}
+.ctl{position:absolute;left:16px;bottom:16px;display:flex;gap:14px;align-items:flex-end;background:rgba(8,14,20,.46);border-radius:8px;padding:10px 14px;font-size:12px;color:#cdd7dd;text-align:center}.ctl b{display:block;font:600 15px/1.2 var(--num);color:#fff}
+.v{width:9px;height:62px;background:rgba(255,255,255,.16);margin:0 auto 4px;position:relative;overflow:hidden}.v i{position:absolute;inset:0;background:var(--acc);transform-origin:0 100%}.v u{position:absolute;left:0;right:0;top:30px;height:3px;background:#fff}
+.box{width:62px;height:62px;border:1px solid rgba(255,255,255,.35);position:relative;margin-bottom:4px}.box::before,.box::after{content:"";position:absolute;background:rgba(255,255,255,.2)}.box::before{left:50%;top:0;bottom:0;width:1px}.box::after{top:50%;left:0;right:0;height:1px}#stk{position:absolute;left:26px;top:26px;width:9px;height:9px;border-radius:50%;background:var(--acc);z-index:1}.rb{width:62px;height:5px;background:rgba(255,255,255,.16);position:relative}#rud{position:absolute;left:29px;top:0;width:4px;height:5px;background:#fff}
+#tip{position:fixed;left:0;top:0;z-index:3;pointer-events:none;background:rgba(8,14,20,.88);padding:5px 10px;border-radius:5px;font-size:13.5px;max-width:250px}
+#toast{position:fixed;left:50%;top:138px;transform:translate(-50%,-10px);background:rgba(8,14,20,.8);padding:10px 18px;border-radius:8px;opacity:0;transition:.25s;z-index:3;pointer-events:none;max-width:min(640px,60vw);text-align:center}#toast.on{opacity:1;transform:translate(-50%,0)}
+#card{position:fixed;left:50%;top:200px;transform:translateX(-50%);background:var(--panel);border-radius:8px;padding:14px 22px;z-index:3;text-align:center;pointer-events:none}#card b{font-size:20px;font-weight:600}#card p{margin:3px 0 0;color:var(--mut)}
+#end{position:fixed;left:0;right:0;bottom:28px;display:grid;place-content:center;z-index:4;pointer-events:none}#end>div{pointer-events:auto;background:var(--panel);padding:20px 26px;border-radius:10px;width:min(560px,92vw)}#end h2{margin:0 0 6px;font-size:24px;font-weight:600}#end p{margin:0 0 16px;color:var(--mut)}#end .act{margin:0}
+#map{position:fixed;right:16px;bottom:16px;width:min(420px,42vw);aspect-ratio:1;border-radius:8px;z-index:2;box-shadow:0 4px 24px rgba(0,0,0,.4)}
+#help{position:fixed;inset:0;background:rgba(8,12,17,.72);display:grid;place-content:center;z-index:8;padding:20px}#help>div{background:#131d26;border-radius:10px;padding:26px 30px;max-width:900px;max-height:90vh;overflow:auto}#help h2{margin:0 0 14px;font-size:22px;font-weight:600}#help .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:4px 40px}#help dl{margin:0;display:grid;grid-template-columns:132px 1fr;gap:6px 14px;align-content:start}#help dt{font-weight:600}#help dd{margin:0;color:var(--mut)}#help .sec{margin-top:20px}
+@media(max-width:760px){.strip div{padding:0 8px;min-width:58px}.strip b{font-size:19px}.strip div:nth-child(5),.strip div:nth-child(6){display:none}.strip div:nth-child(4){border:0}}
+@media(prefers-reduced-motion:reduce){#toast,#loadB{transition:none}}
+#wxs button{flex:1 0 24%}.chk input{flex:none}
+#fc{position:fixed;right:16px;top:14px;width:232px;z-index:3;background:rgba(8,14,20,.72);border-radius:8px;padding:12px 14px;display:grid;gap:6px;font-size:13.5px}#fc h2{margin:0;font:600 15px/1.2 var(--font)}#fc p{margin:0;color:var(--mut);font-size:12.5px;font-variant-numeric:tabular-nums}#fc button,#fc select{display:flex;justify-content:space-between;align-items:center;width:100%;background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:6px;padding:6px 10px;color:inherit;font:inherit;text-align:left}#fc button:hover,#fc select:hover{background:rgba(255,255,255,.14)}#fc button[aria-pressed=true]{background:var(--acc);color:#201000}#fc label{display:flex;gap:10px;align-items:center}#fc kbd{font:600 11.5px/1 var(--num);opacity:.75}#fc option{color:#111}
+#smk{position:fixed;left:16px;bottom:142px;z-index:3;background:rgba(8,14,20,.46);border-radius:8px;padding:8px 10px;display:grid;gap:8px;width:max-content}#smkB,#smlB{display:flex;justify-content:space-between;gap:18px;align-items:center;background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:6px;padding:5px 10px;font-size:13.5px}#smkB[aria-pressed=true],#smlB[aria-pressed=true]{background:var(--acc);color:#201000}#smkB kbd,#smlB kbd{font:600 11.5px/1 var(--num);opacity:.75}#smkC{display:flex;gap:5px}#smkC button{width:20px;height:20px;padding:0;border-radius:50%;border:1px solid rgba(0,0,0,.45)}#smkC button[aria-pressed=true]{outline:2px solid #fff;outline-offset:1px}
+@media(max-width:1100px){#fc{top:210px}}</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="load"><h1>Flugsimulator Nordhaven</h1><div class="bar"><div id="loadB"></div></div><p id="loadS">Wird geladen …</p></div>
+
+<form id="menu" hidden onsubmit="return false">
+  <h1>Flugsimulator Nordhaven</h1>
+  <section><h2>Flugzeug</h2><div id="types" class="seg"></div></section>
+  <section><h2>Flug</h2><div id="scens"></div></section>
+  <section><h2>Wetter</h2><div id="wxs" class="seg" style="margin-bottom:10px;flex-wrap:wrap"></div>
+    <label class="row">Uhrzeit<input id="oHour" type="range" min="0" max="23.75" step="0.25"><output id="vHour"></output></label>
+    <label class="row">Wind<input id="oWind" type="range" min="0" max="30" step="1"><output id="vWind"></output></label>
+    <label class="row">Windrichtung<input id="oDir" type="range" min="0" max="350" step="10"><output id="vDir"></output></label>
+    <label class="row">Turbulenz<input id="oTurb" type="range" min="0" max="1" step="0.05"><output id="vTurb"></output></label></section>
+  <section><h2>Hilfen</h2>
+    <label class="chk"><input id="oCoord" type="checkbox"><div>Seitenruder automatisch<span>Koordiniert Kurven und lenkt am Boden mit den Pfeiltasten</span></div></label>
+    <label class="chk"><input id="oTrim" type="checkbox"><div>Trimmung folgt dem Ruder<span>Nimmt langsam den Druck vom Höhenruder</span></div></label></section>
+  <section><h2>Grafik</h2><div id="qs" class="seg"></div><p id="qNote" hidden>Wirkt nach dem Neuladen der Seite.</p>
+    <label class="chk" style="margin-top:12px"><input id="oHyper" type="checkbox"><div>Hyperrealistisch<span>Blendende Sonne, Lichtstrahlen, Linsenreflexe und Augenanpassung. Wirkt sofort</span></div></label></section>
+  <div class="act"><button id="resume" class="pri" type="button" hidden>Weiterfliegen</button><button id="go" class="pri" type="button">Flug starten</button><button id="helpBtn" class="sec" type="button">Tasten</button></div>
+</form>
+
+<div id="hud" hidden>
+  <div class="strip"><div style="min-width:126px"><b id="hIas"></b><span id="lIas">Fahrt kt</span></div><div><b id="hAlt"></b><span>Höhe ft</span></div><div><b id="hVs"></b><span>ft/min</span></div><div><b id="hHdg"></b><span>Kurs</span></div><div><b id="hAgl"></b><span>über Grund</span></div><div><b id="hRpm"></b><span id="lRpm">U/min</span></div></div>
+  <div id="warn"></div><div id="hAp"></div>
+  <div class="ctl"><div><div class="v"><i id="bThr"></i></div><b id="hThr"></b>Gas</div><div><div class="v"><u id="bTrim"></u></div><b>&nbsp;</b><span id="lTrim">Trimm</span></div><div><div class="box"><div id="stk"></div></div><div class="rb"><div id="rud"></div></div><div style="height:9px"></div>Ruder</div><div><div id="gearBox" hidden style="margin-bottom:12px"><b id="hGear"></b>Fahrwerk</div><b id="hFlp"></b>Klappen</div></div>
+</div>
+<div id="fc" hidden><h2>Freie Kamera</h2><p id="fcS"></p><label>Zoom<input id="fcZ" type="range" min="-0.46" max="4.78" step="0.01" value="0"></label><button id="fcP" type="button">Zum Flugzeug<kbd>X</kbd></button><button id="fcT" type="button" aria-pressed="false">Flugzeug im Blick<kbd>Tab</kbd></button><button id="fcH" type="button" aria-pressed="false">Flug anhalten<kbd>Leer</kbd></button><select id="fcO" aria-label="Ort besuchen"></select><button id="fcX" type="button">Beenden<kbd>0</kbd></button><p>W A S D bewegen, Q / E runter und hoch, Umschalt schnell, Maus ziehen umsehen, Mausrad oder + / − Zoom, Umschalt + Mausrad Tempo</p></div>
+<div id="smk" hidden><button id="smkB" type="button" aria-pressed="false">Rauch<kbd>7</kbd></button><div id="smkC"></div><button id="smlB" type="button" aria-pressed="false">Smiley fliegen<kbd>6</kbd></button></div>
+<div id="tip" hidden></div>
+<div id="toast" role="status"></div>
+<div id="card" hidden><b id="cardT"></b><p id="cardD"></p></div>
+<canvas id="map" width="840" height="840" hidden></canvas>
+<div id="end" hidden><div><h2 id="endT">Flug beendet</h2><p id="endMsg"></p><div class="act"><button id="again" class="pri" type="button">Noch einmal</button><button id="toMenu" class="sec" type="button">Zum Menü</button></div></div></div>
+<div id="help" hidden><div><h2>Tasten</h2><div class="cols">
+<dl><dt>Pfeil hoch / runter</dt><dd>Drücken / ziehen (Nase runter / hoch)</dd><dt>Pfeil links / rechts</dt><dd>Querruder, am Boden Bugrad</dd><dt>A / D</dt><dd>Seitenruder</dd><dt>W / S</dt><dd>Gas mehr / weniger</dd><dt>Q / E</dt><dd>Trimmung Nase runter / hoch</dd><dt>F / V</dt><dd>Klappen aus / ein</dd><dt>Leertaste, B</dt><dd>Radbremse</dd><dt>P</dt><dd>Parkbremse</dd><dt>I</dt><dd>Motor aus / Anlasser</dd><dt>L</dt><dd>Landescheinwerfer</dd><dt>7</dt><dd>Farbrauch der Cessna ein / aus, mit Umschalt andere Farbe</dd><dt>6 (Cessna)</dt><dd>Autopilot zeichnet einen Smiley aus Rauch, am besten mit Kamera 4 zuschauen</dd></dl>
+<dl><dt>C, 1 bis 4</dt><dd>Kamera wechseln (4: Zuschauer am Boden mit Teleobjektiv)</dd><dt>0</dt><dd>Freie Kamera ein / aus (W A S D, Q / E, Umschalt schnell, Mausrad Zoom, Umschalt + Mausrad Tempo, Tab Flugzeug verfolgen, Leertaste Flug anhalten)</dd><dt>Maus ziehen</dt><dd>Umsehen</dd><dt>Klick im Cockpit</dt><dd>Schalter, Hebel, Knöpfe bedienen; Rechtsklick zurück, Mausrad dreht</dd><dt>Mausrad</dt><dd>Zoom, außen bis viele Kilometer Abstand</dd><dt>X</dt><dd>Blick zurücksetzen</dd><dt>M</dt><dd>Mit der Maus steuern</dd><dt>K</dt><dd>Autopilot (Kurs und Höhe)</dd><dt>Komma / Punkt</dt><dd>Sollkurs, mit Umschalt in 10°</dd><dt>Bild auf / ab</dt><dd>Sollhöhe</dd><dt>N</dt><dd>Karte</dd><dt>T</dt><dd>Uhrzeit +30 min</dd><dt>U / J</dt><dd>Anzeige / Ton</dd><dt>R</dt><dd>Flug neu starten</dd><dt>Esc</dt><dd>Pause und Menü</dd></dl></div>
+<h2 style="margin-top:22px">Zusätzlich in der A320</h2><div class="cols"><dl><dt>G</dt><dd>Fahrwerk ein / aus</dd><dt>Q / E</dt><dd>Störklappen aus / ein</dd><dt>S am Boden</dt><dd>Schubumkehr, solange gehalten</dd><dt>5</dt><dd>Autobrake aus, LO, MED</dd></dl><dl><dt>O</dt><dd>Autoschub ein / aus</dd><dt>8 / 9</dt><dd>Sollfahrt −5 / +5 kt</dd><dt>6</dt><dd>ILS-Anflug mit Autoland</dd><dt>K</dt><dd>Autopilot ein / aus</dd></dl></div>
+<button id="helpX" class="sec" type="button">Schließen</button></div></div>
+<script src="js/math.js"></script><script src="js/physics.js"></script><script src="js/shaders.js"></script><script src="js/world.js"></script><script src="js/a320.js"></script><script src="js/aircraft.js"></script><script src="js/cockpit320.js"></script><script src="js/cockpit172.js"></script><script src="js/a320model.js"></script><script src="js/instruments.js"></script><script src="js/glass.js"></script><script src="js/crash.js"></script><script src="js/renderer.js"></script>
+<script src="js/flora.js"></script><script src="js/traffic.js"></script><script src="js/trails.js"></script><script src="js/skywrite.js"></script><script src="js/audio.js"></script><script src="js/main.js"></script>
+</body>
+</html>

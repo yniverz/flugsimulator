@@ -1,0 +1,63 @@
+#include "selftest.h"
+#include "world.h"
+#include "plane.h"
+#include "traffic.h"
+#include <cstdio>
+#include <cstring>
+static std::string base; static FILE *out;
+template <class T> static std::vector<T> load(const char *n) { std::vector<T> v; if (FILE *f = fopen((base + "/" + n).c_str(), "rb")) { fseek(f, 0, SEEK_END); v.resize(ftell(f) / sizeof(T)); rewind(f); if (fread(v.data(), sizeof(T), v.size(), f) != v.size()) v.clear(); fclose(f); } return v; }
+static void put(const char *key, std::initializer_list<double> v) { fprintf(out, "%s", key); for (double x : v) fprintf(out, " %.17g", x); fputc('\n', out); }
+static double sum(const std::vector<float> &v) { double s = 0; for (size_t i = 0; i < v.size(); i++) s += v[i] * (1 + i % 97); return s; }
+static double sumB(const std::vector<uint8_t> &v) { double s = 0; for (size_t i = 0; i < v.size(); i++) s += v[i] * double(1 + i % 97); return s; }
+struct FakeEnv : Env { // simple terrain, also defined in tests/reference.js
+  Runway rw; Airport ap{"T", "Test", 0, 0, 90, 1.5, 14, 25, {}, 0, 0, 0, {}, true};
+  FakeEnv() { rw = {&ap, 0, 90, -1500, 0, 14, 3000, "09"}; }
+  double height(double x, double z) const override { return 14 + smooth(2000, 6000, hyp(x, z)) * 200 * std::sin(x / 900) * std::cos(z / 1100); }
+  V2 slope(double x, double z) const override { const double e = 6; return {(height(x + e, z) - height(x - e, z)) / (2 * e), (height(x, z + e) - height(x, z - e)) / (2 * e)}; }
+  bool onPavement(double x, double z) const override { return std::fabs(x) < 1500 && std::fabs(z) < 25; } bool nearObstacle(double, double) const override { return false; } bool obstacle(double, double, double) const override { return false; }
+  NavFix nav(const Aircraft &, bool) const override { return {0, 0, 0, 0, 0, &rw}; }
+};
+static void flight(const char *name, bool jet, const StartState &s, double secs, double wind, double turb, int mode) {
+  FakeEnv e; e.weather.speed = wind; e.weather.turb = turb; e.weather.dir = 100; Jet a3; Aircraft c1; Aircraft &a = jet ? a3 : c1; a.init(&e); a.reset(s); AutoflightA fa; Autopilot fc; Autopilot &ap = jet ? (Autopilot &)fa : fc; const double dt = 1 / 240.;
+  if (mode == 1) { ap.engage(a); ap.alt = 3000; if (jet) ap.arm(a, e); } if (mode == 3) { ap.engage(a); ap.alt = 4000; ap.hdg = 200; }
+  const int n = int(secs * 240); for (int i = 0; i <= n; i++) {
+    const double t = i * dt; if (i % 1200 == 0 || i == n) { char k[60]; snprintf(k, 60, "flight:%s:%d", name, i / 240); put(k, {a.pos.x, a.pos.y, a.pos.z, a.vel.x, a.vel.y, a.vel.z, a.q.x, a.q.y, a.q.z, a.q.w, a.om.x, a.om.y, a.om.z, a.fuel, a.rpm(), a.G, a.ias, double(!a.crashed.empty()), double(a.landing.on)}); }
+    if (mode == 0) { a.ctl.pitch = .25 * std::sin(t * .7) + (t > 20 ? .1 : 0); a.ctl.roll = .4 * std::sin(t * .31 + 1); a.ctl.yaw = .2 * std::sin(t * .53); a.ctl.throttle = .7 + .3 * std::sin(t * .11); if (jet) a.sb = std::sin(t * .2) > .5; }
+    if (mode == 2) { a.ctl.throttle = 1; a.ctl.park = false; a.ctl.yaw = clamp(-a.pos.z * .02 + wrapPi((90 - a.hdg) * DEG) * 3 - a.om.z * 2, -1, 1); a.ctl.pitch = a.ias > (jet ? 72 : 29) ? clamp((8 - a.pitch) * .08 - a.om.y, -1, 1) : 0; a.ctl.roll = clamp(-a.roll * .03 - a.om.x, -1, 1); if (jet && a.agl > 20) a.gearDown = false; }
+    if (mode == 1 && jet) { const double d = -1500 - a.pos.x; if (!a.landing) a.ctl.flaps = d < 9500 ? 4 : d < 11500 ? 3 : d < 14000 ? 2 : d < 17000 ? 1 : 0; if (d < 12000) a.gearDown = true; }
+    if (mode == 1 || mode == 3) ap.tick(a, dt); a.step(dt);
+  }
+  fprintf(out, "text:%s %s|%s|%s\n", name, a.crashed.c_str(), ap.lat.c_str(), ap.ver.c_str());
+}
+int selftest(const char *dir) {
+  base = dir; out = fopen((base + "/native.txt").c_str(), "w"); if (!out) return 1;
+  { Rng r(12345); for (int i = 0; i < 5; i++) put("rng", {r()}); V2 p = pcg2(4711, 815); put("pcg2", {p.x, p.y}); }
+  flight("c172_free", false, {.pos = {0, 900, 0}, .speed = 52, .throttle = .7}, 60, 0, 0, 0); flight("c172_wind", false, {.pos = {0, 900, 0}, .hdg = 1, .speed = 52, .throttle = .7}, 40, 14, .3, 0); flight("c172_takeoff", false, {.pos = {-1400, 14 + 1.24, 0}, .hdg = 90 * DEG, .flaps = 1, .park = true}, 60, 0, 0, 2); flight("c172_ap", false, {.pos = {0, 900, 0}, .hdg = 1, .speed = 52, .throttle = .75}, 120, 8, .1, 3); flight("c172_stall", false, {.pos = {0, 1500, 0}, .speed = 30, .pitch = .3, .throttle = 0}, 30, 0, 0, 0);
+  flight("a320_free", true, {.pos = {0, 3000, 0}, .speed = 140, .throttle = .5, .gear = false, .n1 = 60}, 60, 0, 0, 0); flight("a320_takeoff", true, {.pos = {-1440, 14 + 3.38, 0}, .hdg = 90 * DEG, .flaps = 1}, 70, 0, 0, 2); flight("a320_ap", true, {.pos = {0, 2500, 0}, .hdg = 1, .speed = 150, .throttle = .5, .gear = false, .n1 = 60}, 120, 12, .2, 3); flight("a320_autoland", true, {.pos = {-23000, 914, 1500}, .hdg = 80 * DEG, .speed = 128, .throttle = .35, .gear = false, .n1 = 55}, 330, 6, .1, 1);
+  auto mesh = [&](const char *t, const std::string &k, const std::vector<float> &v) { fprintf(out, "text:mesh %s %s %zu\n", t, k.c_str(), v.size()); double s = 0, a = 0; for (size_t i = 0; i < v.size(); i++) { s += v[i] * (1 + i % 97); a += std::fabs(v[i]); } put("mesh", {s / (1 + a), a}); };
+  { Model a = buildPlane(builtin(0), 1), b = buildPlane(builtin(1), 1); if (!a.err.empty() || !b.err.empty()) printf("%s %s\n", a.err.c_str(), b.err.c_str()); Parts p = buildProps(a.parts); auto ck = [&](const char *t, Model &m) { for (auto &[k, b] : m.parts) { if (!k.compare(0, 3, "wip") || k == "plug") continue; /* wipers and slot fillings exist only here */ bool cp = false; for (auto &s : m.skip) cp |= s == k; if (!cp) { mesh(t, k, b.v); continue; } fprintf(out, "text:cockpit %s %s %zu\n", t, k.c_str(), b.v.size()); double s[9] = {}; for (size_t i = 0; i < b.v.size(); i++) s[i % 9] += b.v[i] * (1 + i / 9 % 89) / (b.v.size() / 9.); put("cockpit", {s[0], s[1], s[2], s[3], s[4], s[5], s[6], s[7], s[8]}); } put("eye", {m.eye.x, m.eye.y, m.eye.z, double(m.hot.size())}); for (auto &h : m.hot) put("hot", {h.p.x, h.p.y, h.p.z, h.r}); }; ck("c172", a); ck("a320", b); for (auto &[k, m] : p) mesh("prop", k, m.v); for (int k = 0; k < 8; k++) mesh("tree", std::to_string(k), floraMesh(k, 11 + k * 7));
+    FakeEnv e; Jet j; Aircraft c; j.init(&e); c.init(&e); for (double g : {1., .7, .4, 0.}) { j.gearPos = c.gearPos = g; j.flapPos = c.flapPos = 20 * g; j.surf = c.surf = {.3, -.1, .2}; for (int i = 0; i < 3; i++) { j.wheelA[i] = c.wheelA[i] = i + 1; j.comp[i] = c.comp[i] = (i + 1) / 10.; } j.propAng = c.propAng = 1.1; j.rev = .5; j.sbPos = .4; j.gsp = g; j.ctl.yaw = c.ctl.yaw = .4; for (int t = 0; t < 2; t++) for (auto &p : planeParts(t ? *j.pl : *c.pl, t ? (Aircraft &)j : c, false)) { if (p.k == "plug") continue; fprintf(out, "text:part %s\n", p.k.c_str()); double s = 0; for (int i = 0; i < 16; i++) s += p.m[i] * (i + 1); put("part", {s, p.m[0], p.m[5], p.m[12], p.m[13], p.m[14]}); } } }
+  auto H = load<float>("raw.bin"); auto M = load<uint8_t>("mat.bin"); auto nz = load<float>("nz.bin"); if (H.size() < 1 || M.size() < 1) { fclose(out); return 1; } const int N = int(std::sqrt(double(H.size()))); gradeRoads(H.data(), N); put("graded", {sum(H)});
+  World W(std::move(H), N, std::move(M), 2048); W.nz = nz.data(); put("maxH", {W.maxH}); put("blk", {sumB(W.blk)}); put("exA", {sumB(W.exA)}); put("eyA", {sumB(W.eyA)}); put("city", {sumB(W.city)}); put("tt", {sumB(W.tt)});
+  for (auto &r : W.range) put("range", {r[0], r[1]}); for (auto &e : W.entry) if (e.on) put("entry", {double(e.P.size()), double(e.A.t), double(e.A.i), double(e.A.j), e.A.u, e.A.p.x, e.A.p.y, double(e.A.pi), e.A.s, double(e.B.t), double(e.B.i), double(e.B.j), e.B.u, e.B.p.x, e.B.p.y, double(e.B.pi), e.B.s}); else put("entry", {-1});
+  put("nbuildings", {double(W.buildings.size())}); for (auto &g : W.buildings) put("group", {g.x, g.z, g.r, double(g.gable.n), double(g.flat.n), sum(g.gable.data), sum(g.flat.data)}); put("lamps", {double(W.lamps.size()), sum(W.lamps)}); put("nlights", {double(W.lights.size())}); { double s = 0; int i = 0; for (auto &l : W.lights) for (double v : l.v) s += v * (1 + i++ % 97); put("lights", {s}); } for (auto &p : W.papi) for (auto &l : p.l) put("papi", {l.v[0], l.v[1], l.v[2], l.v[3], l.v[7], p.x, p.z, p.dir.x}); for (auto &p : W.props) put("prop", {p.x, p.z, p.y, p.rot, p.col.x, p.col.y, p.col.z});
+  for (auto &r : W.runways) { put("runway", {r.hdg, r.x, r.z, r.elev, r.len}); fprintf(out, "text:runway %s\n", r.name.c_str()); }
+  Rng r(99); for (int i = 0; i < 400; i++) { double x = (r() - .5) * 78000, z = (r() - .5) * 78000; if (i % 2) { x = -8500 + (r() - .5) * 4000; z = 13500 + (r() - .5) * 4000; } V2 s = W.slope(x, z); V3 n; bool o = W.obstacleAt(x, W.height(x, z) + 1, z, n); put("probe", {W.height(x, z), W.meshH(x, z), s.x, s.y, W.canopy(x, z), double(W.onPavement(x, z)), double(W.nearObstacle(x, z)), double(W.obstacle(x, W.height(x, z) + 1, z)), double(o), n.x, n.y, n.z, W.roadNear(x, z), W.bounds(i % 8, x, z).y}); }
+  { Aircraft a; a.init(&W); for (int i = 0; i < 8; i++) { a.pos = {-20000. + i * 5000, 800, 9000. - i * 3000}; a.hdg = i * 45; for (bool ils : {false, true}) { NavFix n = W.nav(a, ils); put("nav", {n.sc, n.d, n.along, n.loc, n.gs, n.r->hdg, n.r->x}); } } }
+  { Traffic T(W); put("net", {double(T.nodes.size()), double(T.edges.size()), double(T.bridges.size()), double(T.joints.size())}); double s = 0; for (auto &e : T.edges) s += e->len * e->c + e->a - e->b * .5; put("edges", {s}); for (auto &B : T.bridges) { BridgeGeo G = T.bridgeMesh(B); mesh("bridge", std::to_string(B.P.size()), G.mb.v); } for (int k = 0; k < NCAR; k++) mesh("car", std::to_string(k), carMesh(k).v); auto f = T.farPaths(); put("far", {double(f.NY), double(f.n), sum(f.D) / 1e6, sum(f.cars) / 1e6});
+    for (int i = 0; i <= 1800; i++) { T.step(1 / 30., {-8500 + i * .6, 0, 13000}); if (i % 300 == 0) { double q[4] = {}, o[10]; for (Car *c : T.live) { T.at(*c, o); q[0] += o[0]; q[1] += o[2]; q[2] += c->v; q[3] += o[5]; } const double n = T.live.size(); put("cars", {n, double(T.want), double(T.idle.size()), q[0] / n, q[1] / n, q[2] / n, q[3] / n}); } } }
+  fclose(out); return 0;
+}
+
+// --sound <file>: plays the same scene as soundRef() in tests/ref_page.js into a file (12 s, 48000 Hz, float)
+#include "sound.h"
+int soundTest(const char *file) {
+  // file name with ride: camera attached to the aircraft, distance swings; free: aircraft stands still, camera races past; pass: camera stands, aircraft flies past
+  if (const int md = strstr(file, "ride") ? 1 : strstr(file, "free") ? 2 : strstr(file, "pass") ? 3 : 0) { struct Tc : Aircraft { double rpm() const override { return 2400; } } c; Sound s; s.rnd = Rng(5); s.create(); std::vector<float> out; const double dt = 1 / 60.; for (int k = 0; k < 480; k++) { const double t = k * dt; SoundIn o; o.active = true; o.dt = dt; c.power = 60e3; c.ias = 0; c.gs = 40; c.flapPos = 0; const double x = -240 + 60 * t; o.pos = md == 2 ? V3{0, 30, 0} : V3{x, 30, 0}; o.vel = {md == 2 ? 0. : 60., 0, 0}; o.ear = md == 1 ? o.pos + V3{-(60 + 45 * std::sin(t * 2)), 5, 0} : md == 2 ? V3{x, 30, 30} : V3{0, 0, 30}; o.ride = md == 1; s.update(c, o); out.resize(out.size() + 800); s.render(&out[out.size() - 800], 800); } if (FILE *f = fopen(file, "wb")) { fwrite(out.data(), 4, out.size(), f); fclose(f); } return 0; }
+  struct Tc : Aircraft { double rp = 0; double rpm() const override { return rp; } } ca; struct Tj : Jet {} ja; Sound s; s.vol = .7; s.rnd = Rng(5); s.create(); std::vector<float> out; const double dt = 1024 / 48000.;
+  for (int k = 0; k * 1024 < 12 * 48000; k++) { const double t = k * dt; const bool jet = t >= 6; Aircraft &a = jet ? (Aircraft &)ja : ca; SoundIn o; o.active = true; o.dt = dt; o.inside = t < 2.5 || t >= 10; a.beta = .02; a.onGround = false; a.gs = 40; a.skid = 0; a.power = 60e3; a.ias = jet ? 90 : 40; a.flapPos = 10; ca.rp = 2000 + 100 * t; a.n1[0] = 60 + 9 * jsMax(0, t - 6); a.rev = t > 9 && t < 10 ? .5 : 0; a.gearPos = 1; a.sbPos = 0;
+    o.pos = jet ? V3{-300 + 100 * (t - 6), 60, 0} : V3{-150 + 60 * (t - 2.5), 30, 0}; o.vel = {jet ? 100. : 60., 0, 0}; o.ear = t < 5 ? V3{0, 0, 40} : V3{200, 0, 300}; o.stall = t > 2 && t < 2.3; o.flap = t > 1 && t < 1.5; o.rain = jet ? .65 : 0;
+    auto at = [&](double x) { return k == int(std::ceil(x / dt)); }; s.update(a, o); if (at(.5)) s.chime("sc"); if (at(.8)) s.chime("click"); if (at(1.2)) s.chime("ap"); if (at(3)) s.thump(.5); if (at(7)) s.fx(2, 1, 100); if (at(8)) s.thunder(3000); if (at(9)) s.fx(1, 1, 60);
+    out.resize(out.size() + 1024); s.render(&out[out.size() - 1024], 1024); }
+  if (FILE *f = fopen(file, "wb")) { fwrite(out.data(), 4, out.size(), f); fclose(f); } return 0;
+}

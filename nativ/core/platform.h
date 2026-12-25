@@ -1,0 +1,33 @@
+#pragma once
+// The thin layer between the shared game core and the operating system.
+#include <cstdint>
+#include <string>
+#include <vector>
+
+// ---- implemented by platform/mac and platform/win
+struct View { int w = 1280, h = 720; double scale = 1; bool focused = true; }; // w,h in real pixels
+extern View view;
+double platNow();                       // seconds, monotonic
+void platPresent();                     // show the picture and handle waiting events (used during loading)
+void platQuit();
+[[noreturn]] void platFatal(const char *msg);
+void platLog(const char *msg);
+void platFullscreen(bool on); bool platIsFullscreen();
+void platCursor(int kind);              // 0 arrow, 1 hand, 2 hidden, 3 grab
+void platTitle(const char *t);
+std::string platLoad(const char *name); void platSave(const char *name, const std::string &data);
+struct PlatFile { std::string name, text; }; std::vector<PlatFile> platPlanes(); /* plane files in the folder of the settings and next to the program */ bool platPick(PlatFile &f); /* asks for a plane file */ std::string platExport(const std::vector<PlatFile> &f); /* asks for a folder, returns what happened */
+struct GamepadState { double lx = 0, ly = 0, rx = 0, lt = 0, rt = 0; bool a = false; }; bool platGamepad(GamepadState &g);
+void platAudio(void (*render)(float *mono, int frames)); // starts the loudspeaker, 48000 Hz, called from the sound thread
+void platSpeak(const char *text, double vol); // English voice of the system
+void *platGL(const char *fn);           // GL function pointer (Windows)
+
+// ---- implemented by the core
+// Key names are the browser's e.code strings ("KeyA", "ArrowUp"), so the original key handling carries over unchanged.
+struct Event { enum Kind { KeyDown, KeyUp, MouseDown, MouseUp, MouseMove, Wheel, Blur, Resize, Hide } kind; const char *code = ""; bool repeat = false, shift = false, ctrl = false, meta = false, alt = false; int button = 0; double x = 0, y = 0, dx = 0, dy = 0, t = 0, up = 0; /* wheel: fingers or wheel pushed up, whatever the system's scroll direction */ };
+bool appArgs(int argc, char **argv);    // false: finish at once (command-line checks need no window)
+void appInit();
+void appFrame();
+void appEvent(const Event &e); void appDrop(const PlatFile &f); // file dropped on the window
+extern bool appHeadless;                // context without a visible window, for tests
+extern int appExit;

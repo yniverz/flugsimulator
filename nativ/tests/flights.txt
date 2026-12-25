@@ -1,0 +1,13 @@
+f_c1 type=0 scen=2 cam=0 secs=1 panel=1
+f_c2 type=0 scen=1 cam=0 secs=2 ly=-.45 lx=.35 panel=1
+f_c3 type=0 scen=0 cam=0 secs=2 ly=-1.0 lx=.5
+f_c4 type=0 scen=2 cam=0 secs=1 hour=22 ly=-.3 press=KeyK
+f_a1 type=1 scen=1 cam=0 secs=4 panel=1
+f_a2 type=1 scen=0 cam=0 secs=2 ly=-.9 lx=-.4 panel=1
+f_a3 type=1 scen=3 cam=0 secs=2 ly=-.4 lx=-.2 nd=NAV sd=HYD panel=1
+f_a4 type=1 scen=2 cam=0 secs=2 ly=1.0 lx=-.3 sd=ELEC nd=PLAN panel=1
+f_a5 type=1 scen=1 cam=0 secs=2 hour=22 ly=-.35 nd=LS sd=FUEL panel=1
+f_a6 type=1 scen=7 cam=0 secs=2 ly=-.3 lx=-.5 sd=F/CTL panel=1
+f_a7 type=1 scen=1 cam=0 secs=2 sd=BLEED press=KeyO keys=ArrowUp panel=1
+f_o1 type=0 scen=1 cam=1 secs=4
+f_o2 type=1 scen=0 cam=2 secs=2

@@ -1,0 +1,10 @@
+arch x=-8.533 z=13.906 alt=30 hdg=294 pitch=-4
+archtop x=-8.63 z=13.75 alt=36 hdg=200 pitch=-14
+road x=0.896 z=12.164 alt=30 hdg=6 pitch=-7
+roadlow x=0.80 z=12.035 alt=19 hdg=96 pitch=-3 fov=40
+street x=-8.9 z=14.6 agl=20 hdg=25 pitch=-8
+cars x=-8.63 z=13.75 alt=22 hdg=200 pitch=-10 fov=20 n=40
+carsn x=-8.63 z=13.75 alt=30 hdg=200 pitch=-10 hour=22.5 n=40
+townn x=-9.6 z=15.3 agl=220 hdg=32 pitch=-14 hour=22.5
+towncar x=-9.6 z=15.3 agl=220 hdg=32 pitch=-14
+farn x=-14 z=9 agl=900 hdg=60 pitch=-8 hour=22.5

@@ -1,0 +1,232 @@
+# Airbus A320 - Flugzeugdatei für den Flugsimulator Nordhaven. Aufbau der Datei: FORMAT.md
+[info]
+id a320
+name "Airbus A320"
+type jet                # propeller or jet
+displays airbus         # analog, airbus or boeing
+
+[physics]               # metres, kilograms, newtons, degrees, knots where named
+S 122.6                 # wing area, span, mean chord, aspect ratio, efficiency
+b 34.1
+c 4.19
+AR 9.5
+e 0.80
+emptyMass 55000
+crew 0
+fuelMax 18700
+fuel0 6200
+Ixx 1.22e6              # moments of inertia: roll, pitch, yaw
+Iyy 3.0e6
+Izz 4.1e6
+flaps 0 10 15 20 35
+flapnames 0 1+F 2 3 FULL
+flapRate 2.6
+vfe 350 215 200 185 177
+hgt 3.4                 # height of the reference point with the wheels just touching, and resting on its gear
+rideY 3.38
+penMax 0.85             # gear: longest travel, stiffening, strongest force, fastest touchdown in m/s
+penNl 0.50
+fnMax 2.4e6
+vnMax 5.0
+gMax 4.2
+gMin -2
+vmax 385
+vmo 350
+wheelR 0.58
+steerMax 62
+steerHi 0.07
+steerV 4 32
+hullAgl 22
+T0 118000               # thrust of one engine
+wheel 0 -3.62 -11.64 2.3e5 4.0e4 steer      # x, y, z, spring, damper
+wheel -3.80 -3.66 1.0 9.4e5 1.7e5 brake
+wheel 3.80 -3.66 1.0 9.4e5 1.7e5 brake
+touch "Bug" 0 -.3 -16.6                     # points that may touch the ground
+touch "Heck" 0 -0.92 13
+touch "linke Tragfläche" -17.4 0.6 5.2
+touch "rechte Tragfläche" 17.4 0.6 5.2
+touch "linkes Triebwerk" -5.75 -2.78 -4
+touch "rechtes Triebwerk" 5.75 -2.78 -4
+touch "Rumpf" 0 -1.70 -9
+touch "Rumpf" 0 -1.70 6
+touch "Kabine" 0 2.5 0
+touch "Leitwerk" 0 8.2 19
+yoke 0                  # 0 fly-by-wire with protections (Airbus), 1 yoke
+engines 2 1.03 1        # number, small differences in spool-up
+mref 61000              # reference mass for the speeds below
+gdot 207                # best speed without flaps
+toflap 30
+landflap 30
+amax 13.4 16.8 17.0 16.6 15.6               # per flap step: highest angle of attack, lift coefficient, speed, more lift, more drag, stall angle
+cls 1.45 2.0 2.2 2.36 2.62
+man 250 185 160 146 138
+dcl 0 .52 .72 .92 1.30
+dcd 0 .012 .022 .033 .058
+astall 16.6 20.2 20.6 20.2 19.4
+st 31                   # tailplane: area, arm, lift slope, elevator effect, incidence, height
+xt 16.2
+clt 3.9
+tau .58
+it 1.0
+tz .5
+xf 15.5                 # fin
+zf 4.2
+sf 21.5
+clf 2.9
+tauf .5
+eleup 30                # controls
+eledn 17
+elerate 34
+ailk .050
+aildamp .46
+ailrate 3.2
+rollrate 15
+adverse .003
+rudmax 25
+rudv 150
+tailstrike 10.6
+geartime 9
+sbfull 0
+idle 20                 # engines
+idleair 27
+idleapp 5
+n1max 98
+spool 19
+ram .035
+lapse1 1.05
+lapse2 .75
+ff0 270
+ff1 4300
+thrustarm 1.2
+revk .42
+revn1 71
+fanrate .52
+lift 5.35               # wing
+inc 2.4
+wash 2.6
+flapspan .74
+cmw .06
+cmf .13
+wx .10
+wz .7
+geh 2.6
+spl .62
+sbl .42
+sbd .055
+spd .13
+cd0 .0085
+cdp .0118
+cdgear .019
+mdd .74
+mdk 14
+cyb .30
+cma .75
+cnb .10
+clb .05
+clbl .07
+dragz 60
+dragy 25
+dampr 6e4
+dampq 6e4
+epsk .056
+epsl 16
+vsel 350                # autopilot and limits
+mmo .82
+vclimb 300
+mcruise .78
+vle 280
+vlo 260
+vrot 140
+brakelo 1.7
+brakemed 3.0
+fuellow 1500
+
+[start]
+cruiseV 228
+cruisePit 2.2
+cruiseThr .72
+cruiseN1 82
+cruiseAlt 34000
+airV 152
+airPit 2.4
+airThr .45
+airN1 64
+autoV 128
+finalV 156
+finalFlaps 3
+finalThr .30
+finalN1 50
+toFlaps 1
+vr 140
+
+[lights]
+landing 0 -1.6 -11.8
+wingtip 17.4 .33 4.18
+tail 0 1.85 21.05
+beacon 0 2.65 -.8
+beacon 0 -2.1 -.3
+power 3.2
+
+[effects]
+exhaust -5.75 -1.72 -.93
+exhaust 5.75 -1.72 -.93
+contrail -5.75 -1.72 -.95
+contrail 5.75 -1.72 -.95
+flapvortex -12.95 -.35 4.18
+flapvortex 12.95 -.35 4.18
+tipvortex -17.7 1.9 6.18
+tipvortex 17.7 1.9 6.18
+vortexspan 26.8
+
+[sound]
+fan 2900
+buzz 82
+
+[view]
+shadow 24
+near .04
+far 70
+ambient .70
+scale 3.7
+size 41
+debris 1
+
+[paint]
+colour .012 .045 .14
+colour2 .80 .30 .02
+title NORDHAVEN
+registration D-ANHV
+
+[crash]                 # part, hangs on, centre, half size, mass, speed in m/s at which it breaks off
+radius 1.9
+shatter 26
+part mid - 0 .3 -1.5 1.9 1.9 7.4 17500 11
+part nose mid 0 .2 -12.6 1.7 1.7 3.7 7500 10.5 wear=900
+part aft mid 0 .9 10.4 1.6 1.4 4.4 7000 8.5 wear=900
+part tail aft 0 4.2 17.8 .4 3.8 2.6 2400 9
+part hsL tail -3.4 1.6 17.7 2.8 .3 1.3 500 5
+part hsR tail 3.4 1.6 17.7 2.8 .3 1.3 500 5
+part wL mid -4.6 -.85 .6 2.5 .35 2.9 4800 10.5 fuel=.34 wear=1500
+part wR mid 4.6 -.85 .6 2.5 .35 2.9 4800 10.5 fuel=.34 wear=1500
+part oL wL -12.2 .1 3.3 5 .3 1.6 1900 5.5 fuel=.16 wear=160
+part oR wR 12.2 .1 3.3 5 .3 1.6 1900 5.5 fuel=.16 wear=160
+part eL wL -5.75 -1.72 -3.4 1.05 1.05 2.2 3300 5 wear=130 engine
+part eR wR 5.75 -1.72 -3.4 1.05 1.05 2.2 3300 5 wear=170 engine
+part gL wL -3.8 -2.4 1 .6 1.25 .6 1100 5 wear=1e9 gear
+part gR wR 3.8 -2.4 1 .6 1.25 .6 1100 5 wear=1e9 gear
+part gN nose 0 -2.6 -11.6 .3 1.0 .4 450 4.6 wear=1e9 gear
+take e% eng rev fan     # which piece of the wreck a triangle belongs to: first match wins, x counts from the centre
+take g% mg mw
+take gN ng nw
+take w% fl ail sl sp x=0,7.2 jag=.35
+take o% fl ail sl sp
+take hs% el
+take tail rud
+take hs% * x=.95,99 y=1,99 z=14.6,99
+take w% * x=2.14,7.2 z=-99,10 jag=.35
+take o% * x=2.14,99 z=-99,10
+take tail * z=15,99 jag=.35
+take tail * y=2.52,99 z=9.6,99
+take nose * z=-99,-9 jag=.35
+take aft * z=6,99 jag=.35
+take mid *

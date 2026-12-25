@@ -1,0 +1,81 @@
+#pragma once
+// Port of physics.js (Cessna 172, weather, autopilot) and a320.js (A320, fly-by-wire, autoflight).
+#include "math.h"
+#include <cmath>
+#include <memory>
+#include <string>
+#include <vector>
+constexpr double NIL = __builtin_nan(""); inline bool nil(double x) { return x != x; } // JavaScript null/undefined for numbers
+struct Wheel { V3 p; double k, c; bool steer, brake; };
+struct HullPt { V3 p; const char *n; };
+struct ACType {
+  const char *id, *name; double S, b, c, AR, e, emptyMass, crew, fuelMax, fuel0, Ixx, Iyy, Izz, propD, propI; int nFlap; double flapStops[8]; const char *flapNames[8]; double flapRate, vfe[8];
+  double hgt, rideY, penMax, penNl, fnMax, vnMax, gMax, gMin, vmax, vmo, wheelR, steerMax, steerHi, steerV[2], hullAgl, T0; Wheel wheels[5]; int nWheel; HullPt hull[12]; int nHull;
+};
+// The numbers of a plane file. Every name here is a line in [physics]; core/plane.cpp fills them in.
+#define PROP_NUM X(qmax) X(qidle) X(qstart) X(lift) X(stall) X(stallneg) X(inc) X(wash) X(flapspan) X(ailspan) X(ailk) X(aildeg) X(cd0) X(cdp) X(cdside) X(dragz) X(dragy) X(cmw) X(cmf) X(cyb) X(cma) X(cnb) X(clb) X(dampr) X(dampq) X(wx) X(wz) X(eleup) X(eledn) X(trimk) X(ruddeg) X(xt) X(st) X(it) X(tau) X(clt) X(epsk) X(epsl) X(xf) X(zf) X(sf) X(clf) X(tauf) X(ff) X(rpmfly) X(rpmidle)
+#define JET_NUM X(yoke) X(mref) X(gdot) X(toflap) X(landflap) X(st) X(xt) X(clt) X(tau) X(it) X(tz) X(xf) X(zf) X(sf) X(clf) X(tauf) X(eleup) X(eledn) X(elerate) X(ailk) X(aildamp) X(ailrate) X(rollrate) X(adverse) X(rudmax) X(rudv) X(tailstrike) X(geartime) X(sbfull) X(idle) X(idleair) X(idleapp) X(n1max) X(spool) X(ram) X(lapse1) X(lapse2) X(ff0) X(ff1) X(thrustarm) X(revk) X(revn1) X(fanrate) X(lift) X(inc) X(wash) X(flapspan) X(cmw) X(cmf) X(wx) X(wz) X(geh) X(spl) X(sbl) X(sbd) X(spd) X(cd0) X(cdp) X(cdgear) X(mdd) X(mdk) X(cyb) X(cma) X(cnb) X(clb) X(clbl) X(dragz) X(dragy) X(dampr) X(dampq) X(epsk) X(epsl) X(vsel) X(mmo) X(vclimb) X(mcruise) X(vle) X(vlo) X(vrot) X(brakelo) X(brakemed) X(fuellow) X(flare)
+#define X(n) n,
+struct PropP { double PROP_NUM pad; double jt[14], ct[14], cp[14], dcl[8], dcd[8]; int nj; };
+struct JetP { double JET_NUM pad; double amax[8], cls[8], man[8], dcl[8], dcd[8], astall[8]; int nEng; double k[4]; };
+#undef X
+struct Plane;
+struct Isa { double T, p, rho; }; Isa isa(double h);
+struct Weather {
+  double dir = 250, speed = 0, turb = 0; V3 g; double rg = 0, gust = 0; Rng r{7};
+  double gauss(); V3 mean(double agl) const; V3 step(double dt, double agl, double tas, double slopeLift);
+};
+struct Aircraft; struct Runway; struct NavFix { double sc, d, along, loc, gs; const Runway *r = nullptr; };
+struct Env { // what the physics needs to know about the world
+  Weather weather; virtual ~Env() {}
+  virtual double height(double x, double z) const = 0; virtual V2 slope(double x, double z) const = 0; virtual double canopy(double, double) const { return 0; }
+  virtual bool onPavement(double, double) const = 0, nearObstacle(double, double) const = 0, obstacle(double, double, double) const = 0; virtual NavFix nav(const Aircraft &, bool) const { return {}; }
+};
+struct Ctl { double pitch = 0, roll = 0, yaw = 0, throttle = 0, trim = 0; int flaps = 0; double brake = 0; bool park = false; double steer = 0, abr = 0, rev = 0; };
+struct StartState { V3 pos{0, 100, 0}; double hdg = 0, speed = 0, pitch = 0, throttle = 0; int flaps = 0; double trim = 0, rpm = 0; bool park = false; double vs = 0; bool gear = true; double n1 = 0; };
+struct LandEvt { bool on = false; double sink, x, z, ias, pitch, roll, t; int bounces; explicit operator bool() const { return on; } };
+struct Impact { std::string msg; V3 pos; Quat q; V3 vel, om; };
+struct Apc { bool on = false; double phi = 0, gam = 0, k = .55, qc = NIL, push = .45; /* how firmly the autopilot may push down */ };
+struct AfSpeeds { double vls, vs, aprot, amax, gdot, vfe, man; };
+struct Flow { double u, v, w, p, q, r, rho, Vt, qb, agl; };
+struct Load { double X, Y, Z, L, M, N; void add(double fx, double fy, double fz, double x, double y, double z) { X += fx; Y += fy; Z += fz; L += y * fz - z * fy; M += z * fx - x * fz; N += x * fy - y * fx; } };
+struct Autopilot; struct CockpitState;
+struct Aircraft { // propeller plane; Jet derives from it. All fields live here so that displays and sound can use one type.
+  Env *env = nullptr; Ctl ctl; bool engineOn = true, gearDown = true; double fuel = 90, gearPos = 1;
+  V3 pos, prevPos, vel, om; Quat q, prevQ; Mat3 R; double flapPos = 0, starter = 0, Om = 0, eps = 0; std::string crashed; double comp[5] = {}, wheelW[5] = {}, wheelA[5] = {}; double airTime = 0; LandEvt landing, landEvt; int gnd = 0;
+  double stall = 0, G = 1, ay = 0, gSm = 1, aySm = 0, propAng = 0, power = 0, thrust = 0, scrape = 0, tas = 0, ias = 0, alpha = 0, beta = 0; bool onGround = false; double skid = 0, maxG = 1, squeal = 0; struct { double ail = 0, ele = 0, rud = 0; } surf; V3 accB{0, 9.81, 0}, wind; double t = 0, agl = 0, CL = 0;
+  double hdg = 0, pitch = 0, roll = 0, vs = 0, gs = 0, trk = 0, trk0 = 0; Impact impact; bool hidden = false; CockpitState *cp = nullptr; Autopilot *apRef = nullptr;
+  // jets
+  const Plane *pl; double n1[4] = {20, 20, 20, 20}, rev = 0, revT = 0, sb = 0, sbPos = 0, gsp = 0; int abrk = 1; bool abrkOn = false, gspArm = false; double trimI = 0, fbI = 0, gRef = NIL, phRef = NIL, thRef = NIL; Apc apc; bool floor = false, protA = false, flareLaw = false; double dIas = 0, ip = NIL, ff = 0, egt = 400, abP = 0, rI = 0, relT = 0, air = 0, tla = NIL, ndR = 20;
+  explicit Aircraft(const Plane *p = nullptr); virtual ~Aircraft() {}
+  void init(Env *e) { env = e; fuel = K().fuel0; gearPos = 1; reset({}); }
+  const ACType &K() const; bool jet() const; virtual double rpm() const { return Om * 30 / PI; } double mass() const { return K().emptyMass + K().crew + fuel; }
+  virtual void reset(const StartState &o); void step(double dt); void derive();
+  virtual double aMax() const { return 0; } virtual AfSpeeds speeds() const { return {}; }
+  void crash(const std::string &msg);
+protected:
+  virtual Load forces(double dt, const Flow &f); void touch(double sink);
+};
+struct Jet : Aircraft {
+  explicit Jet(const Plane *p = nullptr); double rpm() const override { return (n1[0] + n1[1]) / 2; }
+  void reset(const StartState &o) override; double aMax() const override; AfSpeeds speeds() const override;
+protected:
+  Load forces(double dt, const Flow &f) override; void control(double dt, double V, double qb, double p, double q, double r, double nzB);
+};
+std::unique_ptr<Aircraft> makeAircraft(const Plane &p);
+struct Skywriter { virtual ~Skywriter() {} virtual bool step(Aircraft &ac, double dt) = 0; }; // smiley autopilot, trails.cpp
+struct Autopilot { // Cessna: heading and altitude hold. The A320 fields live here too.
+  bool on = false, nav = false; double hdg = 0, alt = 1000, i = 0; std::shared_ptr<Skywriter> sky;
+  bool ath = false; double sel = NIL, selM = NIL; bool mach = false; /* above about 29,000 ft speeds are selected as Mach number */ bool managed() const { return nil(sel) && nil(selM); } void bump(const Aircraft &ac, int dir, int step); void hold(const Aircraft &ac); std::string appr, lat, ver; double phi = 0, gam = 0; const Runway *rw = nullptr;
+  virtual ~Autopilot() {}
+  virtual void tick(Aircraft &ac, double dt) { if (on) { if (ac.onGround) on = false; else step(ac, dt); } } virtual void engage(Aircraft &ac); virtual void step(Aircraft &ac, double dt);
+  virtual void setAth(Aircraft &, bool) {} virtual double target(const Aircraft &) const { return 0; } virtual std::string arm(Aircraft &, Env &) { return {}; }
+};
+struct AutoflightA : Autopilot {
+  AutoflightA() { alt = 3000; }
+  void tick(Aircraft &ac, double dt) override; void engage(Aircraft &ac) override; void step(Aircraft &ac, double dt) override; void setAth(Aircraft &ac, bool on) override; double target(const Aircraft &ac) const override; std::string arm(Aircraft &ac, Env &env) override;
+  struct Geo { double al, cr, he, te; }; Geo geo(const Aircraft &ac) const;
+};
+double machIas(const Aircraft &ac, double M), machOf(const Aircraft &ac, double kt), tasOf(const Aircraft &ac, double kt); // Mach number <-> indicated speed in knots at this height
+inline double autoRudder(const Aircraft &ac) { return clamp(ac.beta * 3.2 + ac.surf.ail * 0.12, -1, 1); }
+std::string fmt(const char *f, ...);

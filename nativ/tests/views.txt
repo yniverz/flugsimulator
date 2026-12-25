@@ -1,0 +1,17 @@
+appr x=-16.6 z=8.95 agl=110 hdg=70 pitch=-5
+forest x=4 z=2 agl=70 hdg=60 pitch=-8
+town x=-9.6 z=15.3 agl=220 hdg=32 pitch=-14
+mtn x=2 z=3 alt=1900 hdg=45 pitch=-6
+coast x=-22 z=14 alt=420 hdg=80 pitch=-9
+street x=-8.9 z=14.6 agl=35 hdg=25 pitch=-8
+high x=-20 z=20 alt=3300 hdg=60 pitch=-12 wx=wolkig
+night x=-9.6 z=15.3 agl=220 hdg=32 pitch=-14 hour=22.5
+dusk x=-22 z=14 alt=420 hdg=280 pitch=-2 hour=19.6 wx=wolkig
+rain x=-16.6 z=8.95 agl=110 hdg=70 pitch=-5 wx=regen
+fog x=-9.6 z=15.3 agl=120 hdg=32 pitch=-10 wx=dunst
+c172 x=-14 z=9 agl=140 hdg=20 pitch=-8 ac=14 achdg=60
+a320 x=-14 z=9 agl=140 hdg=20 pitch=-8 ac=45 achdg=80 jet=1
+a320b x=-14 z=9 agl=140 hdg=20 pitch=12 ac=55 achdg=120 jet=1 hour=18.5 gear=0
+a320n x=-14 z=9 agl=140 hdg=20 pitch=-4 ac=45 achdg=330 jet=1 hour=22.5
+far x=-14 z=9 agl=140 hdg=20 pitch=2 ac=900 achdg=70 jet=1 fov=5
+nohyper x=-16.6 z=8.95 agl=110 hdg=70 pitch=-5 hy=0

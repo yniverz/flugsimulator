@@ -1,0 +1,159 @@
+# Cessna 172 - Flugzeugdatei für den Flugsimulator Nordhaven. Aufbau der Datei: FORMAT.md
+[info]
+id c172
+name "Cessna 172"
+type propeller          # propeller or jet
+displays analog         # analog, airbus or boeing
+
+[physics]               # metres, kilograms, newtons, degrees, knots where named
+S 16.17                 # wing area, span, mean chord, aspect ratio, efficiency
+b 11.0
+c 1.49
+AR 7.48
+e 0.78
+emptyMass 767
+crew 165
+fuelMax 114
+fuel0 90
+Ixx 1285                # moments of inertia: roll, pitch, yaw
+Iyy 1825
+Izz 2667
+propD 1.905
+propI 1.9
+flaps 0 10 20 30
+flapnames "0°" "10°" "20°" "30°"
+flapRate 5
+vfe 0 110 85 85
+hgt 1.25                # height of the reference point with the wheels just touching, and resting on its gear
+rideY 1.24
+penMax 0.42             # gear: longest travel, stiffening, strongest force, fastest touchdown in m/s
+penNl 0.22
+fnMax 60000
+vnMax 5.2
+gMax 7.5
+gMin -4
+vmax 185
+vmo 0
+wheelR 0.19
+steerMax 24
+steerHi 0.14
+steerV 4 24
+hullAgl 12
+wheel 0 -1.30 -1.35 34000 2600 steer        # x, y, z, spring, damper
+wheel -1.27 -1.30 0.32 62000 5200 brake
+wheel 1.27 -1.30 0.32 62000 5200 brake
+touch "Propeller" 0 -0.92 -2.25             # points that may touch the ground
+touch "Heck" 0 -0.15 5.2
+touch "linke Tragfläche" -5.45 1.02 0.1
+touch "rechte Tragfläche" 5.45 1.02 0.1
+touch "Rumpf" 0 -0.55 0
+touch "Kabine" 0 1.0 0
+touch "Leitwerk" 0 1.55 5.1
+qmax 482                # engine: torque in Nm, share left at idle, torque of the starter
+qidle 0.152
+qstart 130
+ff 0.3                  # fuel per kWh
+rpmfly 2300
+rpmidle 700
+propj 0 .1 .2 .3 .4 .5 .6 .7 .8 .9 1 1.1 1.3 2
+propct .098 .096 .093 .089 .083 .075 .0655 .0535 .0405 .027 .0125 -.002 -.030 -.09
+propcp .052 .053 .054 .0545 .0545 .053 .050 .0452 .038 .0285 .018 .006 -.010 -.03
+lift 4.95               # wing: lift slope, stall angles, incidence and washout, flap and aileron span
+stall 18.3
+stallneg 13
+inc 3.7
+wash 3
+flapspan 0.52
+ailspan 0.96
+ailk 0.40
+aildeg 17.5
+dcl 0 .34 .64 .84       # more lift and drag per flap step
+dcd 0 .010 .030 .062
+cd0 0.0095
+cdp 0.0245
+cdside 0.35
+dragz 3.2
+dragy 1.2
+cmw 0.045
+cmf 0.10
+cyb 0.17
+cma 0.17
+cnb 0.045
+clb 0.068
+dampr 60
+dampq 60
+wx 0.05
+wz -0.75
+eleup 28                # tail
+eledn 23
+trimk 14
+ruddeg 17.7
+xt 4.4
+st 3.35
+it 1.9
+tau 0.5
+clt 4.0
+epsk 0.080
+epsl 4.4
+xf 4.6
+zf 0.65
+sf 1.62
+clf 2.9
+tauf 0.55
+
+[start]
+airV 54.0166666667
+airPit 1.6
+airThr .75
+finalV 72
+finalFlaps 2
+finalThr .40
+vr 55
+
+[lights]
+landing -1.95 .95 -.6
+wingtip 5.56 1.15 .07
+tail 0 .25 5.4
+beacon 0 1.74 5.2
+power 1
+
+[effects]
+smoke .20 -.72 -1.05
+
+[view]
+shadow 7
+near .03
+far 40
+ambient .62
+scale 1
+size 11.6
+debris .45
+
+[paint]
+colour .52 .035 .03
+registration D-ELNS
+
+[crash]                 # part, hangs on, centre, half size, mass, speed in m/s at which it breaks off
+radius .6
+shatter 24
+part mid - 0 .2 .5 .5 .62 1.45 470 10
+part eng mid 0 -.04 -1.65 .42 .36 .52 215 8 wear=400 engine
+part prop eng 0 0 -2.3 .1 .85 .08 22 2.5 wear=2
+part tail mid 0 .2 3.4 .22 .26 1.4 55 7.5 wear=500
+part emp tail 0 .8 4.9 1.3 .6 .5 45 6
+part wL mid -3.1 1.06 .2 2.4 .09 .7 70 6.5 fuel=.5 wear=60
+part wR mid 3.1 1.06 .2 2.4 .09 .7 70 6.5 fuel=.5 wear=60
+part gL mid -1.1 -.95 .32 .25 .33 .22 24 5 wear=1e9 gear
+part gR mid 1.1 -.95 .32 .25 .33 .22 24 5 wear=1e9 gear
+part gN eng 0 -.95 -1.35 .1 .33 .2 16 4.4 wear=1e9 gear
+take prop prop          # which piece of the wreck a triangle belongs to: first match wins, x counts from the centre
+take g% gear
+take gN nose
+take w% flap ail
+take emp elev rud
+take emp * z=4.1,99 jag=.08
+take w% * x=.62,99 y=-.45,99
+take g% * x=.40,99 y=-9,-.47 z=-99,1
+take eng * z=-99,-1.05 jag=.08
+take tail * z=2.1,99 jag=.08
+take mid *
