@@ -229,12 +229,12 @@ vec3 relAt(vec2 u,float z){ vec4 w=uInvVP*vec4(u*2.-1.,z*2.-1.,1.); return w.xyz
   // an aircraft is not in the way of the clouds here: its outline moved through the picture and drew streaks when the frames were averaged. What lies in front of it is added in FS_COMP
   ['if(z<1.){ vec4 w=uInvVP*vec4(vUV*2.-1.,z*2.-1.,1.); tmax=min(tmax,length(w.xyz/w.w)); }\n  float hz', 'if(z<1.){ vec3 w=relAt(vUV,z); if(!isPl(w)) tmax=min(tmax,length(w)); }\n  float hz'],
   [t => { const a = t.indexOf('for(int i=0;i<uSteps*2;i++){ if(t>t1||T<.015) break;'), b = t.indexOf('float ex=de*sg; float Ts=exp(-ex*dt);', a); if (a < 0 || b < 0) throw new Error('march not found');
-    return t.slice(0, a) + `int nf=0; for(int i=0;i<uSteps*2+(uWk.z>.5?110:30);i++){ if(t>t1||T<.015) break; vec3 p=uCam.xyz+d*t; float alt=altAt(d.y,t,hz); float dt=min(base*(1.+t/22000.),12.+t*.10); /* finer close to the camera, the view through a cloud ends after some ten metres */ float ws=uWk.z>.5&&nf<80?wkStep(p,alt,t,d):1e9; if(ws<dt) nf++; if(uWk.z>.5){ float o=min(ws,dt)*fract(jit+float(i)*.61803399); p+=d*o; alt=altAt(d.y,t+o,hz); } /* somewhere within the step, otherwise all pixels look at the same distances and rings appear */ float de=dens(p,alt,t<26000.);
-    if(de<=0.){ t+=min(dt*1.7,ws*1.5); continue; } dt=min(dt,ws);
+    return t.slice(0, a) + `int nf=0; bool air=true; for(int i=0;i<uSteps*2+(uWk.z>.5?110:30);i++){ if(t>t1-.1||T<.015) break; vec3 p=uCam.xyz+d*t; float alt=altAt(d.y,t,hz); float dt=min(base*(1.+t/22000.),12.+t*.10); /* finer close to the camera, the view through a cloud ends after some ten metres */ float ws=uWk.z>.5&&nf<80?wkStep(p,alt,t,d):1e9; if(ws<dt) nf++; dt=min(air?min(dt*1.7,ws*1.5):min(dt,ws),t1-t); float o=dt*fract(jit+float(i)*.61803399); p+=d*o; alt=altAt(d.y,t+o,hz); /* somewhere within the step, and within all of it: what is left out is left out by all pixels at the same distances, and rings appear */ float de=dens(p,alt,t<26000.);
+    air=de<=0.; if(air){ t+=dt; continue; }
     float hh=(alt-uCloudP.x)/(uCloudP.y-uCloudP.x); vec3 Li=cldL(p,alt,de,p0,p1); if(uNight>.01) for(int i=0;i<NT;i++){ vec2 q2=p.xz-TW[i].xy*1000.; float rr=TW[i].z*1000.; Li+=vec3(1.,.55,.25)*uNight*.0020*exp(-dot(q2,q2)/(rr*rr*2.6+1e6))*min(1.,rr/1500.)*exp(-hh*3.); }
     Li*=cldM(p,hh);
     ` + t.slice(b); }, ''],
-  ['float t=t0+base*1.7*(1.+t0/22000.)*jit;', 'float t=t0+min(base*1.7*(1.+t0/22000.),12.+t0*.10)*jit;'],
+  ['float t=t0+base*1.7*(1.+t0/22000.)*jit;', 'float t=t0;'], ['ta+=t*T*(1.-Ts);', 'ta+=(t+o)*T*(1.-Ts);'],
   // picture: clouds behind an aircraft and in front of it apart from each other; at its outline by the share of the pixel that it covers
   ['const FS_COMP = GL_HEAD + GL_FRAME + GL_ATMO + `', 'const FS_COMP = GL_HEAD + GL_FRAME + GL_ATMO + GL_CLD + `'],
   [t => { const a = t.indexOf('  if(uHaze.z>.01){ vec2 cs=vec2(textureSize(uCloud,0));'), b = t.indexOf('  if(uTrOn>.5){', a); if (a < 0 || b < 0) throw new Error('composition not found');
