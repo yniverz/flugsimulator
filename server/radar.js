@@ -16,7 +16,7 @@ function readState(b, o) { // NState, 56 bytes
     flap: b[o + 42] / 5, gear: b[o + 43] / 255, n1: b[o + 44] / 2, rpm: b[o + 45] * 12, sb: Math.max(b[o + 46], b[o + 47]) / 255, rev: b[o + 48] / 255, smoke: s >> 4, ground: !!(f & 1), engine: !!(f & 2), gone: !!(f & 4), ll: !!(f & 16), smk: !!(f & 256), crashed: !!(f & 512) };
 }
 
-module.exports = function radar({ clients, now, world, log }) {
+module.exports = function radar({ clients, now, world, log, game }) {
   let map; try { map = JSON.parse(fs.readFileSync(path.join(DIR, 'map.json'), 'utf8')); } catch (e) { log('radar page switched off, folder "radar" is missing or incomplete:', e.message); return null; }
   const AP = map.airports, flights = new Map(), bots = new Map(), viewers = new Set(), tower = new Map(); let botsAt = -1e9, towerAt = -1e9;
   // ---------------------------------------------------------------- what is known about a flight
@@ -76,7 +76,7 @@ module.exports = function radar({ clients, now, world, log }) {
       out.push(row(f, { kind: 'ai', nr: n, name: CALL[n - 1] || T.name, model: T.name, code: T.code, size: T.size, jet: T.jet, phase: PHASES[b.ph], from: over ? -1 : f.from, to: going ? b.to : -1, origin: f.origin, stand: b.stand, slot: b.slot, orbit: b.orbit, left: r0(left), eta: r0(eta), start: sl && !sl.land && b.s.ground ? till(sl) : -1 }));
     }
     for (const [id, f] of flights) if (!keep.has(id) && t - f.seen > 8000) flights.delete(id);
-    return { t: r0(t), online: clients.size, wx: world.wx, hour: +((world.hour + (t - world.at) / 3.6e6) % 24).toFixed(4), wind: r1(world.wind), wdir: r0(world.wdir), turb: +world.turb.toFixed(2), ai: world.ai, flights: out };
+    return { t: r0(t), online: clients.size, wx: world.wx, hour: +((world.hour + (t - world.at) / 3.6e6) % 24).toFixed(4), wind: r1(world.wind), wdir: r0(world.wdir), turb: +world.turb.toFixed(2), ai: world.ai, game: !!game, flights: out };
   }
   const every = () => { // tracks go on while nobody looks
     const s = snapshot(); if (!viewers.size) return; const d = 'data: ' + JSON.stringify(s) + '\n\n'; for (const r of viewers) if (r.writableLength > 512 * 1024) r.destroy(); else r.write(d);

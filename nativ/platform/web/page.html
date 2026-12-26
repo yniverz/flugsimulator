@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="flug-server" content=""><!-- filled in by server/game.js when a game server hands out this page -->
+<title>Flugsimulator</title>
+<link rel="icon" href="data:image/png;base64,@ICON@">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0d151d;color:#dfe7ee;font:16px system-ui,sans-serif}
+canvas{display:block;width:100vw;height:100vh;outline:none}
+#msg{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:2em;background:#0d151d}
+#msg[hidden]{display:none}
+</style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<div id="msg">Flugsimulator wird geladen …</div>
+<script>
+var Module = (() => {
+  const $ = id => document.getElementById(id), files = new Map(); let db = null;
+  const M = {
+    canvas: $('canvas'), files,     started() { $('msg').hidden = true; },
+    fail(t) { $('msg').textContent = t; $('msg').hidden = false; },
+    onAbort() { if ($('msg').hidden) M.fail('Das Spiel ist abgestürzt. Bitte die Seite neu laden.'); },
+    store(n, s) { files.set(n, s); if (db) try { db.transaction('files', 'readwrite').objectStore('files').put(s, n); } catch (e) { console.log(e); } }, // without a database (private window) it lasts until the page is closed
+    drop(l) { for (const f of l) if (f.size <= 4 << 20) f.text().then(t => { M.dropped = [f.name, t]; M.ccall('webDrop'); }); },
+    onRuntimeInitialized() {
+      let open = true; const go = () => { if (open) { open = false; own(); M.done = M.ccall('webMain', 'number', ['string'], [(window.flugArgs || []).join('\n')], { async: true }); } };
+      try {
+        const q = indexedDB.open('flugsimulator', 1); q.onupgradeneeded = () => q.result.createObjectStore('files'); q.onerror = q.onblocked = go;
+        q.onsuccess = () => { db = q.result; const c = db.transaction('files').objectStore('files').openCursor(); c.onerror = go; c.onsuccess = () => { const r = c.result; if (!r) return go(); files.set(r.key, r.value); r.continue(); }; };
+      } catch (e) { go(); }
+      setTimeout(go, 5000);
+    },
+  };
+  function own() { // a game server handed out this page: its address is already filled in
+    const at = document.querySelector('meta[name=flug-server]').content; if (!at) return; const u = new URL(at, location.href), tls = u.protocol === 'https:', n = 'einstellungen.txt';
+    files.set(n, (files.get(n) || '').replace(/^server=.*\n?/m, '') + `server=${tls ? 'wss' : 'ws'}://${u.hostname}:${u.port || (tls ? 443 : 80)}${u.pathname.replace(/\/$/, '')}\n`);
+  }
+  addEventListener('contextmenu', e => e.preventDefault());
+  addEventListener('dragover', e => e.preventDefault());
+  addEventListener('drop', e => { e.preventDefault(); M.drop(e.dataTransfer.files); });
+  addEventListener('paste', e => { const t = e.clipboardData && e.clipboardData.getData('text'); if (t) M.ccall('webText', null, ['string'], [t.slice(0, 1000)]); });
+  return M;
+})();
+</script>
+{{{ SCRIPT }}}
+</body>
+</html>

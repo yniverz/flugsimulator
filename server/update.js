@@ -2,7 +2,7 @@
 // Only somebody who knows the admin password can use it: ADMIN_PASSWORD, or the one that is written into admin.txt at the first start.
 'use strict';
 const fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto'), { execFileSync } = require('child_process');
-const DIR = __dirname, KEEP = path.join(DIR, '.update'), RESTART = 75, STARTED = Date.now().toString(36) + crypto.randomBytes(4).toString('hex'), PACK = 'Flugsimulator-Server.json.gz';
+const DIR = __dirname, KEEP = path.join(DIR, '.update'), RESTART = 75, STARTED = Date.now().toString(36) + crypto.randomBytes(4).toString('hex'), PACK = 'Flugsimulator-Server.json.gz', GAME = 'Flugsimulator-Browser.html';
 const BASE = process.env.FLUG_UPDATE_URL || 'https://github.com/yniverz/flugsimulator/releases/latest/download/'; // another address only for tools/test_update.js
 const git = (...a) => execFileSync('git', ['-C', DIR, ...a], { encoding: 'utf8', timeout: 120000, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } }).trim();
 const cloned = () => { try { git('ls-files', '--error-unmatch', 'server.js'); return true; } catch { return false; } }; // started from a clone of the repository: then git does the work
@@ -13,7 +13,10 @@ async function get(name, max) {
   if (!r.ok) throw new Error(r.status === 404 ? 'Auf der Update-Seite liegt noch keine Version für den Server.' : `Die Update-Seite antwortet mit ${r.status}.`); const b = Buffer.from(await r.arrayBuffer()); if (b.length > max) throw new Error('Die Datei ist größer als erlaubt.'); return b;
 }
 async function check() {
-  const t = (await get('version.txt', 65536)).toString(), v = t.match(/^version (\d+)$/m), f = t.match(/^file Flugsimulator-Server\.json\.gz (\d+) ([0-9a-f]{64})$/m); if (!v) throw new Error('Die Antwort der Update-Seite ist nicht lesbar.'); return { latest: +v[1], size: f ? +f[1] : 0, sha: f ? f[2] : '' };
+  const t = (await get('version.txt', 65536)).toString(), v = t.match(/^version (\d+)$/m), one = n => { const m = t.match(new RegExp('^file ' + n.replace(/\./g, '\\.') + ' (\\d+) ([0-9a-f]{64})$', 'm')); return m ? { size: +m[1], sha: m[2] } : { size: 0, sha: '' }; }; if (!v) throw new Error('Die Antwort der Update-Seite ist nicht lesbar.'); return { latest: +v[1], ...one(PACK), game: one(GAME) };
+}
+async function getGame() { // for a clone: the game for the browser is built, so git does not bring it
+  const { game: g } = await check(); if (!g.size) return; const b = await get(GAME, 64 << 20); if (b.length !== g.size || crypto.createHash('sha256').update(b).digest('hex') !== g.sha) throw new Error('damaged file'); const f = path.join(DIR, 'game.html'); fs.writeFileSync(f + '.new', b); fs.renameSync(f + '.new', f);
 }
 function replace(files) { // names and contents have been checked
   const names = Object.keys(files), at = (...p) => path.join(...p), write = (p, d) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, d); }, had = names.map(n => fs.existsSync(at(DIR, n)));
@@ -24,7 +27,7 @@ function undo() { // puts the files before the last update back
   try { for (const [n, had] of JSON.parse(fs.readFileSync(path.join(KEEP, 'undo.json'), 'utf8'))) if (had) fs.copyFileSync(path.join(KEEP, 'old', n), path.join(DIR, n)); else if (fs.existsSync(path.join(DIR, n))) fs.unlinkSync(path.join(DIR, n)); return true; } catch (e) { console.log('the old version cannot be put back:', e.message); return false; }
 }
 async function install() {
-  if (cloned()) { try { git('pull', '--ff-only'); } catch (e) { throw new Error('git pull hat nicht geklappt: ' + String(e.stderr || e.message).trim().split('\n').pop()); } return version(); }
+  if (cloned()) { try { git('pull', '--ff-only'); } catch (e) { throw new Error('git pull hat nicht geklappt: ' + String(e.stderr || e.message).trim().split('\n').pop()); } try { await getGame(); } catch (e) { console.log('the game for the browser was not renewed:', e.message); } return version(); }
   const c = await check(); if (!c.size) throw new Error('Diese Version enthält keinen Server.'); const b = await get(PACK, 64 << 20); if (b.length !== c.size || crypto.createHash('sha256').update(b).digest('hex') !== c.sha) throw new Error('Die geladene Datei ist beschädigt. Es wurde nichts verändert.');
   let p; try { p = JSON.parse(zlib.gunzipSync(b, { maxOutputLength: 128 << 20 })); } catch { throw new Error('Die geladene Datei ist nicht lesbar. Es wurde nichts verändert.'); }
   const files = {}; for (const [n, d] of Object.entries(p.files || {})) { if (!/^[\w-][\w.-]*(\/[\w-][\w.-]*)*$/.test(n) || typeof d !== 'string' || n === 'admin.txt') throw new Error('In der geladenen Datei steht ein ungültiger Name.'); files[n] = Buffer.from(d, 'base64'); } if (!files['server.js'] || !files['version.json']) throw new Error('Die geladene Datei ist unvollständig. Es wurde nichts verändert.');

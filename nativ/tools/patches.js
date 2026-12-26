@@ -105,8 +105,14 @@ R['shaders.js'].push(
   ['a=uBase; ro=.3; coat=1.; if(vL.y>1.9) a=vec3(.80,.30,.02); }', 'a=uBase; ro=.3; coat=1.; a=mix(a,vec3(.80,.30,.02),bnd(vL.y,1.9,99.)); }'],
   ['if(x>4.55&&x<4.95) a=red; if(x>4.97&&x<5.02) a=dark;', 'a=mix(a,red,bnd(x,4.55,4.95)); a=mix(a,dark,bnd(x,4.97,5.02));'],
   // samples of one pixel are averaged by their visible brightness, otherwise a single very bright one wins and the edge becomes a staircase
-  ['const FS_LENS = GL_HEAD', `const FS_RSV = GL_HEAD + \`out vec4 o; uniform sampler2DMS uMS; uniform vec4 uQ; // samples, exposure
-void main(){ vec4 s=vec4(0); float k=0.; ivec2 p=ivec2(gl_FragCoord.xy); for(int i=0;i<int(uQ.x);i++){ vec4 c=texelFetch(uMS,p,i); float w=1./(1.+uQ.y*max(c.r,max(c.g,c.b))); s+=c*w; k+=w; } o=s/k; }\`;
+  ['const FS_LENS = GL_HEAD', `const FS_RSV = GL_HEAD + \`out vec4 o;
+#ifdef GL_ES
+void main(){ o=vec4(0); }
+#else
+uniform sampler2DMS uMS; uniform vec4 uQ; // samples, exposure. WebGL has no such textures, see Renderer::resolve
+void main(){ vec4 s=vec4(0); float k=0.; ivec2 p=ivec2(gl_FragCoord.xy); for(int i=0;i<int(uQ.x);i++){ vec4 c=texelFetch(uMS,p,i); float w=1./(1.+uQ.y*max(c.r,max(c.g,c.b))); s+=c*w; k+=w; } o=s/k; }
+#endif
+\`;
 // edge smoothing on the finished picture: finds the length of a staircase and shifts the pixel towards the true line (method of FXAA)
 const FS_FXAA = GL_HEAD + \`in vec2 vUV; out vec4 o; uniform sampler2D uT;
 float lu(vec2 u){ return dot(textureLod(uT,u,0.).rgb,vec3(.299,.587,.114)); }

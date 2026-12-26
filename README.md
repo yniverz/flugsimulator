@@ -1,9 +1,10 @@
 # Flugsimulator
 
-A realistic flight simulator in two versions that share one design:
+A realistic flight simulator, as a program and in the browser:
 
 - **Native** ([`nativ/`](nativ/)): C++20 and OpenGL 4.1, a single program of about 1.3 MB without any libraries beyond the system's own. macOS on Apple Silicon, Windows 10 and 11 (64 bit), and Linux (X11).
-- **Browser** ([`Flugsimulator.html`](Flugsimulator.html)): the original, one static HTML file. Download it and open it, no server needed.
+- **Browser**: the same C++ code compiled to WebAssembly and WebGL 2, one HTML file (`Flugsimulator-Browser.html` on the [release page](https://github.com/yniverz/flugsimulator/releases/latest)). Download it and open it, no server needed.
+- **The original** ([`Flugsimulator.html`](Flugsimulator.html)): the first version, written in JavaScript. It stays as it was.
 
 The game's interface is in German.
 
@@ -16,16 +17,16 @@ The game's interface is in German.
 - **Five planes:** Cessna 172 and Airbus A320, and in the native version also the Boeing 747-8, the Bücker Bü 131 Jungmann (a biplane of 1936 with two open cockpits) and the Messerschmitt Me 262 (the first jet fighter in service), each with its own flight model, 3D cockpit, clickable controls and working displays
 - **Autopilot** with ILS approach and automatic landing in the jets; Airbus fly-by-wire or a conventional yoke
 - **Air traffic:** planes of the computer park, taxi, take off, fly and land at all three airports, airliners pass high above. Click one in an outside view (or press Tab) and the cameras follow it; the tower shows the planned order and gives you your own slot
-- **Multiplayer:** everybody on a server flies in the same world, with shared weather, time and air traffic; own plane files are passed on automatically. See [server/README.md](server/README.md)
+- **Multiplayer:** everybody on a server flies in the same world, with shared weather, time and air traffic; own plane files are passed on automatically. The server also hands out the game for the browser: one click on its flight radar and you can join. See [server/README.md](server/README.md)
 - **World** with towns, moving traffic, bridges, airports, mountains and sea, by day and night and in different weather
 - **Crashes** with break-up, fire and debris, contrails, exhaust shimmer, Doppler sound
 - **Cameras:** cockpit, chase, orbit, a spectator with a telephoto lens and a free camera
 
-The native version contains things the browser version does not: the 747, the Bü 131, the Me 262, planes as files, better clouds and edges, and more.
+The original does not have everything: the 747, the Bü 131, the Me 262, planes as files, multiplayer, better clouds and edges and more came later.
 
 ## Download
 
-Ready-made versions are on the [release page](https://github.com/yniverz/flugsimulator/releases/latest): `Flugsimulator.exe` for Windows, `Flugsimulator-Mac.zip` (or the plain executable `Flugsimulator-Mac`) for Macs with Apple Silicon, `Flugsimulator-Linux` for x86-64. Inside the game, *Version* at the bottom of the menu looks for a newer one and installs it.
+Ready-made versions are on the [release page](https://github.com/yniverz/flugsimulator/releases/latest): `Flugsimulator.exe` for Windows, `Flugsimulator-Mac.zip` (or the plain executable `Flugsimulator-Mac`) for Macs with Apple Silicon, `Flugsimulator-Linux` for x86-64 and `Flugsimulator-Browser.html` for any computer with a current browser. Inside the game, *Version* at the bottom of the menu looks for a newer one and installs it.
 
 They are not signed by Apple or Microsoft, so the system warns about a file downloaded with a browser. On a Mac this removes the block:
 
@@ -42,7 +43,7 @@ cd nativ
 make mac      # build/Flugsimulator.app
 make single   # build/Flugsimulator, one plain executable
 make check    # original untouched, shaders compile, size limit, system libraries only
-make tests    # compares the numbers with the browser version
+make tests    # compares the numbers with the original
 ```
 
 For playing, use `build/Flugsimulator.app`. macOS opens the plain executable from `make single` in a Terminal window when you double-click it; the app opens only the game window.
@@ -66,6 +67,22 @@ make win      # build/win/Flugsimulator.exe, one file, nothing to install
 ```
 
 It is not signed, so Windows shows a warning at the first start ("More info", then "Run anyway"). F11 or Alt+Enter switches to full screen.
+
+The browser version needs [Emscripten](https://emscripten.org) 3.1.6 or later (Debian, Ubuntu: `emscripten`) and Node.js:
+
+```bash
+cd nativ
+make web      # build/web/Flugsimulator-Browser.html, one file with everything in it
+```
+
+What is different in the browser:
+
+- It needs WebGL 2 and a computer with keyboard and mouse; there is no control by touch.
+- Settings and your own planes are kept by the browser. Deleting the data of the page deletes them too.
+- Sound starts with the first click or key. Keys such as Ctrl + W still belong to the browser; it asks before a flight gets lost.
+- Multiplayer: a page loaded with `https://` can only reach servers with encryption (`wss://`).
+- Edges against very bright surfaces are a little rougher, because WebGL does not give access to the single samples of a pixel.
+- It does not update itself: load the new file.
 
 **From a USB stick:** the game loads itself into memory completely at the start, so the stick can be pulled out while playing. Settings are stored on the computer, not on the stick.
 
@@ -98,14 +115,14 @@ The full list is in the game's help.
 
 | Folder | |
 |---|---|
-| `quellcode/` | source of the browser version, `python3 build.py` packs it into `Flugsimulator.html` |
+| `quellcode/` | source of the original, `python3 build.py` packs it into `Flugsimulator.html` |
 | `nativ/core/` | shared game code, no system headers |
-| `nativ/platform/` | window, input, sound output and text for each system |
+| `nativ/platform/` | window, input, sound output and text for each system and the browser (`web/`) |
 | `nativ/flugzeuge/` | the planes |
 | `nativ/tools/`, `nativ/tests/` | shader export, plane tools, comparisons |
 | `nativ/PLAN.md` | working notes: architecture, decisions, test commands |
 
-The browser version stays frozen: the native build reads its shaders and `make check` verifies its fingerprints.
+The original stays frozen: the native build reads its shaders and `make check` verifies its fingerprints.
 
 ## Accuracy
 

@@ -2,7 +2,7 @@
 #include "platform.h"
 #include <cstring>
 static const struct { const char *n; int u; } UNITS[] = {{"uSky",0},{"uNoise",1},{"uHgt",2},{"uSurf",3},{"uMat",4},{"uDig",5},{"uTSh",6},{"uShTexA",7},{"uShTexS",8},{"uDepth",9},{"uN3",10},{"uPanel",11},{"uReg",12},{"uCur",13},{"uDist",14},{"uHist",15},{"uT",13},{"uB",14},{"uWorld",13},{"uCloud",14},{"uAcT",15},{"uS",13},{"uArt",17},{"uFl0",18},{"uFl1",19},{"uEye",20},{"uAvg",21},{"uRay",22},{"uBlk",23},{"uPath",24},{"uEnvC",25},{"uTr",26},{"uCd",27},{"uT2",28},{"uMS",29}};
-static GLuint shader(GLenum t, int id) { std::string s = shaderText(id); const char *src[2] = {"#version 410 core\n", s.c_str()}; GLuint o = glCreateShader(t); glShaderSource(o, 2, src, nullptr); glCompileShader(o); return o; }
+static GLuint shader(GLenum t, int id) { std::string s = shaderText(id); const char *src[2] = {GLSL_HEAD, s.c_str()}; GLuint o = glCreateShader(t); glShaderSource(o, 2, src, nullptr); glCompileShader(o); return o; }
 void programStart(Program &o, int id) { o.id = id; o.p = glCreateProgram(); o.v = shader(GL_VERTEX_SHADER, progDefs[id].vs); o.f = shader(GL_FRAGMENT_SHADER, progDefs[id].fs); glAttachShader(o.p, o.v); glAttachShader(o.p, o.f); glLinkProgram(o.p); }
 bool programReady(Program &o, std::string *err) {
   if (o.ok) return true; GLint k = 0; glGetProgramiv(o.p, GL_LINK_STATUS, &k);

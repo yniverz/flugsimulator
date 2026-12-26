@@ -1,6 +1,7 @@
 # make mac     build/Flugsimulator.app
 # make single  build/Flugsimulator, one plain executable without a bundle
 # make linux   build/linux/flugsimulator (X11; needs clang and the dev packages of libGL, X11, freetype, fontconfig, alsa)
+# make web     build/web/Flugsimulator-Browser.html, one page with everything in it (needs Emscripten)
 # make check   original untouched, size limit, all shaders compile, only system libraries
 # make tests   number comparisons with the original (needs Node)
 LIMIT   := 1474560
@@ -55,6 +56,21 @@ server-check:
 	@node tools/server_sum.js ../server/traffic.src $(SRVALL)
 ../server/traffic.wasm: platform/server/traffic.cpp $(SRVSRC) $(HDR)
 	@clang++ --target=wasm32-wasi -mexec-model=reactor -std=c++20 -Oz -flto -fno-exceptions -fno-rtti -ffp-contract=off -ffunction-sections -fdata-sections -Wall -Wno-misleading-indentation -Wno-parentheses platform/server/traffic.cpp $(SRVSRC) -Wl,--gc-sections -Wl,--strip-all -Wl,-z,stack-size=1048576 -o $@; node tools/server_sum.js ../server/traffic.src write $(SRVALL); echo "$@: $$(wc -c < $@ | tr -d ' ') bytes"
+# make web     build/web/Flugsimulator-Browser.html: the same core as WebAssembly in one page; needs Emscripten 3.1.6 or later (Debian, Ubuntu: emscripten)
+web: build/web/Flugsimulator-Browser.html
+BFLAGS  := -std=c++20 -O2 -flto -msimd128 -fno-exceptions -fno-rtti -ffp-contract=off -Wall -Wno-misleading-indentation -Wno-parentheses
+# While loading, the page has to be shown now and then: only these functions can be interrupted, everything else runs at full speed. The list has to name all functions between webMain and platPresent.
+WASYNC  := ["webMain","appInit*","progress*","platPresent*","Game::init*","Renderer::init*","MapGen::run*"]
+BLINK   := -sSINGLE_FILE=1 -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2 -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=268435456 -sTOTAL_STACK=8388608 -sENVIRONMENT=web -sEXIT_RUNTIME=0 -sASYNCIFY=1 -sEXPORTED_RUNTIME_METHODS=ccall,FS -sEXPORTED_FUNCTIONS=_malloc,_free --no-entry -sMINIFY_HTML=0
+build/web/%.o: core/%.cpp $(HDR)
+	@mkdir -p build/web; em++ $(BFLAGS) $(if $(filter canvas unpack,$*),-O3 -fno-math-errno) -c $< -o $@
+build/web/update.o: build/gen/version.h
+build/web/main.o: platform/web/main.cpp $(HDR)
+	@mkdir -p build/web; em++ $(BFLAGS) -fno-lto -c $< -o $@ # the JavaScript in it does not survive -flto with 3.1.6
+build/web/page.html: platform/web/page.html platform/icon/64.png
+	@mkdir -p build/web; node -e 'const fs=require("fs");fs.writeFileSync(process.argv[3],fs.readFileSync(process.argv[1],"utf8").replace("@ICON@",()=>fs.readFileSync(process.argv[2]).toString("base64")))' $^ $@
+build/web/Flugsimulator-Browser.html: $(CORE:core/%.cpp=build/web/%.o) build/web/main.o build/web/page.html Makefile
+	@em++ $(BFLAGS) $(filter %.o,$^) $(BLINK) '-sASYNCIFY_ONLY=$(WASYNC)' --shell-file build/web/page.html -o $@ && echo "$@: $$(wc -c < $@ | tr -d ' ') bytes"
 # make win     build/win/Flugsimulator.exe, built on Linux or macOS with clang, lld and mingw-w64
 win: build/win/Flugsimulator.exe
 # -Oz: with -Os the program is 1.7 MB, x86 code is longer than ARM code
@@ -84,4 +100,4 @@ perf: build/perf
 build/perf: $(PERFSRC) $(HDR)
 	@mkdir -p build; clang++ -std=c++20 -O2 -flto -ffp-contract=off -ffunction-sections -fdata-sections -w $(PERFSRC) $(if $(filter Darwin,$(shell uname)),-Wl$(comma)-dead_strip,-fuse-ld=lld -Wl$(comma)--gc-sections) -o $@
 .PHONY: perf
-.PHONY: server server-check FORCE mac linux win single check tests clean
+.PHONY: server server-check FORCE mac linux win web single check tests clean

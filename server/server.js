@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Multiplayer server of the Flugsimulator: one shared world for everybody who knows the address.
-// Usage: node server.js [--port 8747] [--host 0.0.0.0] [--max 64] [--password ...] [--fixed] [--wx 1] [--hour 10] [--wind 6] [--wdir 100] [--turb 0.15] [--ai 2] [--no-radar]      Node 18 or later, no packages needed.
+// Usage: node server.js [--port 8747] [--host 0.0.0.0] [--max 64] [--password ...] [--fixed] [--wx 1] [--hour 10] [--wind 6] [--wdir 100] [--turb 0.15] [--ai 2] [--no-radar] [--no-game]      Node 18 or later, no packages needed.
 // Players fly their own planes, the server passes on where they are. It flies the planes of the computer itself (traffic.js), always, also when nobody is connected, and keeps the time of day, the weather and the plane files.
 // Messages are binary, the first byte is the kind; texts are fields separated by line breaks. The other side is nativ/core/net.cpp.
 'use strict';
@@ -76,10 +76,11 @@ let traffic = null, radar = null; if (!TEST) try { traffic = require('./traffic.
 if (traffic) { setInterval(() => traffic.step(), 33); setInterval(() => { const m = traffic.message(); if (!m) return; for (const c of clients.values()) c.send(m, true); if (radar) radar.traffic(m); }, 100); }
 
 // ---------------------------------------------------------------- HTTP
-if (!process.argv.includes('--no-radar')) try { radar = require('./radar.js')({ clients, now, world, log }); } catch (e) { log('no radar page:', e.message); } // the live map, see radar.js; the game works without it
+let game = null; if (!process.argv.includes('--no-game')) try { game = require('./game.js')({ log }); } catch (e) { log('no game for the browser:', e.message); }
+if (!process.argv.includes('--no-radar')) try { radar = require('./radar.js')({ clients, now, world, log, game: !!game }); } catch (e) { log('no radar page:', e.message); } // the live map, see radar.js; the game works without it
 let admin = null; try { admin = require('./update.js').admin({ log, online: () => clients.size, restart: () => stop(75) }); } catch (e) { log('no updates in the browser:', e.message); }
 function stop(code) { if (process.send && code) process.send({ world: { ...world, hour: hour() } }); server.close(); for (const c of clients.values()) c.end(); setTimeout(() => process.exit(code), 400); } // without a reason: the games connect again by themselves
-const server = http.createServer((q, r) => { if (admin && admin(q, r)) return; if (radar && radar.http(q, r)) return; r.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }); r.end(`Flugsimulator: Server läuft, ${clients.size} online\n`); });
+const server = http.createServer((q, r) => { if (admin && admin(q, r)) return; if (game && game(q, r)) return; if (radar && radar.http(q, r)) return; r.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }); r.end(`Flugsimulator: Server läuft, ${clients.size} online\n`); });
 server.on('upgrade', (q, sock, head) => {
   const key = q.headers['sec-websocket-key']; if ((q.headers.upgrade || '').toLowerCase() !== 'websocket' || !key || q.headers['sec-websocket-version'] !== '13') return sock.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n'); sock.setNoDelay(true); sock.setTimeout(0); sock.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64') + '\r\n\r\n');
   if (waiting >= 50) return sock.destroy(); waiting++; const c = new Client(sock); c.joined = () => { if (!c.in) { c.in = true; waiting--; } }; sock.on('error', () => { }); const late = setTimeout(() => { if (!c.id) sock.destroy(); }, 10000); sock.on('close', () => { clearTimeout(late); c.joined(); if (!c.id || clients.get(c.id) !== c) return; clients.delete(c.id); log(c.name, 'left,', clients.size, 'online'); if (c.info && c.info[2] && !files.has(c.info[2])) for (const o of clients.values()) if (o.info && o.info[2] === c.info[2]) { o.text('G', c.info[2]); break; } /* left in the middle of sending */ for (const o of clients.values()) o.text('L', c.id); if (traffic) traffic.leave(c.id); }); sock.on('data', d => c.data(d)); if (head.length) c.data(head);

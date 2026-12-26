@@ -1,4 +1,4 @@
-# Builds the game for macOS, Windows and Linux. On main the result becomes a release, which the button "Nach Updates suchen" in the game looks at.
+# Builds the game for macOS, Windows, Linux and the browser. On main the result becomes a release, which the button "Nach Updates suchen" in the game looks at.
 name: build
 on:
   push:
@@ -40,8 +40,18 @@ jobs:
         working-directory: nativ
       - uses: actions/upload-artifact@v4
         with: { name: linux-windows, path: nativ/out, if-no-files-found: error }
+  browser:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - run: sudo apt-get update && sudo apt-get install -y emscripten
+      - run: make -j4 web && mkdir out && cp build/web/Flugsimulator-Browser.html out/
+        working-directory: nativ
+      - uses: actions/upload-artifact@v4
+        with: { name: browser, path: nativ/out, if-no-files-found: error }
   release:
-    needs: [mac, linux-windows]
+    needs: [mac, linux-windows, browser]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     permissions:
@@ -55,6 +65,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           N=$(git rev-list --count HEAD)
+          cp files/Flugsimulator-Browser.html server/game.html # the server hands it out
           node server/tools/pack_server.js "$N" files
           echo "{\"version\":$N}" > server/version.json && zip -qr files/Flugsimulator-Server.zip server -x 'server/tools/*' && rm server/version.json
           cd files

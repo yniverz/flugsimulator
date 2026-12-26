@@ -59,11 +59,17 @@ vec3 paintF(vec3 p,out vec3 em){ em=vec3(0); vec3 a=vec3(.74,.75,.76); a=mix(a,v
     vec4 rh=uG[67], rw=uG[68]; vec2 tq=vec2(-1.); vec2 gx=vec2(0.), gy=vec2(0.); if(rh.y>rh.x&&!flat_&&x<1.1&&m==60&&z>rh.x&&z<rh.y&&y>rh.z&&y<rh.w){ vec2 ts=vec2(rh.y-rh.x,rh.w-rh.z); tq=vec2(n0.x<0.?(z-rh.x)/ts.x:(rh.y-z)/ts.x,1.-(y-rh.z)/ts.y); gx=vec2(dFdx(z),dFdx(y))/ts; gy=vec2(dFdy(z),dFdy(y))/ts; }
     if(n0.y<0.) rw.zw+=uG[71].w; if(rw.y>rw.x&&flat_&&x>rw.x&&x<rw.y&&z>rw.z&&z<rw.w&&(uG[71].z<=0.||(n0.y>0.)==(y>uG[71].z))){ vec2 ts=vec2(rw.y-rw.x,rw.w-rw.z); float u=(x-rw.x)/ts.x; tq=vec2(vL.x*n0.y>0.?u:1.-u,(z-rw.z)/ts.y); gx=vec2(dFdx(vL.x),dFdx(z))/ts; gy=vec2(dFdy(vL.x),dFdy(z))/ts; }
     if(tq.x>.01&&tq.x<.99&&tq.y>.01&&tq.y<.99){ float k=uG[69].w>.5?textureGrad(uReg,vec2(tq.x*.5,.5+tq.y*.5),gx*.5,gy*.5).r:textureGrad(uReg,tq,gx,gy).r; a=mix(a,uG[69].rgb,k); } }
-  else if(m==61){ if(in0) discard; float F=.04+.75*pow(1.-abs(dot(N,vd)),3.5); gl_SampleMask[0]=1; o=vec4(env(reflect(vd,N))*min(F*4.,1.4)+uAmbUp.rgb*.05,1.); return; } // one of four samples: the rest of the pixel shows what is behind the glass
+  else if(m==61){ if(in0) discard; float F=.04+.75*pow(1.-abs(dot(N,vd)),3.5); o=vec4(env(reflect(vd,N))*min(F*4.,1.4)+uAmbUp.rgb*.05,1.); COVER(1,.3); return; } // one of four samples: the rest of the pixel shows what is behind the glass
   else if(m==63){ float g=texture(uNoise,vec2(vL.x*9.+vL.y*.8,vL.y*.8-vL.x*9.)*1.3).r; a=mix(vec3(.17,.065,.020),vec3(.36,.17,.06),g); ro=.32; coat=.8; } // varnished wood
   else if(m==64){ float g=texture(uNoise,vL.xz*5.+vL.y*4.).r, h=texture(uNoise,vL.zy*17.+vL.x*13.).g; a=vec3(.105,.045,.020)*(.55+.9*g)*(.85+.3*h); ro=.50; } // leather
   else if(m==20){ // Propellerscheibe`);
-  P('void main(){ vec3 N=normalize(vN); vec3 vd=normalize(vRel); vec3 fn=', 'void main(){ gl_SampleMask[0]=-1; vec3 N=normalize(vN); vec3 vd=normalize(vRel); vec3 fn=');
+  P('void main(){ vec3 N=normalize(vN); vec3 vd=normalize(vRel); vec3 fn=', `
+#ifdef GL_ES // WebGL cannot choose the samples of a pixel: the alpha value does it there, see Renderer::glass
+#define COVER(n,k) o.a=k
+#else
+#define COVER(n,k) gl_SampleMask[0]=n
+#endif
+void main(){ COVER(-1,1.); vec3 N=normalize(vN); vec3 vd=normalize(vRel); vec3 fn=`);
   P('if(m<=2||(m>=30&&m<=36)){ vec3 nq=', 'if(m<=2||(m>=30&&m<=36)||m==60||m==62){ vec3 nq='); P('bool jt=m>=30;', 'bool jt=m>=30&&m<60;'); P('else if(m==1) d=.012*pt', 'else if(m==1||m>=60) d=.012*pt');
   P('||(vM>5.5&&vM<6.5)) discard;', '||(vM>5.5&&vM<6.5)||(vM>60.5&&vM<61.5)) discard;'); P('in0&&m!=0&&m!=1&&m!=2&&vL.z>-1.0&&abs(vL.x)<.62', 'in0&&m!=0&&m!=1&&m!=2&&m<60&&vL.z>uG[59].x+.03&&abs(vL.x)<.62');
 };

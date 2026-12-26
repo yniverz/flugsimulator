@@ -4,7 +4,11 @@
 #include <cstring>
 const Quality QUAL[3] = {{"niedrig", 640, 2048, 192, 1, 1, 2400, 700, 20, 256, 30, 3, .7, 1, 2, 1024}, {"mittel", 1408, 4096, 384, 1, 4, 6000, 1500, 30, 512, 42, 2, .85, 1.5, 4, 2048}, {"hoch", 1792, 4096, 512, 1, 4, 9000, 2100, 32, 512, 60, 2, 1, 2, 4, 2048}};
 void Renderer::init(int quality, void (*tick)(const char *, double)) {
-  qi = quality; q = QUAL[quality]; tick("Shader werden übersetzt …", .05); progsStart(); glEnable(GL_PROGRAM_POINT_SIZE); glEnable(GL_TEXTURE_CUBE_MAP_SEAMLESS); map.run(q.N, false, tick);
+  qi = quality; q = QUAL[quality]; tick("Shader werden übersetzt …", .05); progsStart();
+#ifndef __EMSCRIPTEN__ // always on in WebGL 2
+  glEnable(GL_PROGRAM_POINT_SIZE); glEnable(GL_TEXTURE_CUBE_MAP_SEAMLESS);
+#endif
+  map.run(q.N, false, tick);
   { Tex t = mkTex(1024, 1024, GL_R8); tTS = t.id; fTS = mkFbo({tTS}); t = mkTex(256, 128, GL_RGBA16F); tSky = t.id; fSky = mkFbo({tSky}); }
   tick("Städte und Flugplätze …", .65); world = new World(std::move(map.H), q.N, std::move(map.matPx), map.MN); world->nz = map.nz.data(); initGeo(); initCars(); tick("Bäume wachsen …", .72); bakeFlora(q.fl); tick("Flugzeug …", .78); initAircraft(); tick("Instrumente …", .86); initPanelTex(); initShadow(); initEnv(); initTrails(); resize();
   for (int i = 0; i < P_COUNT; i++) { progsPoll(i); if (i % 4 == 0) tick("Shader werden fertiggestellt …", .88 + i / double(P_COUNT) * .1); }
@@ -73,13 +77,19 @@ void Renderer::initEnv() { // cube map around the aircraft for the reflections
   E.z = mkTex(n, n, GL_DEPTH_COMPONENT32F, {.filt = GL_NEAREST}).id; static const signed char ax[6][9] = {{0, 0, -1, 0, -1, 0, 1, 0, 0}, {0, 0, 1, 0, -1, 0, -1, 0, 0}, {1, 0, 0, 0, 0, 1, 0, 1, 0}, {1, 0, 0, 0, 0, -1, 0, -1, 0}, {1, 0, 0, 0, -1, 0, 0, 0, 1}, {-1, 0, 0, 0, -1, 0, 0, 0, -1}};
   for (int i = 0; i < 6; i++) { for (int d = 0; d < 2; d++) { GLuint f; glGenFramebuffers(1, &f); glBindFramebuffer(GL_FRAMEBUFFER, f); glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, E.t, 0); if (!d) glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, E.z, 0); (d ? E.f[i].b : E.f[i].a) = f; } auto *a = ax[i]; E.f[i].R = {{double(a[0]), double(a[3]), -double(a[6]), double(a[1]), double(a[4]), -double(a[7]), double(a[2]), double(a[5]), -double(a[8])}}; } bindTex(25, 0, C);
 }
+#ifdef __EMSCRIPTEN__ // WebGL 2 has no textures with several samples per pixel, only renderbuffers
+GLuint Renderer::msTex(int a, int b) { GLuint t; glGenRenderbuffers(1, &t); glBindRenderbuffer(GL_RENDERBUFFER, t); glRenderbufferStorageMultisample(GL_RENDERBUFFER, msN, GL_RGBA16F, a, b); return t; }
+void Renderer::msAttach(GLuint t) { glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, t); }
+#else
 GLuint Renderer::msTex(int a, int b) { GLuint t; glGenTextures(1, &t); glActiveTexture(GL_TEXTURE29); glBindTexture(GL_TEXTURE_2D_MULTISAMPLE, t); glTexImage2DMultisample(GL_TEXTURE_2D_MULTISAMPLE, msN, GL_RGBA16F, a, b, GL_TRUE); return t; }
+void Renderer::msAttach(GLuint t) { glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D_MULTISAMPLE, t, 0); }
+#endif
 void Renderer::resize() {
   const double dpr = std::min(view_scale(), q.dpr), css = view_scale(); outW = view_w(); outH = view_h(); const double s = q.scale * autoScale * dpr / css; const int W = std::max(64, int(jsRound(outW * s))), Hh = std::max(64, int(jsRound(outH * s))); scNow = autoScale; if (W == w && Hh == h) return; w = W; h = Hh;
   if (!rtT.empty()) { glDeleteTextures(int(rtT.size()), rtT.data()); glDeleteFramebuffers(int(rtF.size()), rtF.data()); glDeleteRenderbuffers(int(rtR.size()), rtR.data()); } rtT.clear(); rtF.clear(); rtR.clear();
   auto T = [&](int a, int b, GLenum f = GL_RGBA16F, GLenum fl = GL_LINEAR) { GLuint t = mkTex(a, b, f, {.filt = fl}).id; rtT.push_back(t); return t; }; auto Fb = [&](std::initializer_list<GLuint> t, GLuint d = 0) { GLuint f = mkFbo(t, d); rtF.push_back(f); return f; }; auto RT = [&](int a, int b) { GLuint t = T(a, b); return Rgba{t, Fb({t}), a, b}; };
-  GLint sm = 0; glGetIntegerv(GL_MAX_SAMPLES, &sm); sm = std::min(sm, q.msaa); auto rb = [&](GLenum f) { GLuint r; glGenRenderbuffers(1, &r); glBindRenderbuffer(GL_RENDERBUFFER, r); glRenderbufferStorageMultisample(GL_RENDERBUFFER, sm, f, w, h); rtR.push_back(r); return r; }; msN = std::max(sm, 1); msT = msTex(w, h); rtT.push_back(msT); GLuint d = rb(GL_DEPTH_COMPONENT32F);
-  glGenFramebuffers(1, &fMS); rtF.push_back(fMS); glBindFramebuffer(GL_FRAMEBUFFER, fMS); glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D_MULTISAMPLE, msT, 0); glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, d);
+  GLint sm = 0; glGetIntegerv(GL_MAX_SAMPLES, &sm); sm = std::min(sm, q.msaa); auto rb = [&](GLenum f) { GLuint r; glGenRenderbuffers(1, &r); glBindRenderbuffer(GL_RENDERBUFFER, r); glRenderbufferStorageMultisample(GL_RENDERBUFFER, sm, f, w, h); rtR.push_back(r); return r; }; msN = std::max(sm, 1); msT = msTex(w, h); (WEB ? rtR : rtT).push_back(msT); GLuint d = rb(GL_DEPTH_COMPONENT32F);
+  glGenFramebuffers(1, &fMS); rtF.push_back(fMS); glBindFramebuffer(GL_FRAMEBUFFER, fMS); msAttach(msT); glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, d);
   col.t = T(w, h); dep.t = T(w, h, GL_DEPTH_COMPONENT32F, GL_NEAREST); fRes = Fb({col.t}, dep.t); ac_ = RT(w, h); cmp = RT(w, h); tr = RT(w, h); see = RT(w, h); hi = RT(w, h); fHiD = Fb({hi.t}, dep.t);
   cw = (w + q.cdiv - 1) / q.cdiv; chh = (h + q.cdiv - 1) / q.cdiv; tCl = T(cw, chh); tCd = T(cw, chh); fCl = Fb({tCl, tCd}); for (auto &x : hist) x = RT(cw, chh); for (int i = 1; i <= 6; i++) bloom[i - 1] = RT(std::max(2, w >> i), std::max(2, h >> i)); ray = RT(std::max(2, w >> 2), std::max(2, h >> 2)); reset = true;
 }

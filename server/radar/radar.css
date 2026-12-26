@@ -106,6 +106,10 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 }
 @media (max-width: 400px) { .tools { grid-template-columns: 1fr; } }
 
+#world > div { align-self: center; }
+#play a { display: block; padding: 6px 13px; border-radius: 6px; background: var(--you); color: var(--ink); font-weight: 600; text-decoration: none; white-space: nowrap; }
+#play a:hover { background: #ffd65c; }
+@media (max-width: 560px), (hover: none) and (pointer: coarse) { #play { display: none; } } /* the game needs a keyboard */
 #aOpen { padding: 5px 12px; border: 1px solid rgb(255 255 255 / .35); border-radius: 6px; background: none; color: #fff; }
 #aOpen:hover { background: rgb(255 255 255 / .14); }
 #admin { width: min(400px, calc(100vw - 32px)); padding: 18px; border: 0; border-radius: 8px; color: var(--ink); box-shadow: 0 8px 40px rgb(20 35 50 / .4); }

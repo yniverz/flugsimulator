@@ -44,6 +44,7 @@ nativ/
   core/              shared game code (C++20), no system headers
   platform/mac/      window, input, sound output, text, speech, gamepad (Objective-C++)
   platform/win/      the same for Windows (Win32)
+  platform/web/      the same for the browser (Emscripten), see section 11
   tests/             number and image comparisons with the original
   build/             output (can be deleted)
 ```
@@ -283,6 +284,13 @@ Learned: never index past a struct member (`(&v.x)[i]`), the optimiser breaks it
 2. **Phase 12:** test on a real Windows PC together with the user.
 3. **AI traffic (user's wish, 2026-12-25): first version done,** see below. Ideas left: sound of planes that are not in focus, radio, traffic symbols on the navigation display, planes from files as traffic, wind-dependent runway, pushing tug.
 4. **Multiplayer (user's wish, 2026-12-25): first version done,** see above. Ideas left: chat, list of players on the map, saving the world of the server over a restart.
+
+- **Browser version from the C++ code (user's wish, 2026-12-26).** `make web` compiles the same core with Emscripten into one page, `build/web/Flugsimulator-Browser.html`; `platform/web/` is its system layer. Section 1 still holds for the original, which stays frozen.
+  - WebGL 2 is OpenGL ES 3.0. Differences: `core/gl.h` (first line of the shaders `GLSL_HEAD`, small substitutes), `#ifdef GL_ES` in the shader patches, `#ifdef __EMSCRIPTEN__` or `WEB` in the core. No textures with several samples: the picture is resolved by `glBlitFramebuffer` (plain average instead of weighted by brightness). No `gl_SampleMask`: the glass of the planes uses alpha to coverage (`Renderer::glass`).
+  - Nothing may wait, the page has one thread. The frame limiter leaves out pictures (`Game::pace`). Only while loading `platPresent` hands over to the page, with Asyncify for the few functions named in `WASYNC` in the Makefile; a new function between `webMain` and `progress` has to be added there.
+  - Text: the browser draws each letter large, `platGlyph` follows its outline (marching squares). Sound: pieces of 10 ms lined up ahead of time, the lead grows after a gap. Files: IndexedDB. Settings are read before the game starts.
+  - The game server hands the page out (`server/game.js`) and marks it with `<meta name="flug-server" content=".">`; then the page writes the server's address into the settings before the start.
+  - Checked in Chromium with a software renderer: `node tests/web.js <dir> <native program>` (needs Playwright). Six views at 640 x 400, low quality: on average 1.3 to 4.8 of 255 away from the Linux program, only at edges and light points. CPU time of the game in the A320 cockpit at 1600 x 900: 8.9 ms per picture. **Not tested: real graphics cards, Firefox, Safari, gamepad, how it sounds.**
 
 ## 12. Planes as files, Boeing 747-8 (user's wish, 2026-12-25)
 
