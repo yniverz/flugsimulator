@@ -228,7 +228,7 @@ skinlow2 -9 1.12                    # ; from this distance on a level surface is
 skinnose .225 .245 .265 -8.05         # radome
 skinline 0 0 0 0
 flame 5.0 5.2 .45                   # reheat: z where it begins, length, share of it with the lowest stage
-seams 1 .55                         # joints of the skin: on, strength
+joints 1 .55                        # joints of the skin: on, strength
 crosshull -2.72 -.64 .36 2          # cross of the Bundeswehr: z, height, size, kind; on the wings: x, z, size, kind
 crosswing 3.30 2.55 1.15 2
 reghull -3.60 -1.84 -.80 -.48       # number on the hull, the cross stands in its middle

@@ -52,7 +52,7 @@ Materials: 0 propeller-plane hull, 1 white, 2 main colour, 3 black, 4 metal, 5 t
 Material 60 takes its look from `[paint]`: `skintop r g b gloss`, `skinlow r g b height` (lower colour and where it begins), `skincamo r g b 1` (second colour in splinters),
 `skinnose r g b z` (colour in front of z), `skinline height slope halfwidth ribs`, `skinlow2 height distance` (the same height for material 62; from which distance from the centre on a level surface counts as wing; for a biplane the height between the wings and how far back the lettering below the lower wing sits),
 `mottle strength width`, `crosshull z y size`, `crosswing x z size core` (Balkenkreuz), `reghull` and `regwing` (field for the lettering: from, to, from, to) and `letters r g b` (fourth number 1 in jets).
-`crosshull` and `crosswing` with the fourth number 2: cross of the Bundeswehr. `finflag z height width height` (black, red and gold on the fin), `seams 1 strength` (joints of the skin), `flame z length share` (where the reheat flame begins, how long it is, how much of that with the lowest stage).
+`crosshull` and `crosswing` with the fourth number 2: cross of the Bundeswehr. `finflag z height width height` (black, red and gold on the fin), `joints 1 strength` (joints of the skin), `flame z length share` (where the reheat flame begins, how long it is, how much of that with the lowest stage).
 Colours are linear light, not the numbers of a colour picker: a picker value of 128 is about .22.
 
 ## Movement (`[move]`)
