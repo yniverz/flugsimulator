@@ -54,6 +54,7 @@ THEMES = {  # name -> folder, columns
 def release():
     s = get(OV + '?list-type=2&prefix=release/&delimiter=/').decode(); return sorted(re.findall(r'<Prefix>release/([\d.-]+)/', s))[-1]
 
+KEPT = {}  # lists of parts, long ones, read once
 class Overture:
     def __init__(s, cache, rel=None, log=print):
         s.log = log; f = os.path.join(cache, 'overture.json')
@@ -61,7 +62,8 @@ class Overture:
         s.rel = rel or release(); store(f, json.dumps({'release': s.rel}).encode()); s.dir = os.path.join(cache, 'overture', s.rel)
     def index(s, theme):  # every row group with its box
         f = os.path.join(s.dir, theme + '.json')
-        if os.path.exists(f): return json.load(open(f))
+        if f in KEPT: return KEPT[f]
+        if os.path.exists(f): KEPT[f] = json.load(open(f)); return KEPT[f]
         p = f'release/{s.rel}/' + THEMES[theme][0]; t = get(OV + '?list-type=2&max-keys=1000&prefix=' + p).decode(); files = list(zip(re.findall(r'<Key>([^<]+)', t), map(int, re.findall(r'<Size>(\d+)', t))))
         def one(kv):
             m = pq.ParquetFile(Remote(*kv), pre_buffer=False).metadata; g0 = m.row_group(0); at = {g0.column(i).path_in_schema: i for i in range(g0.num_columns)}; o = []

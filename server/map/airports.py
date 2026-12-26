@@ -1,6 +1,7 @@
 # Airfields: names and sizes from OurAirports, where the runways lie from OpenStreetMap (through Overture), what is missing there from OurAirports.
 import math, re
 import numpy as np, pyarrow.compute as pc, shapely
+from scipy.spatial import cKDTree
 from shapely.geometry import LineString, Point
 import geo, raster, sources as S
 
@@ -9,8 +10,17 @@ def num(s, d=0.):
     m = re.match(r'\s*([\d.]+)', str(s or '')); return float(m[1]) if m and m[1] != '.' else d
 def bearing(a, b): return math.degrees(math.atan2(b[0] - a[0], -(b[1] - a[1]))) % 360  # on the map, z points south
 def off(a, b): return abs((a - b + 180) % 360 - 180)
-def joined(l):  # pieces of one runway that lie in one line
-    l = list(l); i = 0
+def joined(l):  # pieces of one runway that lie in one line; only those whose ends are close can belong together, so each such group is looked at alone
+    l = list(l); up = list(range(len(l)))
+    def top(i):
+        while up[i] != i: up[i] = up[up[i]]; i = up[i]
+        return i
+    for a, b in cKDTree([q for r in l for q in r['p']]).query_pairs(41) if l else (): a, b = sorted((top(a // 2), top(b // 2))); up[b] = a
+    g = {}
+    for i, r in enumerate(l): g.setdefault(top(i), []).append(r)
+    return [r for i in sorted(g) for r in (chain(g[i]) if len(g[i]) > 1 else g[i])]
+def chain(l):
+    i = 0
     while i < len(l):
         for j in range(i + 1, len(l)):
             a, b = l[i], l[j]; h = bearing(a['p'][0], a['p'][1]); k = bearing(b['p'][0], b['p'][1]); d = min(off(h, k), off(h, k + 180))
