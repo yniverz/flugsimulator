@@ -74,11 +74,11 @@ node server.js --map muenchen.karte
 | Region | |
 |---|---|
 | `muenchen` | Munich to the Alps: 76 MB, about 4 minutes with 4 processor cores, for trying out |
-| `deutschland` | all of Germany: roughly 1 GB, more than an hour with 4 processor cores, several GB of downloads |
+| `deutschland` | all of Germany: 1.3 GB, about 65 minutes with 4 processor cores, before that about 20 minutes for 17 GB of downloads |
 | `--box 6.8 50.6 7.6 51.4 --name rheinland` | any part of Germany: west, south, east, north |
 
 - `--cache` is the folder for the downloads (reused next time), `--out` the one for the map, `--jobs` the number of processes. Each process needs up to 2 GB of memory.
-- The server reads tiles from the file when they are asked for, so it needs hardly more memory than without a map.
+- The server reads tiles from the file when they are asked for, so a large map needs little memory: about 170 MB in all with Germany and full traffic.
 - A player loads about 15 to 25 MB at the start and some more along the way, 20 MB for 100 km in an A320. Only the player decides whether the game keeps tiles on the disk; that is off at first.
 - **Tiles and the radar page can be loaded without the password.** They hold nothing but public data; positions of players are on the radar page as before.
 - The game in the browser cannot show the real world yet and says so; the radar page then has no button for it. Games older than this are told to update. The planes of the computer fly between the real airfields; slots from the tower exist only in the invented world.

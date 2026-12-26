@@ -431,7 +431,8 @@ Offline and on servers without a map nothing changes: the invented world, made b
 - Buildings are boxes with the real outline, size and, where known, height; roofs and fronts are invented. That includes airport terminals.
 - An ILS is assumed at medium and large airfields with a hard runway longer than 1,700 m, whether or not there is one in reality.
 - Runways, taxiways and stands are as complete as OpenStreetMap; small fields often have no taxiways, there planes park next to the runway.
-- Planes of the computer sometimes pass each other closer on the ground than real ones would (about 5 close calls per hour of full traffic around Munich).
+- Planes of the computer sometimes pass each other closer on the ground than real ones would (about 5 close calls per hour of full traffic around Munich, 1 in the hour tried over all of Germany).
+- Land below sea level is raised to 0.8 m by the builder, because the game takes height 0 for the sea in about 30 places (`jsMax(height, 0)`) and some shaders. Open-cast mines such as Hambach are therefore much too shallow. The file format could hold down to -512 m.
 - The sun stands as in the invented world, not by date and latitude.
 - The version for the browser is refused by servers with a map: the real world uses texture slots 32 to 38 on top of the others, WebGL 2 promises only 32. The slots would have to be shared between programs, and `platFetch` be written for the browser.
 - The place search was tested with a stand-in that answers as Photon's documentation describes, not with a real Photon server.
