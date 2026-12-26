@@ -17,7 +17,7 @@ std::string netUrl(std::string s) {
 namespace {
 std::vector<std::string> fields(const std::string &m) { std::vector<std::string> o; size_t i = 1; for (;;) { const size_t e = m.find('\n', i); o.push_back(m.substr(i, e == std::string::npos ? e : e - i)); if (e == std::string::npos) return o; i = e + 1; } }
 double numOf(const std::vector<std::string> &f, size_t i, double a, double b, double d = 0) { if (i >= f.size()) return d; const double v = fileNum(f[i].c_str()); return v >= a && v <= b ? v : d; }
-std::string cut(const std::string &s, size_t n) { std::string o; size_t k = 0; for (const char *p = s.c_str(); *p && k < n; k++) { const char *q = p; const uint32_t c = utf8(p); if (c >= 32 && c != 127) o.append(q, size_t(p - q)); } return o; }
+std::string cut(const std::string &s, size_t n) { std::string o; size_t k = 0; for (const char *p = s.c_str(); *p && k < n; k++) { const char *q = p; const uint32_t c = utf8(p); if (c >= 32 && c != 0xFFFD && c != 127) o.append(q, size_t(p - q)); } return o; }
 }
 static const char *const HOW[6] = {"Boden", "Wasser", "Struktur", "Hindernis", "Bäume", "Zusammenstoß"}; // kinds of impact as Wreck reads them from the text
 // ---------------------------------------------------------------- connection

@@ -353,3 +353,40 @@ Fitted by an optimiser within physical limits: drag, wing efficiency, thrust ove
 Estimates without a document: roll rates (except A320), moments of inertia, tail sizes, stall speeds of the A320 and 747 without flaps, landing distance of the Me 262 (the game needs 850 m from 15 m, the handbook asks for a runway of 1,140 to 1,330 m).
 Not modelled: mixture lever, icing, engine limits over time, step climbs by themselves (a full 747 reaches about 34,800 ft and higher only after burning fuel).
 
+## 15. The real world (user's wish, 2026-12-26)
+
+Offline and on servers without a map nothing changes: the invented world, made by the program itself. A server started with `--map <file>.karte` gives out a piece of the real world, and the game streams it as tiles. Users decide in the menu whether tiles are kept on the disk (off by default; 500 MB, 1 or 2 GB).
+
+**Data** (`server/map/`, Python, only for building a map): Copernicus GLO-30 heights, ESA WorldCover 2021, Overture Maps (roads, railways, water, buildings, airport surfaces), OurAirports. All free, see the credits in `sources.py`; the game shows them in the menu, the radar page too. Photon is only a search for names and holds no terrain or roads, so the world cannot be made from it.
+
+**Flat map:** Lambert's conformal conic projection of EPSG:4839, x east, z south, metres, the same in `map/geo.py` and `place.js`. Distances are right to about 0.1 %. North of the map differs from true north by up to 4 degrees at the edges; all headings in the game are those of the map.
+
+**File** `<name>.karte`: `FLUGKARTE1\n`, u64 place and u32 length of the index, tiles, index (gzip JSON). The id is made from the contents, so a tile never changes under its address `/map/<id>/<key>`.
+
+| Key | Contents |
+|---|---|
+| `n_x_z` | 10.24 km, 512 x 512: heights in 1/8 m, shares of forest, fields, houses, bare ground, water and road |
+| `f_x_z`, `o` | the same for 81.92 km in 1/2 m, and the whole map every 640 m |
+| `v_x_z` | 5.12 km: roads, railways and streams as lines, aprons as triangles, buildings as boxes |
+| `airports`, `ground` | text: runways and towers; net of taxiways and stands |
+
+**In the game:** `realworld.*` (tiles, heights, surroundings), `real_gl.cpp` (textures that wrap around the plane, roads painted from above, buildings), `real.cpp` (entering and leaving, starts), `tilestore.*`, `inflate.*`. Physics count in metres of the whole map with double precision. The renderer has a movable origin (`World::org`, multiples of 81,920 m), so nothing trembles far from the middle. Shaders are variants made by `tools/patches_real.js`.
+
+**Protocol:** no new version. The game adds `karte1` to its greeting, the server adds id, name, credits and "can search places" to message `I`. `T`: planes of the computer nearby. `O`: search for a place and its answer. Older games are refused by servers with a map, with an explanation.
+
+**Planes of the computer:** `server/flights.js`, not `airtraffic.cpp`: that one knows only three airports and their fixed taxiways. Stand, push-back, taxi, take-off, route, approach, back to a stand; one plane at a time on a runway, 85 s or more between two landings. There is no tower for slots over the real world yet.
+
+**Tests:** `build/linux/flugsimulator --real <address> views=<file> out=<folder>` renders places and flies starts (options in `app.cpp`), `MAP=<file> node tests/net.js <program>`, `node server/tools/test_flights.js <map> [hours] [level]`, `node server/tools/test_radar.js`. Damaged maps and damaged messages were tried against a build with address and undefined behaviour checks.
+
+**Known limits**
+
+- Roads and railways lie on the ground: no bridges or tunnels. Heights come from a 30 m grid, so steep ridges are rounder than in reality.
+- Trees and roofs are removed from the heights by calculation; a few metres of error remain, mostly in dense forest.
+- Buildings are boxes with the real outline, size and, where known, height; roofs and fronts are invented. That includes airport terminals.
+- An ILS is assumed at medium and large airfields with a hard runway longer than 1,700 m, whether or not there is one in reality.
+- Runways, taxiways and stands are as complete as OpenStreetMap; small fields often have no taxiways, there planes park next to the runway.
+- Planes of the computer sometimes pass each other closer on the ground than real ones would (about 5 close calls per hour of full traffic around Munich).
+- The sun stands as in the invented world, not by date and latitude.
+- The place search was tested with a stand-in that answers as Photon's documentation describes, not with a real Photon server.
+
+**Next, as a change of its own: page for planning a flight.** A map before the flight, in place of most of the present menu: choose plane, airfield, stand, runway and destination on the map. It can build on `realStart`, `findFields`, `findPlaces` and the tiles.

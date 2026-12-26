@@ -88,7 +88,9 @@ void Ctx2D::stroke() {
   R.run(s.cx0, s.cy0, s.cx1, s.cy1, [&](int y, int a, int b, const float *k) { row(*c, s, P, y, a, b, k); });
 }
 // ---------------------------------------------------------------- text
-uint32_t utf8(const char *&p) { const unsigned char *q = (const unsigned char *)p; if (*q < 0x80) { p++; return *q; } if (*q < 0xE0) { p += 2; return (q[0] & 31) << 6 | (q[1] & 63); } if (*q < 0xF0) { p += 3; return (q[0] & 15) << 12 | (q[1] & 63) << 6 | (q[2] & 63); } p += 4; return (q[0] & 7) << 18 | (q[1] & 63) << 12 | (q[2] & 63) << 6 | (q[3] & 63); }
+uint32_t utf8(const char *&p) { // next character; a broken one gives U+FFFD and never leads past the end of the text
+  const unsigned char c = (unsigned char)*p++; if (c < 0x80) return c; const int n = c >= 0xF0 ? 3 : c >= 0xE0 ? 2 : c >= 0xC0 ? 1 : 0; uint32_t v = c & (n == 3 ? 7 : n == 2 ? 15 : 31); for (int i = 0; i < n; i++) { if ((*p & 0xC0) != 0x80) return 0xFFFD; v = v << 6 | (*p++ & 63); } return n ? v : 0xFFFD;
+}
 int utf8len(const std::string &s) { int n = 0; for (unsigned char c : s) n += (c & 0xC0) != 0x80; return n; }
 const Glyph &glyph(int face, int weight, uint32_t cp) { static std::map<uint64_t, Glyph> cache; const uint64_t k = uint64_t(face) << 48 | uint64_t(weight) << 32 | cp; auto it = cache.find(k); if (it != cache.end()) return it->second; Glyph g; if (!platGlyph(face, weight, cp, g)) platGlyph(face, weight, '?', g); return cache[k] = std::move(g); }
 double Ctx2D::measureText(const std::string &t) const { double w = 0; for (const char *q = t.c_str(); *q;) w += glyph(s.face, s.weight, utf8(q)).adv; return w * s.size; }

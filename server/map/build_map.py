@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Builds the real world for the multiplayer server from open data (see sources.py) and writes it into one file.
-#   pip install numpy scipy rasterio pyarrow shapely mapbox_earcut
+#   pip install numpy scipy rasterio pyarrow "shapely>=2.1"
 #   python3 build_map.py muenchen            Munich to the Alps, for trying out
 #   python3 build_map.py deutschland         all of Germany
 #   python3 build_map.py --box 6.8 50.6 7.6 51.4 --name rheinland      any part of Germany and what is close to it

@@ -15,6 +15,8 @@ It listens on port 8747. In the game: menu, *Mehrspieler*, enter name, address a
 | `--wx 1 --hour 10 --wind 6 --wdir 100 --turb 0.15 --ai 2` | world at the start: weather 0 to 6 as in the menu, time, wind in knots and direction, turbulence 0 to 1, traffic 0 to 3 |
 | `--password ...` | players have to enter this password; better as the environment variable `PASSWORD`, because everybody on the machine can see the options of a running program |
 | `--fixed` | players cannot change weather, time and traffic |
+| `--map <file>.karte` | fly over the real world instead of the invented one, see [The real world](#the-real-world) (also `MAP`) |
+| `--photon https://...` | search for places in the menu through this [Photon](https://github.com/komoot/photon) server, only with `--map` (also `PHOTON`) |
 | `--no-radar` | no flight radar, a browser only gets the number of players |
 
 ## Which address to type in
@@ -37,10 +39,43 @@ Good to know:
 - The planes of the computer fly on the server all the time, so there is something to see without players too.
 - A player has a destination only after asking the tower for a landing time in the game.
 - Distances and times are estimates, usually right to within a minute. With games older than the tower the way ahead is estimated too, and planes that have to wait for the runway arrive later than shown.
+- With `--map` it shows the real world, drawn in the browser from the same tiles as in the game.
 - It needs `radar.js` and the folder `radar/` next to `server.js`. Without them the server works as before, only without the map. Without `traffic.js`, `traffic.wasm` and `heights.bin` there are no planes of the computer.
 - About 7 KB/s for each open page with full traffic, at most 200 pages at once.
 
 `node tools/test_radar.js` tests it without the game. `tools/make_map.js` draws the map again from the game's world, only needed when the world changes.
+
+## The real world
+
+The map is built once, on any computer, and is then a single file:
+
+```bash
+pip install numpy scipy rasterio pyarrow "shapely>=2.1"
+```
+
+```bash
+python3 map/build_map.py muenchen
+```
+
+```bash
+node server.js --map muenchen.karte
+```
+
+| Region | |
+|---|---|
+| `muenchen` | Munich to the Alps: 76 MB, about 4 minutes with 4 processor cores, for trying out |
+| `deutschland` | all of Germany: @DE@ |
+| `--box 6.8 50.6 7.6 51.4 --name rheinland` | any part of Germany: west, south, east, north |
+
+- `--cache` is the folder for the downloads (reused next time), `--out` the one for the map, `--jobs` the number of processes. Each process needs up to 2 GB of memory.
+- The server reads tiles from the file when they are asked for, so it needs hardly more memory than without a map.
+- A player loads about 15 to 25 MB at the start and some more along the way, 20 MB for 100 km in an A320. Only the player decides whether the game keeps tiles on the disk; that is off at first.
+- **Tiles and the radar page can be loaded without the password.** They hold nothing but public data; positions of players are on the radar page as before.
+- Games older than this are told to update. The planes of the computer fly between the real airfields; slots from the tower exist only in the invented world.
+- With `--photon` players can search for towns, mountains and streets and start there. What they type goes from this server to the Photon server, the games themselves never contact it.
+- Data: heights © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; ESA WorldCover 2021 (CC BY 4.0); Overture Maps Foundation and © OpenStreetMap contributors (ODbL); OurAirports. The game and the radar page show this. Whoever passes on a map file has to keep these notes, and the parts from OpenStreetMap stay under the ODbL.
+
+`node tools/test_flights.js <file>.karte` tries out the planes of the computer in fast motion.
 
 ## Behind a web server
 

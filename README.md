@@ -2,7 +2,7 @@
 
 A realistic flight simulator in two versions that share one design:
 
-- **Native** ([`nativ/`](nativ/)): C++20 and OpenGL 4.1, a single program of about 1.3 MB without any libraries beyond the system's own. macOS on Apple Silicon, Windows 10 and 11 (64 bit), and Linux (X11).
+- **Native** ([`nativ/`](nativ/)): C++20 and OpenGL 4.1, a single program of about 2 MB (1.6 to 2.7 MB depending on the system) without any libraries beyond the system's own. macOS on Apple Silicon, Windows 10 and 11 (64 bit), and Linux (X11).
 - **Browser** ([`Flugsimulator.html`](Flugsimulator.html)): the original, one static HTML file. Download it and open it, no server needed.
 
 The game's interface is in German.
@@ -17,6 +17,7 @@ The game's interface is in German.
 - **Autopilot** with ILS approach and automatic landing in the jets; Airbus fly-by-wire or a conventional yoke
 - **Air traffic:** planes of the computer park, taxi, take off, fly and land at all three airports, airliners pass high above. Click one in an outside view (or press Tab) and the cameras follow it; the tower shows the planned order and gives you your own slot
 - **Multiplayer:** everybody on a server flies in the same world, with shared weather, time and air traffic; own plane files are passed on automatically. See [server/README.md](server/README.md)
+- **The real world**, on servers that have a map: terrain, forests, roads, buildings and airfields of Germany at their true places, streamed while flying. See [server/README.md](server/README.md#the-real-world)
 - **World** with towns, moving traffic, bridges, airports, mountains and sea, by day and night and in different weather
 - **Crashes** with break-up, fire and debris, contrails, exhaust shimmer, Doppler sound
 - **Cameras:** cockpit, chase, orbit, a spectator with a telephoto lens and a free camera
@@ -103,6 +104,7 @@ The full list is in the game's help.
 | `nativ/platform/` | window, input, sound output and text for each system |
 | `nativ/flugzeuge/` | the planes |
 | `nativ/tools/`, `nativ/tests/` | shader export, plane tools, comparisons |
+| `server/`, `server/map/` | multiplayer server; builder for maps of the real world |
 | `nativ/PLAN.md` | working notes: architecture, decisions, test commands |
 
 The browser version stays frozen: the native build reads its shaders and `make check` verifies its fingerprints.
