@@ -84,6 +84,7 @@ What is different in the browser:
 - Settings and your own planes are kept by the browser. Deleting the data of the page deletes them too.
 - Sound starts with the first click or key. Keys such as Ctrl + W still belong to the browser; it asks before a flight gets lost.
 - Multiplayer: a page loaded with `https://` can only reach servers with encryption (`wss://`).
+- The real world of a server is loaded again each time you connect: the browser version does not keep tiles on the disk.
 - Edges against very bright surfaces are a little rougher, because WebGL does not give access to the single samples of a pixel.
 - It does not update itself: load the new file.
 

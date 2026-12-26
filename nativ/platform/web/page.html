@@ -24,6 +24,7 @@ var Module = (() => {
     fail(t) { $('msg').textContent = t; $('msg').hidden = false; },
     onAbort() { if ($('msg').hidden) M.fail('Das Spiel ist abgestürzt. Bitte die Seite neu laden.'); },
     store(n, s) { files.set(n, s); if (db) try { db.transaction('files', 'readwrite').objectStore('files').put(s, n); } catch (e) { console.log(e); } }, // without a database (private window) it lasts until the page is closed
+    remove(n) { files.delete(n); if (db) try { db.transaction('files', 'readwrite').objectStore('files').delete(n); } catch (e) { console.log(e); } },
     drop(l) { for (const f of l) if (f.size <= 4 << 20) f.text().then(t => { M.dropped = [f.name, t]; M.ccall('webDrop'); }); },
     onRuntimeInitialized() {
       let open = true; const go = () => { if (open) { open = false; own(); M.done = M.ccall('webMain', 'number', ['string'], [(window.flugArgs || []).join('\n')], { async: true }); } };

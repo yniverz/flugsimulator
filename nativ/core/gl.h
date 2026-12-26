@@ -20,6 +20,7 @@ inline void glDrawBuffer(GLenum b) { glDrawBuffers(1, &b); }
 #else
 #define GLSL_HEAD "#version 410 core\n"
 #endif
+inline GLenum glFloatLinear = GL_R32F; // one number per point, smooth in between; the browser version falls back to GL_R16F on graphics cards that cannot do this with 32 bits
 #ifndef GL_TEXTURE_MAX_ANISOTROPY_EXT
 #define GL_TEXTURE_MAX_ANISOTROPY_EXT 0x84FE
 #endif

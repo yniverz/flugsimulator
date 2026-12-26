@@ -53,7 +53,7 @@ function message(c, m) {
     const want = crypto.createHash('sha256').update(c.nonce + '\n' + PASS).digest(), got = Buffer.from(m.toString('latin1', 1, 65), 'hex'); c.nonce = ''; if (got.length === 32 && crypto.timingSafeEqual(want, got)) return clients.size >= MAX ? c.end('Der Server ist voll') : join(c, c.wish); log('wrong password'); setTimeout(() => c.end('Falsches Passwort'), 1000); return;
   }
   if (!c.id) { // the first message has to say which version it is and who
-    if (k !== 'H') return c.end('Kein Flugsimulator'); const f = F(); if (!(+f[0] >= OLDEST && +f[0] <= PROTO)) return c.end(!(+f[0] > PROTO) ? 'Dein Spiel ist zu alt für diesen Server. Im Menü ganz unten kannst du es aktualisieren' : 'Der Server ist älter als dein Spiel'); if (map && f[2] === 'browser') return c.end('Dieser Server fliegt über der echten Welt. Das können bisher nur die Programme für Windows, Mac und Linux, nicht das Spiel im Browser'); if (map && f[2] !== 'karte1') return c.end('Dieser Server fliegt über der echten Welt, dafür ist dein Spiel zu alt. Im Menü ganz unten kannst du es aktualisieren'); if (clients.size >= MAX) return c.end('Der Server ist voll');
+    if (k !== 'H') return c.end('Kein Flugsimulator'); const f = F(); if (!(+f[0] >= OLDEST && +f[0] <= PROTO)) return c.end(!(+f[0] > PROTO) ? 'Dein Spiel ist zu alt für diesen Server. Im Menü ganz unten kannst du es aktualisieren' : 'Der Server ist älter als dein Spiel'); if (map && f[2] !== 'karte1') return c.end('Dieser Server fliegt über der echten Welt, dafür ist dein Spiel zu alt. Im Menü ganz unten kannst du es aktualisieren'); if (clients.size >= MAX) return c.end('Der Server ist voll');
     if (PASS) { c.wish = f[1]; c.nonce = crypto.randomBytes(16).toString('hex'); return c.text('C', c.nonce); } return join(c, f[1]);
   }
   switch (k) {
@@ -82,7 +82,7 @@ if (traffic) { setInterval(() => traffic.step(), 33); setInterval(() => { const 
 
 // ---------------------------------------------------------------- HTTP
 let game = null; if (!process.argv.includes('--no-game')) try { game = require('./game.js')({ log }); } catch (e) { log('no game for the browser:', e.message); }
-if (!process.argv.includes('--no-radar')) try { radar = require('./radar.js')({ clients, now, world, log, real: map, flights, game: !!game && !map /* the browser version cannot show the real world yet */ }); } catch (e) { log('no radar page:', e.message); } // the live map, see radar.js; the game works without it
+if (!process.argv.includes('--no-radar')) try { radar = require('./radar.js')({ clients, now, world, log, real: map, flights, game: !!game }); } catch (e) { log('no radar page:', e.message); } // the live map, see radar.js; the game works without it
 let admin = null; try { admin = require('./update.js').admin({ log, online: () => clients.size, restart: () => stop(75) }); } catch (e) { log('no updates in the browser:', e.message); }
 function stop(code) { if (process.send && code) process.send({ world: { ...world, hour: hour() } }); server.close(); for (const c of clients.values()) c.end(); setTimeout(() => process.exit(code), 400); } // without a reason: the games connect again by themselves
 const server = http.createServer((q, r) => { if (map && map.http(q, r)) return; if (admin && admin(q, r)) return; if (game && game(q, r)) return; if (radar && radar.http(q, r)) return; r.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }); r.end(`Flugsimulator: Server läuft, ${clients.size} online\n`); });

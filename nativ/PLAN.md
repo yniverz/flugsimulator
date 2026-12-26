@@ -422,7 +422,14 @@ Offline and on servers without a map nothing changes: the invented world, made b
 
 **Planes of the computer:** `server/flights.js`, not `airtraffic.cpp`: that one knows only three airports and their fixed taxiways. Stand, push-back, taxi, take-off, route, approach, back to a stand; one plane at a time on a runway, 85 s or more between two landings. There is no tower for slots over the real world yet.
 
-**Tests:** `build/linux/flugsimulator --real <address> views=<file> out=<folder>` renders places and flies starts (options in `app.cpp`), `MAP=<file> node tests/net.js <program>`, `node server/tools/test_flights.js <map> [hours] [level]`, `node server/tools/test_radar.js`. Damaged maps and damaged messages were tried against a build with address and undefined behaviour checks.
+**In the browser:** the same code, no variants of the shaders.
+
+- WebGL 2 promises 32 texture units, 16 of them for each kind of shader. One unit holds one texture of each kind (plain, array, 3D, cube) at the same time, so the seven of the real world share units whose other user has a different kind and is never read by the same program (`program.h`); nothing is bound again in between. The ground needs 15 in the fragment shader, the trees 7 in the vertex shader: **one more texture for the ground is possible, not two.**
+- Smooth reading of 32-bit numbers (heights of the far level and the overview) is an extension in WebGL. Without it `glFloatLinear` switches to 16 bits: distant heights in steps of up to 2 m.
+- `platFetch` uses `fetch` with `no-store`, otherwise the browser itself would keep the tiles on the disk. Tiles allow every origin and the page may load from every server, because the player can type in another one than the one that handed out the page.
+- Checked in Chromium with a software renderer, map `muenchen`, 640 x 400, low quality: eight places and a flight, on average 1.8 to 4.4 of 255 away from the Linux program outside, 4 to 9 in cockpits (letters on the screen, clouds), only at edges, letters, points of light and clouds. Nothing on the ground is missing. A flight of 205 s that loads tiles and moves the origin: game without drawing 9.4 ms per picture (native 5.5), 99.9 % below 29 ms, longest 64 ms; one tile at most 19 ms. Memory of the program 370 MB with low, 530 MB with high quality. Central Munich: about 1,440 calls to WebGL per picture. **Not tested: real graphics cards, Firefox, Safari.**
+
+**Tests:** `node tests/web.js <dir> <native program> real=<address>` compares places in the browser with the native program and reports every use of a texture unit above 31. `build/linux/flugsimulator --real <address> views=<file> out=<folder>` renders places and flies starts (options in `app.cpp`), `MAP=<file> node tests/net.js <program>`, `node server/tools/test_flights.js <map> [hours] [level]`, `node server/tools/test_radar.js`. Damaged maps and damaged messages were tried against a build with address and undefined behaviour checks.
 
 **Known limits**
 
@@ -434,7 +441,7 @@ Offline and on servers without a map nothing changes: the invented world, made b
 - Planes of the computer sometimes pass each other closer on the ground than real ones would (about 5 close calls per hour of full traffic around Munich, 1 in the hour tried over all of Germany).
 - Land below sea level is raised to 0.8 m by the builder, because the game takes height 0 for the sea in about 30 places (`jsMax(height, 0)`) and some shaders. Open-cast mines such as Hambach are therefore much too shallow. The file format could hold down to -512 m.
 - The sun stands as in the invented world, not by date and latitude.
-- The version for the browser is refused by servers with a map: the real world uses texture slots 32 to 38 on top of the others, WebGL 2 promises only 32. The slots would have to be shared between programs, and `platFetch` be written for the browser.
+- The version for the browser does not keep tiles on the disk: `platLoad` and `platSave` know only text and have to answer at once, which IndexedDB cannot do with this much data.
 - The place search was tested with a stand-in that answers as Photon's documentation describes, not with a real Photon server.
 
 **Next, as a change of its own: page for planning a flight.** A map before the flight, in place of most of the present menu: choose plane, airfield, stand, runway and destination on the map. It can build on `realStart`, `findFields`, `findPlaces` and the tiles.
