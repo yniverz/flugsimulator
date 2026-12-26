@@ -8,7 +8,7 @@
 # The result is <name>.karte; start the server with: node server.js --map <name>.karte
 import argparse, gzip, hashlib, json, math, multiprocessing as mp, os, struct, sys, time, zlib
 import numpy as np, pyarrow as pa, pyarrow.compute as pc, shapely
-import airports, geo, raster, sources as S
+import airports, geo, raster, sources as S, vector
 from raster import CELL, FCELL, FTILE, NT, OCELL, Q, TILE
 
 REGIONS = {'muenchen': ('München und Alpen', (10.85, 47.42, 12.55, 48.52)), 'deutschland': ('Deutschland', (5.85, 47.25, 15.05, 55.10))}
@@ -59,6 +59,7 @@ def block(job):
         for i in range(nb):
             if (bx + i, bz + j) not in want: continue
             s = np.s_[j * NT:(j + 1) * NT, i * NT:(i + 1) * NT]; o.append((f'n_{bx + i}_{bz + j}', tile(h[s], [a[s] for a in sh])))
+    o += [(f'v_{x}_{z}', d) for (x, z), d in vector.tiles(ov, bb, [(2 * (bx + i) + u, 2 * (bz + j) + v) for j in range(nb) for i in range(nb) if (bx + i, bz + j) in want for v in (0, 1) for u in (0, 1)], pavement).items()]
     return o, info, (bx, bz, h[::16, ::16].astype('f4'), [a[::16, ::16] for a in sh])
 
 def main():
@@ -73,8 +74,8 @@ def main():
     for t in ('infra', 'water', 'segment', 'building'): ov.fetch(t, wide)
     deg = [box_deg(i * TILE, j * TILE, (i + 1) * TILE, (j + 1) * TILE, 3600) for i, j in want]; one = lambda s: sorted({(la, lo) for b in deg for la in range(int(math.floor(b[1] / s)) * s, int(math.floor(b[3])) + 1, s) for lo in range(int(math.floor(b[0] / s)) * s, int(math.floor(b[2])) + 1, s)})
     S.fetch_all(a.cache, 'dem', one(1), log); S.fetch_all(a.cache, 'wc', one(3), log); log('everything is here')
-    ap, areas, _ = airports.build(a.cache, ov, wide, log); ap = [q for q in ap if (math.floor(q['x'] / TILE), math.floor(q['z'] / TILE)) in want]; strips = [(g if g.area < 4e7 else None) for g in areas]; strips = [g for g in strips if g] + [shapely.LineString(r['p']).buffer(r['w'] / 2 + 60) for q in ap for r in q['runways']]
-    os.makedirs(a.out, exist_ok=True); pk = Pack(os.path.join(a.out, key + '.karte')); jobs = [(a.cache, ov.rel, i, j, nb, want, [g for g in strips if g.intersects(shapely.box(i * TILE - 4000, j * TILE - 4000, (i + nb) * TILE + 4000, (j + nb) * TILE + 4000))], None) for j in range(z0 - z0 % nb, z1 + 1, nb) for i in range(x0 - x0 % nb, x1 + 1, nb) if any((i + u, j + v) in want for u in range(nb) for v in range(nb))]
+    ap, areas, items = airports.build(a.cache, ov, wide, log); taxi = vector.taxiways(items, ap); ap = [q for q in ap if (math.floor(q['x'] / TILE), math.floor(q['z'] / TILE)) in want]; strips = [(g if g.area < 4e7 else None) for g in areas]; strips = [g for g in strips if g] + [shapely.LineString(r['p']).buffer(r['w'] / 2 + 60) for q in ap for r in q['runways']]
+    os.makedirs(a.out, exist_ok=True); pk = Pack(os.path.join(a.out, key + '.karte')); jobs = [(a.cache, ov.rel, i, j, nb, want, [g for g in strips if g.intersects(shapely.box(i * TILE - 4000, j * TILE - 4000, (i + nb) * TILE + 4000, (j + nb) * TILE + 4000))], [q for q in taxi if q[0].intersects(shapely.box(i * TILE - 100, j * TILE - 100, (i + nb) * TILE + 100, (j + nb) * TILE + 100))]) for j in range(z0 - z0 % nb, z1 + 1, nb) for i in range(x0 - x0 % nb, x1 + 1, nb) if any((i + u, j + v) in want for u in range(nb) for v in range(nb))]
     jobs = [(q[0], q[1], q[2], q[3], q[4], {w for w in want if 0 <= w[0] - q[2] < nb and 0 <= w[1] - q[3] < nb}, q[6], q[7]) for q in jobs]; small = []; n = 0
     with mp.get_context('spawn').Pool(a.jobs, maxtasksperchild=8) as pool:
         for out, info, s in pool.imap_unordered(block, jobs):

@@ -67,6 +67,7 @@ void platNetClose() { if (!cur) return; cur->stop = true; if (write(cur->wake[1]
 #include <cstdio>
 #include <sys/stat.h>
 #include <sys/wait.h>
+#include <spawn.h>
 namespace { struct Get { std::mutex m; std::string d, err; int state = 1; }; std::shared_ptr<Get> get; }
 void platGet(const char *url, size_t max) {
   auto g = get = std::make_shared<Get>(); std::thread([g, u = std::string(url), max] {
@@ -93,7 +94,7 @@ namespace { struct Tiles { std::mutex m; std::vector<std::pair<int, std::pair<in
 void platFetchStop() { std::lock_guard<std::mutex> l(tiles.m); tiles.gen++; tiles.done.clear(); }
 void platFetch(int id, const char *url, size_t max) {
   int gen; { std::lock_guard<std::mutex> l(tiles.m); gen = tiles.gen; } std::thread([id, gen, max, u = std::string(url)] {
-    std::string d; int st = 0, p[2]; const std::string lim = std::to_string(max); if (!pipe2(p, O_CLOEXEC)) { const pid_t c = fork(); if (!c) { dup2(p[1], 1); const int n = open("/dev/null", O_WRONLY); dup2(n, 2); execlp("curl", "curl", "-sS", "--connect-timeout", "10", "--max-time", "120", "--max-filesize", lim.c_str(), "-w", "%{http_code}", "--", u.c_str(), (char *)nullptr); _exit(127); } close(p[1]);
+    std::string d; int st = 0, p[2]; const std::string lim = std::to_string(max); if (!pipe2(p, O_CLOEXEC)) { /* not fork(): that copies the tables of the whole memory and stops the picture for a moment */ pid_t c = -1; const char *av[] = {"curl", "-sS", "--connect-timeout", "10", "--max-time", "120", "--max-filesize", lim.c_str(), "-w", "%{http_code}", "--", u.c_str(), nullptr}; posix_spawn_file_actions_t fa; posix_spawn_file_actions_init(&fa); posix_spawn_file_actions_adddup2(&fa, p[1], 1); posix_spawn_file_actions_addopen(&fa, 2, "/dev/null", O_WRONLY, 0); if (posix_spawnp(&c, "curl", &fa, nullptr, const_cast<char *const *>(av), environ)) c = -1; posix_spawn_file_actions_destroy(&fa); close(p[1]);
       if (c > 0) { char b[65536]; ssize_t n; while ((n = read(p[0], b, sizeof b)) > 0 && d.size() <= max) d.append(b, size_t(n)); close(p[0]); int w = -1; while (waitpid(c, &w, 0) < 0 && errno == EINTR) {} if (w == 0 && d.size() >= 3) { st = atoi(d.c_str() + d.size() - 3); d.resize(d.size() - 3); } } else close(p[0]); }
     if (st != 200) d.clear(); std::lock_guard<std::mutex> l(tiles.m); if (gen == tiles.gen) tiles.done.push_back({id, {st, std::move(d)}}); }).detach();
 }

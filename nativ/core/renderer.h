@@ -6,7 +6,7 @@
 #include "models.h"
 #include "cockpits.h"
 #include "world.h"
-struct RealWorld;
+struct RealWorld; struct VecTile;
 struct Quality { const char *name; int hi, N, env, envN, envS; double trees, treeN; int tn, fl, steps, cdiv; double scale, dpr; int msaa, sh; };
 extern const Quality QUAL[3];
 struct SkyEnv { double hour = 10, cover = .4, base = 1300, top = 2500, cirrus = .5, haze = 5e-6, hm = 1300, rain = 0, wet = 0, storm = 0; };
@@ -32,7 +32,7 @@ struct Renderer {
   bool bridgeSpots(V3 &arch, V3 &lng) const; void initTrails(); bool drawTrails(const Scene &S, const Rgba &h0); // trails.cpp
   std::map<int, bool> covered; /* tag: behind parts of the cockpit */ void probeCockpit(const std::vector<std::pair<int, V2>> &at); /* asks at some places of the picture (0 to 1, y up); the answer comes some pictures later, so nothing has to wait */ struct { GLuint b = 0; int age = 0; std::vector<int> id; } probe;
   // the real world of a server (real_gl.cpp)
-  struct Land { Tex height, surf, mat, matB, far, farA, farB, ov, ovA; GLuint fSurf = 0, dig = 0, vL = 0, bL = 0; int nL = 0, oDyn = 0, nLm = 0, nFc = 0; World *world = nullptr; } land; /* what is not in use at the moment: the invented world, or nothing */ RealWorld *real() const; void enterReal(RealWorld *w); void leaveReal(); void realTick(); void realUni(const Program &u); int mipAge = 0; double bldR = 1; GLuint dig = 0; void realLights(); void swapLand();
+  struct Land { Tex height, surf, mat, matB, far, farA, farB, ov, ovA; GLuint fSurf = 0, dig = 0, vL = 0, bL = 0; int nL = 0, oDyn = 0, nLm = 0, nFc = 0; World *world = nullptr; } land; /* what is not in use at the moment: the invented world, or nothing */ RealWorld *real() const; void enterReal(RealWorld *w); void leaveReal(); void realTick(); void realUni(const Program &u); int mipAge = 0; double bldR = 1; struct Clip { double S = 0; int cx = 1 << 30, cz = 0; bool on = false; std::vector<V4> todo; /* rectangles in metres that have to be painted again */ } clip[3]; GLuint tRoad = 0, fRoad[3] = {}; void paintRoads(const V3 &cam); void vecGl(VecTile &t); void vecFree(VecTile &t); void drawVec(int pass, const V3 &cam, double R, const Program &u); void drawLamps(const V3 &cam); GLuint gbF[2] = {}, gbN[2] = {}; int bnF[2] = {}, bnN[2] = {}; /* unit buildings: with all details, and only walls and roof */ GLuint dig = 0; void realLights(); void swapLand();
   void drawRoute(const std::vector<V3> &l, double t); /* a line in the finished picture, faint behind hills and houses */ GLuint rtP = 0, rtV = 0, rtB = 0; int rtN = 0;
   void initCrash(); void drawWreck(Wreck &w, int pass, const V3 &cam, const V3 &base, double sunV); void drawParticles(Wreck &w, const V3 &cam, const Mat3 &R, double sunV, bool inside); // crash.cpp
   void initPanelTex(); void panelsFor(World *w); void panelTex(TypeGfx &t); // cockpit textures (panels.cpp)

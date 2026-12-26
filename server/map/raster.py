@@ -66,7 +66,7 @@ def near(cache, bx, bz, nb, water, lakes, roads, fields):  # block of nb x nb ne
     h = np.where(lv > 0, np.where(w > .3, lv, np.maximum(h, lv + .2)), h); sea = nd.uniform_filter((h < 1).astype('f4') * w, 9) > .4; h = np.where(sea & (w > .5), 0, np.maximum(h, .8))
     for s in fields:  # airfields: evened out
         if s.bounds[0] > x[-1] or s.bounds[2] < x[0] or s.bounds[1] > z[-1] or s.bounds[3] < z[0]: continue
-        k = nd.gaussian_filter(draw([s], x[0], z[0], m, CELL, 1), 3); h = h * (1 - k) + nd.gaussian_filter(h, 7) * k; f, bu = f * (1 - k), bu * (1 - .8 * k); cr = cr * (1 - k)
+        k = nd.gaussian_filter(draw([s], x[0], z[0], m, CELL, 1), 3); h = h * (1 - k) + nd.gaussian_filter(h, 7) * k; f, bu = f * (1 - k), bu * (1 - .8 * k); cr = cr * (1 - k); ba = np.where(k > .5, 1 / 15, ba)  # a trace of bare ground marks the airfield: the game puts no single trees there
     r = draw(roads, x[0], z[0], m, CELL, 4); land = 1 - w; o = slice(pad, pad + n); return h[o, o], [a[o, o] for a in (f * land, cr * land, bu * land, ba * land, w, r)], (float(np.median(cf)), float(np.median(cb)))
 def wide(cache, x0, z0, nx, nz, cell, step_dem, step_wc):  # coarse heights and shares anywhere
     x = np.arange(nx) * cell + x0; z = np.arange(nz) * cell + z0; X, Z = np.meshgrid(x, z); lon, lat = geo.inv(X, Z); h = np.zeros(X.shape, 'f4'); sh = np.zeros((4,) + X.shape, 'f4'); wa = np.ones(X.shape, 'f4')

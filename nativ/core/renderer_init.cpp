@@ -17,10 +17,12 @@ struct Box10 { // unit building: normalised position, normal, part, offset in me
   void q(const E (&P)[4], const V3 &n, double p) { for (int k : {0, 1, 2, 0, 2, 3}) { const E &e = P[k]; v.insert(v.end(), {e.x, e.y, e.z, n.x, n.y, n.z, p, e.ox, e.oy, e.oz}); } }
   void bx(const V3 &c, const V3 &s, double part, double y0, double sl = 0) { auto C = [&](int i, int j, int k) { return E{c.x, c.y, c.z, i * s.x, j < 0 ? y0 : s.y, k * s.z + sl}; }; q({C(-1, -1, 1), C(1, -1, 1), C(1, 1, 1), C(-1, 1, 1)}, {0, 0, 1}, part); q({C(1, -1, -1), C(-1, -1, -1), C(-1, 1, -1), C(1, 1, -1)}, {0, 0, -1}, part); q({C(1, -1, 1), C(1, -1, -1), C(1, 1, -1), C(1, 1, 1)}, {1, 0, 0}, part); q({C(-1, -1, -1), C(-1, -1, 1), C(-1, 1, 1), C(-1, 1, -1)}, {-1, 0, 0}, part); q({C(-1, 1, 1), C(1, 1, 1), C(1, 1, -1), C(-1, 1, -1)}, {0, 1, 0}, part); }
 };
-static std::vector<float> buildingMesh(bool gable) {
+std::vector<float> buildingMesh(bool gable, bool simple = false) { // simple: walls and roof without edges, chimneys and dormers, for the distance
   Box10 b; auto &v = b.v; const double h = .5; using E = Box10::E;
   b.q({{-h, -1, h}, {h, -1, h}, {h, 1, h}, {-h, 1, h}}, {0, 0, 1}, 0); b.q({{h, -1, -h}, {-h, -1, -h}, {-h, 1, -h}, {h, 1, -h}}, {0, 0, -1}, 0); b.q({{h, -1, h}, {h, -1, -h}, {h, 1, -h}, {h, 1, h}}, {1, 0, 0}, 0); b.q({{-h, -1, -h}, {-h, -1, h}, {-h, 1, h}, {-h, 1, -h}}, {-1, 0, 0}, 0);
-  if (gable) {
+  if (simple && gable) { for (int z : {1, -1}) { auto A = [&](int x) { return E{x * h, 1, z * h, x * .38, .12, z * .5}; }; auto K = [&](int x) { return E{x * h, 2, 0, x * .38, .12, 0}; }; if (z > 0) b.q({A(-1), A(1), K(1), K(-1)}, {0, .7, .7}, 1); else b.q({A(1), A(-1), K(-1), K(1)}, {0, .7, -.7}, 1); } for (int s : {-1, 1}) for (auto &e : {V3{s * h, 1, h}, V3{s * h, 1, -h}, V3{s * h, 2, 0}}) v.insert(v.end(), {e.x, e.y, e.z, double(s), 0, 0, 0, 0, 0, 0}); }
+  else if (simple) b.q({{-h, 1, h}, {h, 1, h}, {h, 1, -h}, {-h, 1, -h}}, {0, 1, 0}, 1);
+  else if (gable) {
     const double X = .38, Z = .5, T = .2;
     for (int z : {1, -1}) { auto A = [&](int x, double d) { return E{x * h, 1, z * h, x * X, .12 - d, z * Z}; }; auto K = [&](int x, double d) { return E{x * h, 2, 0, x * X, .12 - d, 0}; }; if (z > 0) b.q({A(-1, 0), A(1, 0), K(1, 0), K(-1, 0)}, {0, .7, z * .7}, 1); else b.q({A(1, 0), A(-1, 0), K(-1, 0), K(1, 0)}, {0, .7, z * .7}, 1); b.q({A(-1, T), A(1, T), A(1, 0), A(-1, 0)}, {0, 0, double(z)}, 1.2); b.q({A(-1, T), A(1, T), K(1, T), K(-1, T)}, {0, -.7, -z * .3}, 1.2); for (int x : {-1, 1}) b.q({A(x, T), K(x, T), K(x, 0), A(x, 0)}, {double(x), 0, 0}, 1.2); }
     for (int s : {-1, 1}) for (auto &e : {V3{s * h, 1, h}, V3{s * h, 1, -h}, V3{s * h, 2, 0}}) v.insert(v.end(), {e.x, e.y, e.z, double(s), 0, 0, 0, 0, 0, 0});
