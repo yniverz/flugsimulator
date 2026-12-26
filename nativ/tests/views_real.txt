@@ -1,0 +1,10 @@
+# places over the map "muenchen"; the night comes last, because the clock of the server follows the player
+eddm field=EDDM u=-2300 v=0 agl=60 hdg=0 pitch=-6
+apron field=EDDM u=0 v=1100 agl=250 hdg=90 pitch=-20
+city x=80 z=318.5 agl=300 hdg=10 pitch=-12
+alps x=50 z=386 alt=2600 hdg=190 pitch=-6
+high field=EDDM u=0 v=0 alt=9000 hdg=180 pitch=-15 wx=1
+runway start=rwy field=EDDM type=1
+stand start=park field=EDDM type=1
+flight start=cruise field=EDDM type=1 secs=205
+night field=EDDM u=-3500 v=300 agl=250 hdg=10 pitch=-8 hour=22.5

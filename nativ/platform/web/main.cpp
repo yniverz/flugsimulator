@@ -43,7 +43,8 @@ void platFontMetrics(int face, int weight, double &a, double &d) { double o[2] =
 EM_JS(void, jsSize, (int *o), { const k = window.devicePixelRatio || 1, c = Module.canvas; let w = Math.max(1, Math.round(innerWidth * k)), h = Math.max(1, Math.round(innerHeight * k)); if (Module.size) [w, h] = Module.size; if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } HEAP32[o >> 2] = w; HEAP32[(o >> 2) + 1] = h; });
 static bool measure() { int s[2]; jsSize(s); const double k = emscripten_get_device_pixel_ratio(); const bool n = s[0] != view.w || s[1] != view.h || k != view.scale; view.w = s[0]; view.h = s[1]; view.scale = k; return n; }
 double platNow() { static const double t0 = emscripten_get_now(); return (emscripten_get_now() - t0) / 1000; }
-void platSleep(double) {} // see Game::pace
+EM_ASYNC_JS(void, jsWait, (), { await new Promise(r => setTimeout(r)); });
+void platSleep(double) { if (appHeadless) jsWait(); } // the game never waits (see Game::pace), only the tests with a server do
 EM_ASYNC_JS(void, jsShow, (), { Module.started(); await new Promise(r => { requestAnimationFrame(() => setTimeout(r)); setTimeout(r, 100); /* a page in the background gets no pictures */ }); });
 void platPresent() { if (!appHeadless) { jsShow(); measure(); } } // only during loading, see WASYNC in the Makefile
 void platQuit() { quit = true; }
@@ -66,7 +67,8 @@ EM_JS(void, jsPick, (), { const i = document.createElement('input'); i.type = 'f
 EM_JS(void, jsDownload, (const char *n, const char *s), { const a = document.createElement('a'), u = URL.createObjectURL(new Blob([UTF8ToString(s)], { type: 'application/octet-stream' })); a.href = u; a.download = UTF8ToString(n); a.click(); setTimeout(() => URL.revokeObjectURL(u), 60000); });
 std::string platLoad(const char *n) { return take(jsLoad(n)); }
 void platSave(const char *n, const std::string &s) { jsSave(n, s.c_str()); }
-void platDelete(const char *) {} void platFetch(int, const char *, size_t) {} bool platFetched(int &, std::string &, int &) { return false; } void platFetchStop() {} // only for the real world of a server, which this version does not show yet: more textures at once than WebGL 2 promises
+EM_JS(void, jsDelete, (const char *n), { Module.remove(UTF8ToString(n)); });
+void platDelete(const char *n) { jsDelete(n); }
 std::vector<PlatFile> platPlanes() { std::vector<PlatFile> o; const std::string l = take(jsPlanes()); for (size_t i = 0, e; o.size() < 40 && (e = l.find('\n', i)) != std::string::npos; i = e + 1) { PlatFile f; f.name = l.substr(i, e - i); f.text = platLoad(("Flugzeuge/" + f.name).c_str()); o.push_back(std::move(f)); } return o; }
 bool platPick(PlatFile &) { jsPick(); return false; } // the chosen file arrives later like one that was dropped on the page
 std::string platExport(const std::vector<PlatFile> &v) { for (auto &f : v) jsDownload(f.name.c_str(), f.text.c_str()); return "Flugzeugdateien werden heruntergeladen"; }
@@ -103,6 +105,15 @@ EM_JS(void, jsClose, (), { const N = Module.net; if (N && N.s) { N.s.onclose = N
 void platNetOpen(const char *u) { jsClose(); jsOpen(u); } void platNetSend(const std::string &m) { jsSend(m.data(), int(m.size())); }
 bool platNetPoll(std::string &m) { const int n = jsNext(); if (n < 0) return false; m.resize(size_t(n)); jsTake(m.data()); return true; }
 int platNetState() { return jsState(); } std::string platNetError() { return take(jsError()); } void platNetClose() { jsClose(); }
+// Tiles of the map. no-store: the browser would keep them on the disk otherwise, and that is only allowed when the player asks for it. More than max bytes are not even loaded to the end
+EM_JS(void, jsFetch, (int id, const char *url, double max), {
+  const T = Module.tiles || (Module.tiles = { done: [], stop: new AbortController() }), stop = T.stop, one = new AbortController(), end = () => one.abort(), late = setTimeout(end, 120000); stop.signal.addEventListener('abort', end);
+  (async () => { let st = 0, n = 0; const p = []; try { const r = await fetch(UTF8ToString(url), { cache: 'no-store', signal: one.signal }); if (r.status !== 200) st = r.status; else { const q = r.body.getReader(); for (let c; !(c = await q.read()).done;) { if ((n += c.value.length) > max) throw 0; p.push(c.value); } st = 200; } } catch (e) { p.length = n = 0; } clearTimeout(late); stop.signal.removeEventListener('abort', end); if (!stop.signal.aborted) T.done.push({ id, st, n, p }); one.abort(); })(); });
+EM_JS(int, jsFetched, (int *o), { const T = Module.tiles, t = T && T.done[0]; if (!t) return 0; HEAP32[o >> 2] = t.id; HEAP32[(o >> 2) + 1] = t.st; HEAP32[(o >> 2) + 2] = t.st === 200 ? t.n : 0; return 1; });
+EM_JS(void, jsTile, (char *d), { const t = Module.tiles.done.shift(); if (t.st === 200) for (const c of t.p) { HEAPU8.set(c, d); d += c.length; } });
+EM_JS(void, jsFetchStop, (), { const T = Module.tiles; if (T) { T.stop.abort(); Module.tiles = null; } });
+void platFetch(int id, const char *u, size_t max) { jsFetch(id, u, double(max)); } void platFetchStop() { jsFetchStop(); }
+bool platFetched(int &id, std::string &d, int &st) { int o[3]; if (!jsFetched(o)) return false; id = o[0]; st = o[1]; d.resize(size_t(o[2])); jsTile(d.data()); return true; }
 // a page cannot replace itself (see Game::upCheck)
 void platGet(const char *, size_t) {} int platGetPoll(std::string &, std::string &, size_t &) { return 0; } const char *platAsset() { return ""; } std::string platInstall(const std::string &) { return {}; } std::string platRestart() { return {}; }
 
@@ -127,7 +138,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE int webMain(const char *args) {
   platNow(); static std::vector<std::string> l{"flugsimulator"}; for (const char *p = args; *p;) { const char *e = strchr(p, '\n'); if (!e) e = p + strlen(p); l.emplace_back(p, size_t(e - p)); p = *e ? e + 1 : e; } static std::vector<char *> v; for (auto &s : l) v.push_back(s.data()); if (!appArgs(int(v.size()), v.data())) return appExit;
   EmscriptenWebGLContextAttributes a; emscripten_webgl_init_context_attributes(&a); a.majorVersion = 2; a.alpha = a.depth = a.stencil = a.antialias = false; a.powerPreference = EM_WEBGL_POWER_PREFERENCE_HIGH_PERFORMANCE; const auto c = emscripten_webgl_create_context("#canvas", &a);
   if (c <= 0 || emscripten_webgl_make_context_current(c) != EMSCRIPTEN_RESULT_SUCCESS) platFatal("Dieser Browser bietet kein WebGL 2, oder die Grafikbeschleunigung ist ausgeschaltet."); if (!emscripten_webgl_enable_extension(c, "EXT_color_buffer_float")) platFatal("Die Grafikkarte kann in diesem Browser nicht in Texturen mit Kommazahlen zeichnen (EXT_color_buffer_float).");
-  emscripten_webgl_enable_extension(c, "EXT_float_blend"); emscripten_webgl_enable_extension(c, "EXT_texture_filter_anisotropic"); emscripten_webgl_enable_extension(c, "KHR_parallel_shader_compile"); measure();
+  if (!emscripten_webgl_enable_extension(c, "OES_texture_float_linear")) glFloatLinear = GL_R16F; emscripten_webgl_enable_extension(c, "EXT_float_blend"); emscripten_webgl_enable_extension(c, "EXT_texture_filter_anisotropic"); emscripten_webgl_enable_extension(c, "KHR_parallel_shader_compile"); measure();
   if (appHeadless) { appInit(); return appExit; }
   auto *W = EMSCRIPTEN_EVENT_TARGET_WINDOW; emscripten_set_keydown_callback(W, nullptr, true, onKey); emscripten_set_keyup_callback(W, nullptr, true, onKey); emscripten_set_mousedown_callback("#canvas", nullptr, true, onMouse); emscripten_set_mouseup_callback(W, nullptr, true, onMouse); emscripten_set_mousemove_callback(W, nullptr, true, onMouse); emscripten_set_wheel_callback("#canvas", nullptr, true, onWheel);
   emscripten_set_blur_callback(W, nullptr, true, [](int, const EmscriptenFocusEvent *, void *) -> EM_BOOL { view.focused = false; appEvent({Event::Blur}); return false; }); emscripten_set_focus_callback(W, nullptr, true, [](int, const EmscriptenFocusEvent *, void *) -> EM_BOOL { view.focused = true; return false; });
