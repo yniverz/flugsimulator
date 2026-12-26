@@ -70,7 +70,7 @@ void World::minmax() { // height limits per 1280 m tile, then a pyramid
   for (int m = n / 2; m >= 1; m /= 2) { const Pyr &P = pyr.back(); int q = P.n; Pyr o{m, std::vector<float>(m * m), std::vector<float>(m * m)}; for (int j = 0; j < m; j++) for (int i = 0; i < m; i++) { int k = j * 2 * q + i * 2; o.mi[j * m + i] = std::min({P.mi[k], P.mi[k + 1], P.mi[k + q], P.mi[k + q + 1]}); o.ma[j * m + i] = std::max({P.ma[k], P.ma[k + 1], P.ma[k + q], P.ma[k + q + 1]}); } pyr.push_back(std::move(o)); }
 }
 V2 World::bounds(int lvl, double x, double z) const { // level 0 = 1280 m
-  if (lvl > 6) return {0, maxH + 20}; double s = 1280 << lvl; int n = pyr[lvl].n, i = int(jsRound((x + W_HALF) / s)), j = int(jsRound((z + W_HALF) / s)); if (i < 0 || j < 0 || i >= n || j >= n) return {0, 1}; return {pyr[lvl].mi[j * n + i], pyr[lvl].ma[j * n + i]};
+  if (lvl > 5) return {0, maxH + 20}; /* the tiles of level 6 do not lie on the grid of the map: half of one is outside, and its other half passed for sea */ double s = 1280 << lvl; int n = pyr[lvl].n, i = int(jsRound((x + W_HALF) / s)), j = int(jsRound((z + W_HALF) / s)); if (i < 0 || j < 0 || i >= n || j >= n) return {0, 1}; return {pyr[lvl].mi[j * n + i], pyr[lvl].ma[j * n + i]};
 }
 void World::treeTiles() { const int n = 256, st = MN / n; tt.resize(n * n); for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) { bool f = false, l = false; for (int y = 0; y < st; y++) for (int x = 0; x < st; x++) { size_t k = (size_t(j * st + y) * MN + i * st + x) * 4; if (mat[k] > 45) f = true; if (mat[k + 1] > 100 || mat[k + 2] > 100) l = true; } tt[j * n + i] = f ? 2 : l; } }
 static inline int cellKey(double x, double z) { return int(std::floor(x / 100)) * 4096 + int(std::floor(z / 100)); }
