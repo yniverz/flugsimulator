@@ -28,7 +28,7 @@ struct Weather {
 struct Aircraft; struct Runway; struct NavFix { double sc, d, along, loc, gs; const Runway *r = nullptr; };
 struct Env { // what the physics needs to know about the world
   Weather weather; virtual ~Env() {}
-  virtual double height(double x, double z) const = 0; virtual V2 slope(double x, double z) const = 0; virtual double canopy(double, double) const { return 0; }
+  virtual double height(double x, double z) const = 0; virtual V2 slope(double x, double z) const = 0; virtual double canopy(double, double) const { return 0; } virtual bool water(double, double) const { return false; } /* lakes and rivers above sea level */
   virtual bool onPavement(double, double) const = 0, nearObstacle(double, double) const = 0, obstacle(double, double, double) const = 0; virtual NavFix nav(const Aircraft &, bool) const { return {}; }
 };
 struct Ctl { double pitch = 0, roll = 0, yaw = 0, throttle = 0, trim = 0; int flaps = 0; double brake = 0; bool park = false; double steer = 0, abr = 0, rev = 0; };

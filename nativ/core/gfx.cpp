@@ -3,9 +3,9 @@
 #include <algorithm>
 int view_w() { return view.w; } int view_h() { return view.h; } double view_scale() { return view.scale; }
 static Program P[P_COUNT]; static GLuint vaoE;
-void progsStart() { glGenVertexArrays(1, &vaoE); for (int i = 0; i < P_COUNT; i++) programStart(P[i], i); }
+void progsStart() { glGenVertexArrays(1, &vaoE); for (int i = 0; i < P_terrR; i++) programStart(P[i], i); } // those of the real world only when they are needed
 bool progsPoll(int i) { return programReady(P[i]); }
-const Program &useProg(int id) { programReady(P[id]); glUseProgram(P[id].p); return P[id]; }
+const Program &useProg(int id) { if (P[id].id < 0) programStart(P[id], id); programReady(P[id]); glUseProgram(P[id].p); return P[id]; }
 void fmtOf(GLenum f, GLenum &fmt, GLenum &type) {
   switch (f) {
     case GL_R32F: fmt = GL_RED; type = GL_FLOAT; break; case GL_R16F: fmt = GL_RED; type = GL_HALF_FLOAT; break; case GL_RG16F: fmt = GL_RG; type = GL_HALF_FLOAT; break; case GL_RGBA16F: fmt = GL_RGBA; type = GL_HALF_FLOAT; break; case GL_RGBA32F: fmt = GL_RGBA; type = GL_FLOAT; break; case GL_R11F_G11F_B10F: fmt = GL_RGB; type = GL_HALF_FLOAT; break;

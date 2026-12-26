@@ -7,10 +7,11 @@
 #include "platform.h"
 #include "sound.h"
 #include "trails.h"
+#include "realworld.h"
 #include <set>
 struct ScenDef { const char *id, *n, *d, *dj; int ap; const char *kind; double d0; int only; V2 pos; double alt, hdg; bool smiley, cruise; }; // only: 0 both, 1 Cessna, 2 A320
 constexpr int NSCEN = 9, NWX = 7; extern const ScenDef SCEN[NSCEN]; struct WxDef { const char *id, *n; SkyEnv e; double wind, turb; }; extern const WxDef WX[NWX]; extern const char *const CAMS[6];
-struct Opt { int type = 0, scen = 0, wx = 1; double hour = 9.5, wind = 6, wdir = 100, turb = .15; int q = 1; bool hyper = true; int smk = 1; bool coord = true, trimA = true; double vol = .7; int fps = 0, ai = 2; bool tags = true, way = true, atc = false; std::string server, pilot, pass; }; // fps: 0 free, 30, 60, 120; ai: planes of the computer, none to many
+struct Opt { int type = 0, scen = 0, wx = 1; double hour = 9.5, wind = 6, wdir = 100, turb = .15; int q = 1; bool hyper = true; int smk = 1; bool coord = true, trimA = true; double vol = .7; int fps = 0, ai = 2; bool tags = true, way = true, atc = false; std::string server, pilot, pass; std::string field; int rend = 0, rkind = 0, store = 0; /* start in the real world: airfield, end of its runways, how */ }; // fps: 0 free, 30, 60, 120; ai: planes of the computer, none to many
 struct CamOut { V3 cam; Mat3 R; double fov = 1, dist = 1, zoomK = 1; bool hasFocus = false; V3 focus; bool tele = false, hasVel = false; V3 vel; };
 struct FreeCam { bool on = false; V3 p, v; double yaw = 0, pit = 0, sp = 60, fov = 60, zt = 60, tz = 1; bool track = false; };
 struct Spot { bool on = false; V3 p; const Sky *sky = nullptr; double t = 0, bad = 0, chk = 0, last = 1e9, d0 = 0, fov = 0; bool away = false; int tower = -1; };
@@ -22,6 +23,7 @@ struct Game {
   std::string toastS; double toastT = 0; std::string cardT_, cardD; double cardT = 0; bool endOn = false, askOn = false; /* restart the flight? */ std::string endT, endMsg; bool menuOn = false, helpOn = false, resumeOn = false, qNote = false; std::string hot; double mx = 0, my = 0; std::string fcText; const char *mapScale = nullptr; double mapRange = 12; bool stallWarn = false, noRender = false; double trd = 0, lastI = NIL; NavFix navi;
   std::unique_ptr<AirTraffic> air; int foc = 0; /* plane the outside cameras look at: 0 the own one, otherwise a Bot */ std::vector<Tag> tags, allTags; /* allTags: also those behind parts of the cockpit */ double tagT = 0; int tagHot = -1; Bot *focus() const { return foc && air ? air->find(foc) : nullptr; } Aircraft &sub() const { if (Bot *b = focus()) return *b->a; if (Peer *p = peer()) return *p->a; return *ac; } Peer *peer() const { Peer *p = foc >= 1000 ? net.find(foc - 1000) : nullptr; return p && p->a && (!p->hidden() || (p->tr.s.crashed && net.now() < p->until)) ? p : nullptr; } /* 1000 + number: another player */
   Net net; bool online() const { return net.st == Net::On; } void netStart(); void netStop(const std::string &why); std::string netStatus() const; void setFocus(int id); void nextFocus(int dir); void pace();
+  std::unique_ptr<RealWorld> rw; std::string fieldQ; bool waitGo = false; void enterReal(const std::string &id, const std::string &name, const std::string &credits); void leaveReal(); void inWorld(World *w); int realField() const; std::string realStatus() const; std::vector<int> findFields(const std::string &q, size_t most) const; StartState realStart(double &elev, bool menu = false) const; const ScenDef &scen() const; /* the world of a server with a map (real.cpp) */
   Ask ask; int atcSel = -1, atcAp = 0; /* selected airport, -1: the closest */ Slot::St atcSt = Slot::Given; int atcHad = 0; double atcOwnT = 0; const Slot *mySlot() const { if (air) for (auto &s : air->slots) if (s.who == (online() ? net.id : 0)) return &s; return nullptr; } void atcAsk(); void atcTick(double dt); std::string atcName(int id) const; std::string atcLine() const;
   void makeAir() { if (air) return; air = std::make_unique<AirTraffic>(*W); air->gone = [this](const Aircraft *a) { if (R.trails) R.trails->forget(a); }; }
   Update up; void upCheck(); void upLoad(); void upTick(); void upRestart(); // update.cpp

@@ -96,6 +96,7 @@ static void holdInMemory(char **argv) {
   if (ok) { char b[4096]; const ssize_t n = readlink("/proc/self/exe", b, sizeof b - 1); if (n > 0) setenv("FLUGSIMULATOR_EXE", std::string(b, size_t(n)).c_str(), 1); /* for updates */ setenv("FLUGSIMULATOR_DIR", d.c_str(), 1); fexecve(m, argv, environ); unsetenv("FLUGSIMULATOR_DIR"); unsetenv("FLUGSIMULATOR_EXE"); } if (in >= 0) close(in); if (m >= 0) close(m); if (mlockall(MCL_CURRENT)) platLog("the program could not be locked in memory");
 }
 static bool isPlane(const std::string &n) { return n.size() > 9 && n.compare(n.size() - 9, 9, ".flugzeug") == 0; }
+void platDelete(const char *n) { unlink((dir() + "/" + n).c_str()); }
 std::vector<PlatFile> platPlanes() {
   std::vector<PlatFile> o; const std::string app = appDir(); for (const std::string &d : {dir() + "/Flugzeuge", app + "/Flugzeuge"}) if (DIR *q = opendir(d.c_str())) { std::vector<std::string> l; while (dirent *e = readdir(q)) if (isPlane(e->d_name)) l.push_back(e->d_name); closedir(q); std::sort(l.begin(), l.end()); for (auto &m : l) { PlatFile f; f.name = m; bool dup = false; for (auto &g : o) dup |= g.name == m; if (!dup && o.size() < 40 && readFile(d + "/" + m, f.text, 4 << 20)) o.push_back(f); } } return o;
 }

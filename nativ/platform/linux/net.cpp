@@ -88,3 +88,13 @@ std::string platInstall(const std::string &d) {
   const std::string p = self(), t = p + ".neu"; const int f = p.empty() ? -1 : open(t.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0755); if (f < 0) return "Das Programm lässt sich hier nicht ersetzen: " + p; size_t n = 0; while (n < d.size()) { const ssize_t k = write(f, d.data() + n, d.size() - n); if (k <= 0) break; n += size_t(k); } bool ok = n == d.size() && !fchmod(f, 0755) && !fsync(f); ok &= !close(f); if (!ok || rename(t.c_str(), p.c_str())) { unlink(t.c_str()); return "Das Programm lässt sich hier nicht ersetzen: " + p; } return {};
 }
 std::string platRestart() { const std::string p = self(); const pid_t c = fork(); if (c < 0) return "Der Neustart hat nicht geklappt. Bitte das Programm selbst neu starten."; if (!c) { unsetenv("FLUGSIMULATOR_EXE"); unsetenv("FLUGSIMULATOR_DIR"); setsid(); execl(p.c_str(), p.c_str(), (char *)nullptr); _exit(1); } return {}; }
+// ---------------------------------------------------------------- tiles of the map: every download is one curl of its own
+namespace { struct Tiles { std::mutex m; std::vector<std::pair<int, std::pair<int, std::string>>> done; int gen = 0; } tiles; }
+void platFetchStop() { std::lock_guard<std::mutex> l(tiles.m); tiles.gen++; tiles.done.clear(); }
+void platFetch(int id, const char *url, size_t max) {
+  int gen; { std::lock_guard<std::mutex> l(tiles.m); gen = tiles.gen; } std::thread([id, gen, max, u = std::string(url)] {
+    std::string d; int st = 0, p[2]; const std::string lim = std::to_string(max); if (!pipe2(p, O_CLOEXEC)) { const pid_t c = fork(); if (!c) { dup2(p[1], 1); const int n = open("/dev/null", O_WRONLY); dup2(n, 2); execlp("curl", "curl", "-sS", "--connect-timeout", "10", "--max-time", "120", "--max-filesize", lim.c_str(), "-w", "%{http_code}", "--", u.c_str(), (char *)nullptr); _exit(127); } close(p[1]);
+      if (c > 0) { char b[65536]; ssize_t n; while ((n = read(p[0], b, sizeof b)) > 0 && d.size() <= max) d.append(b, size_t(n)); close(p[0]); int w = -1; while (waitpid(c, &w, 0) < 0 && errno == EINTR) {} if (w == 0 && d.size() >= 3) { st = atoi(d.c_str() + d.size() - 3); d.resize(d.size() - 3); } } else close(p[0]); }
+    if (st != 200) d.clear(); std::lock_guard<std::mutex> l(tiles.m); if (gen == tiles.gen) tiles.done.push_back({id, {st, std::move(d)}}); }).detach();
+}
+bool platFetched(int &id, std::string &d, int &st) { std::lock_guard<std::mutex> l(tiles.m); if (tiles.done.empty()) return false; id = tiles.done[0].first; st = tiles.done[0].second.first; d = std::move(tiles.done[0].second.second); tiles.done.erase(tiles.done.begin()); return true; }

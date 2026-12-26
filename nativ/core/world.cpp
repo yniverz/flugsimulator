@@ -54,7 +54,7 @@ void gradeRoads(float *H, int N) {
 World::World(std::vector<float> &&heights, int n, std::vector<uint8_t> &&m, int mn) : h(std::move(heights)), N(n), cell(W_SIZE / n), mat(std::move(m)), MN(mn) { minmax(); treeTiles(); initBlocks(); buildTowns(); buildAirports(); buildFarms(); }
 World::World(int) : N(0), cell(1), MN(0) { addRunways(); } // only what planes of the computer need, for the server
 void World::addRunways() {
-  for (int i = 0; i < NAIR; i++) for (int s : {-1, 1}) { const Airport &a = AIRPORTS[i]; double hdg = wrap360(a.hdg + (s > 0 ? 180 : 0)); V2 p = apPos(a, s * a.hl * 1000, 0); int n = int(jsRound(hdg / 10)); char b[8]; snprintf(b, 8, "%02d", (n ? n : 36) & 63); runways.push_back({&a, i, hdg, p.x, p.y, a.elev, a.hl * 2000, b}); }
+  ports.assign(AIRPORTS, AIRPORTS + NAIR); for (int i = 0; i < NAIR; i++) for (int s : {-1, 1}) { const Airport &a = ports[i]; double hdg = wrap360(a.hdg + (s > 0 ? 180 : 0)); V2 p = apPos(a, s * a.hl * 1000, 0); int n = int(jsRound(hdg / 10)); char b[8]; snprintf(b, 8, "%02d", (n ? n : 36) & 63); runways.push_back({&a, i, hdg, p.x, p.y, a.elev, a.hl * 2000, b}); }
 }
 double World::height(double x, double z) const {
   double tx = (x + W_HALF) / cell, tz = (z + W_HALF) / cell; if (!(tx >= 0 && tz >= 0 && tx < N - 1 && tz < N - 1)) return -160;
@@ -70,7 +70,7 @@ void World::minmax() { // height limits per 1280 m tile, then a pyramid
   for (int m = n / 2; m >= 1; m /= 2) { const Pyr &P = pyr.back(); int q = P.n; Pyr o{m, std::vector<float>(m * m), std::vector<float>(m * m)}; for (int j = 0; j < m; j++) for (int i = 0; i < m; i++) { int k = j * 2 * q + i * 2; o.mi[j * m + i] = std::min({P.mi[k], P.mi[k + 1], P.mi[k + q], P.mi[k + q + 1]}); o.ma[j * m + i] = std::max({P.ma[k], P.ma[k + 1], P.ma[k + q], P.ma[k + q + 1]}); } pyr.push_back(std::move(o)); }
 }
 V2 World::bounds(int lvl, double x, double z) const { // level 0 = 1280 m
-  if (lvl > 6) return {0, maxH + 20}; double s = 1280 << lvl; int n = pyr[lvl].n, i = int(jsRound((x + W_HALF) / s)), j = int(jsRound((z + W_HALF) / s)); if (i < 0 || j < 0 || i >= n || j >= n) return {0, 1}; return {pyr[lvl].mi[j * n + i], pyr[lvl].ma[j * n + i]};
+  if (lvl >= int(pyr.size())) return {0, maxH + 20}; const double s = 1280 << lvl, half = pyr[0].n * 640.; int n = pyr[lvl].n, i = int(jsRound((x + half) / s)), j = int(jsRound((z + half) / s)); if (i < 0 || j < 0 || i >= n || j >= n) return {0, 1}; return {pyr[lvl].mi[j * n + i], pyr[lvl].ma[j * n + i]};
 }
 void World::treeTiles() { const int n = 256, st = MN / n; tt.resize(n * n); for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) { bool f = false, l = false; for (int y = 0; y < st; y++) for (int x = 0; x < st; x++) { size_t k = (size_t(j * st + y) * MN + i * st + x) * 4; if (mat[k] > 45) f = true; if (mat[k + 1] > 100 || mat[k + 2] > 100) l = true; } tt[j * n + i] = f ? 2 : l; } }
 static inline int cellKey(double x, double z) { return int(std::floor(x / 100)) * 4096 + int(std::floor(z / 100)); }
@@ -170,13 +170,14 @@ void World::buildFarms() { // single farms in the fields
 }
 V2 World::apPos(const Airport &a, double u, double v) const { double h = a.hdg * DEG; return {a.x * 1000 + S(h) * u + std::cos(h) * v, a.z * 1000 - std::cos(h) * u + S(h) * v}; }
 void World::buildAirports() {
+  towers.resize(NAIR); for (int i = 0; i < NAIR; i++) towers[i].name = AIRPORTS[i].name;
   for (int ai = 0; ai < NAIR; ai++) {
     const Airport &a = AIRPORTS[ai]; const double hl = a.hl * 1000, rot = (a.hdg - 90) * DEG, ty = a.hw + a.to + a.tw, back = ty + a.as[1] * 2 + 4; const bool big = a.hw > 20; BGroup g{a.x * 1000, a.z * 1000, 900}; Rng R(ai + 40);
     auto b = [&](bool flat, double u, double v, double sx, double sy, double sz, int type) { V2 p = apPos(a, u, v); addB(flat ? g.flat : g.gable, p.x, p.y, rot + 0, sx, sy, sz, type, R()); };
     if (big) {
       b(true, -50, back + 24, 150, 13, 34, 1); b(true, 60, back + 20, 60, 8, 24, 1); b(false, 135, back + 22, 34, 8, 32, 2); b(false, 178, back + 22, 34, 8, 32, 2); b(false, 221, back + 22, 34, 8, 32, 2); b(true, -190, back + 40, 40, 7, 20, 1); b(false, 280, back + 14, 26, 6, 18, 2);
-      V2 p = apPos(a, -152, back + 22); props.push_back({Prop::Tower, p.x, p.y, a.elev, -rot, {}}); addObs(p.x, p.y, rot, 4.5, 4.5, a.elev - 3, a.elev + 37); lights.push_back({p.x, a.elev + 40, p.y, 0, 1, .05, .03, 4}); towers[ai] = {{p.x, a.elev, p.y}, 1};
-    } else { b(false, a.ap - 28, back + 12, 20, 5, 18, 2); b(false, a.ap + 2, back + 12, 20, 5, 18, 2); b(false, a.ap + 32, back + 11, 14, 3.6, 9, 0); const V2 p = apPos(a, a.ap - 52, back + 9); props.push_back({Prop::Tower, p.x, p.y, a.elev, -rot, {}, .5}); addObs(p.x, p.y, rot, 2.6, 2.6, a.elev - 2, a.elev + 18); towers[ai] = {{p.x, a.elev, p.y}, .5}; /* only in the native version */ }
+      V2 p = apPos(a, -152, back + 22); props.push_back({Prop::Tower, p.x, p.y, a.elev, -rot, {}}); addObs(p.x, p.y, rot, 4.5, 4.5, a.elev - 3, a.elev + 37); lights.push_back({p.x, a.elev + 40, p.y, 0, 1, .05, .03, 4}); towers[ai].p = {p.x, a.elev, p.y};
+    } else { b(false, a.ap - 28, back + 12, 20, 5, 18, 2); b(false, a.ap + 2, back + 12, 20, 5, 18, 2); b(false, a.ap + 32, back + 11, 14, 3.6, 9, 0); const V2 p = apPos(a, a.ap - 52, back + 9); props.push_back({Prop::Tower, p.x, p.y, a.elev, -rot, {}, .5}); addObs(p.x, p.y, rot, 2.6, 2.6, a.elev - 2, a.elev + 18); towers[ai].p = {p.x, a.elev, p.y}; towers[ai].s = .5; /* only in the native version */ }
     if (big) for (int k = 0; k < 2; k++) { V2 p = apPos(a, k ? -75 : -30, 243); double h = a.hdg * DEG; props.push_back({Prop::Jet, p.x, p.y, a.elev, std::atan2(-std::cos(h), -S(h)), k ? V3{.30, .02, .03} : V3{.012, .045, .14}}); addObs(p.x, p.y, rot, 2.3, 19, a.elev - 2, a.elev + 6); addObs(p.x, p.y, rot, 17, 4, a.elev - 2, a.elev + 5); }
     const int np = big ? 7 : 3; for (int i = 0; i < np; i++) { if (R() < .2) continue; static const V3 C[] = {{.5, .04, .04}, {.04, .12, .42}, {.03, .28, .12}, {.6, .33, .02}}; double u = big ? 40 + i * 26 : a.ap - 32 + i * 26, v = back - (big ? 28 : 13); V2 p = apPos(a, u, v); props.push_back({Prop::Plane, p.x, p.y, a.elev, -rot + PI, C[i % 4]}); addObs(p.x, p.y, rot, 4.5, 4, a.elev - 2, a.elev + 2.4); }
     { V2 p = apPos(a, -hl + 260, -(a.hw + 32)); props.push_back({Prop::Sock, p.x, p.y, a.elev, 0, {}}); addObs(p.x, p.y, 0, .3, .3, a.elev - 1, a.elev + 6); }

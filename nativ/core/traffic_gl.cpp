@@ -11,8 +11,9 @@ void Renderer::initCars() {
   }
   auto &l = W.lamps; nLm = int(l.size() / 12); glGenVertexArrays(1, &vLm); glBindVertexArray(vLm); mkBuf(l.data(), l.size() * 4); for (int i = 0; i < 3; i++) attr(i, 4, 48, i * 16); glBindVertexArray(0); for (int i = 0; i < NROAD; i++) for (int k = 0; k < 2; k++) rsU[i * 2 + k] = float(W.range[i][k]); for (size_t i = 0; i < T.rb.size() && i < 4; i++) for (int k = 0; k < 4; k++) rbU[i * 4 + k] = float(T.rb[i][k]);
 }
-bool Renderer::bridgeSpots(V3 &arch, V3 &lng) const { auto &B = world->traffic->bridges; if (B.empty()) return false; const Bridge *a = &B[0], *l = &B[0]; for (auto &b : B) if (b.arch) { a = &b; break; } for (auto &b : B) if (b.P.size() > l->P.size()) l = &b; arch = a->P[a->P.size() >> 1]; lng = l->P[l->P.size() >> 1]; return true; }
+bool Renderer::bridgeSpots(V3 &arch, V3 &lng) const { if (!world->traffic) return false; auto &B = world->traffic->bridges; if (B.empty()) return false; const Bridge *a = &B[0], *l = &B[0]; for (auto &b : B) if (b.arch) { a = &b; break; } for (auto &b : B) if (b.P.size() > l->P.size()) l = &b; arch = a->P[a->P.size() >> 1]; lng = l->P[l->P.size() >> 1]; return true; }
 void Renderer::updateCars(const V3 &cam, double night, double dt, const Scene &S) {
+  if (!world->traffic) { for (auto &m : CM) m.nv = m.ns = 0; nBm = nCl = 0; return; }
   Traffic &T = *world->traffic; const V3 foc = S.hasFocus ? S.focus : cam; const double zm = S.zoomK; for (auto &m : CM) m.nv = m.ns = 0; nBm = 0; int nl = 0; double o[10]; T.step(dt, foc);
   for (Car *c : T.live) {
     T.at(*c, o); const double x = o[0] - cam.x, y = o[1] - cam.y, z = o[2] - cam.z, d = hyp(x, y, z), db = S.hasFocus ? hyp(o[0] - foc.x, o[2] - foc.z) : d; const CarType &K = CAR[c->k]; const double fx = o[3], fz = o[4], g = o[5];

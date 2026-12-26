@@ -50,7 +50,7 @@ void Aircraft::step(double dt) {
   for (int i = 0; i < K.nWheel; i++) {
     const Wheel &wh = K.wheels[i]; V3 P = pos + R3::mul(R, wh.p); double g = env->height(P.x, P.z), pen = g - P.y; comp[i] = clamp(pen, 0, K.penMax);
     if (pen <= 0 || gearPos < 0.95) { wheelW[i] *= 1 - dt * 0.4; wheelA[i] += wheelW[i] * dt; continue; }
-    if (g < -0.3) return crash("Das Flugzeug ist ins Wasser gestürzt.");
+    if (g < -0.3 || env->water(P.x, P.z)) return crash("Das Flugzeug ist ins Wasser gestürzt.");
     V2 s = env->slope(P.x, P.z); V3 nrm = V::norm({-s.x, 1, -s.y}), vp = vel + R3::mul(R, V::cross(omReal, wh.p)); double vn = V::dot(vp, nrm);
     if (vn < -K.vnMax || pen > K.penMax) return crash(fmt("Zu harter Aufprall (%.0f ft/min): Fahrwerk gebrochen.", jsRound(-vn / FT * 60)));
     double fn = clamp(wh.k * pen * (1 + sq(pen / K.penNl)) - wh.c * vn, 0, K.fnMax); gnd++;
@@ -69,7 +69,7 @@ void Aircraft::step(double dt) {
   // hull contact
   if (agl < K.hullAgl || env->nearObstacle(pos.x, pos.z)) for (int i = 0; i < K.nHull; i++) {
     const HullPt &h = K.hull[i]; V3 P = pos + R3::mul(R, h.p); double g = env->height(P.x, P.z); bool tail = !strcmp(h.n, "Heck");
-    if (P.y < 0 && g < 0) return crash("Das Flugzeug ist ins Wasser gestürzt."); if (P.y > g && P.y < g + env->canopy(P.x, P.z)) return crash("Kollision mit Bäumen."); if (env->obstacle(P.x, P.y, P.z)) return crash("Kollision mit einem Hindernis.");
+    if ((P.y < 0 && g < 0) || (P.y < g && env->water(P.x, P.z))) return crash("Das Flugzeug ist ins Wasser gestürzt."); if (P.y > g && P.y < g + env->canopy(P.x, P.z)) return crash("Kollision mit Bäumen."); if (env->obstacle(P.x, P.y, P.z)) return crash("Kollision mit einem Hindernis.");
     if (P.y < g) {
       V3 vp = vel + R3::mul(R, V::cross(omReal, h.p)); if (vp.y < -2.8 || (V::len(vp) > 14 && !tail) || !strcmp(h.n, "Propeller") || !strcmp(h.n, "Kabine")) return crash(std::string("Bodenberührung: ") + h.n + ".");
       scrape = 1; double fk = tail ? 40 : 900; V3 fw{-vp.x * fk, clamp((g - P.y) * m * 55 - vp.y * m * 2.7, 0, m * 27), -vp.z * fk}; F += fw; Mo += V::cross(h.p, R3::tmul(R, fw));

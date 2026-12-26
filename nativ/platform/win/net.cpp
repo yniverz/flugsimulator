@@ -49,3 +49,18 @@ std::string platInstall(const std::string &d) {
 }
 std::string platRestart() { std::wstring p = self(); /* after the renaming this may be the name of the old file */ if (p.size() > 4 && p.compare(p.size() - 4, 4, L".alt") == 0) p.resize(p.size() - 4); std::wstring c = L"\"" + p + L"\""; STARTUPINFOW s{}; s.cb = sizeof s; PROCESS_INFORMATION i{}; if (!CreateProcessW(p.c_str(), c.data(), nullptr, nullptr, FALSE, 0, nullptr, nullptr, &s, &i)) return "Der Neustart hat nicht geklappt. Bitte das Programm selbst neu starten."; CloseHandle(i.hThread); CloseHandle(i.hProcess); return {}; }
 void tidyUpdate() { const std::wstring o = self() + L".alt"; if (GetFileAttributesW(o.c_str()) != INVALID_FILE_ATTRIBUTES) for (int i = 0; i < 20 && !DeleteFileW(o.c_str()); i++) Sleep(100); } // the old program may still be closing
+// ---------------------------------------------------------------- tiles of the map: at most six threads, each with one download at a time over the connections of one session
+namespace {
+struct Tiles { SRWLOCK m = SRWLOCK_INIT; std::deque<std::pair<int, std::pair<int, std::string>>> done; int gen = 0; HINTERNET ses = nullptr; } tiles; struct TileJob { int id, gen; size_t max; std::string url; };
+int loadTile(const TileJob &j, std::string &d) {
+  std::wstring u(j.url.size(), 0); for (size_t i = 0; i < u.size(); i++) u[i] = (unsigned char)j.url[i]; URL_COMPONENTS c{}; c.dwStructSize = sizeof c; c.dwHostNameLength = c.dwUrlPathLength = c.dwExtraInfoLength = DWORD(-1); if (!WinHttpCrackUrl(u.c_str(), 0, 0, &c)) return 0; const std::wstring h(c.lpszHostName, c.dwHostNameLength), p(c.lpszUrlPath, c.dwUrlPathLength + c.dwExtraInfoLength); struct H { HINTERNET h = nullptr; ~H() { if (h) WinHttpCloseHandle(h); } } C, Q;
+  { Lock l(tiles.m); if (!tiles.ses) { tiles.ses = WinHttpOpen(L"Flugsimulator", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, nullptr, nullptr, 0); if (!tiles.ses) tiles.ses = WinHttpOpen(L"Flugsimulator", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, nullptr, nullptr, 0); if (!tiles.ses) return 0; WinHttpSetTimeouts(tiles.ses, 10000, 10000, 15000, 30000); } } C.h = WinHttpConnect(tiles.ses, h.c_str(), c.nPort, 0); if (!C.h) return 0;
+  Q.h = WinHttpOpenRequest(C.h, L"GET", p.c_str(), nullptr, nullptr, nullptr, c.nScheme == INTERNET_SCHEME_HTTPS ? WINHTTP_FLAG_SECURE : 0); if (!Q.h || !WinHttpSendRequest(Q.h, nullptr, 0, nullptr, 0, 0, 0) || !WinHttpReceiveResponse(Q.h, nullptr)) return 0; DWORD code = 0, n = sizeof code; WinHttpQueryHeaders(Q.h, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, nullptr, &code, &n, nullptr);
+  std::string b(65536, 0); for (;;) { DWORD k = 0; if (!WinHttpReadData(Q.h, b.data(), DWORD(b.size()), &k)) return 0; if (!k) return int(code); d.append(b, 0, k); if (d.size() > j.max) return 0; }
+}
+}
+void platFetchStop() { Lock l(tiles.m); tiles.gen++; tiles.done.clear(); }
+void platFetch(int id, const char *url, size_t max) {
+  auto *j = new TileJob{id, 0, max, url}; { Lock l(tiles.m); j->gen = tiles.gen; } if (HANDLE t = CreateThread(nullptr, 0, [](void *x) -> DWORD { std::unique_ptr<TileJob> j((TileJob *)x); std::string d; const int st = loadTile(*j, d); if (st != 200) d.clear(); Lock l(tiles.m); if (j->gen == tiles.gen) tiles.done.push_back({j->id, {st, std::move(d)}}); return 0; }, j, 0, nullptr)) CloseHandle(t); else { Lock l(tiles.m); tiles.done.push_back({id, {0, {}}}); delete j; }
+}
+bool platFetched(int &id, std::string &d, int &st) { Lock l(tiles.m); if (tiles.done.empty()) return false; id = tiles.done.front().first; st = tiles.done.front().second.first; d = std::move(tiles.done.front().second.second); tiles.done.pop_front(); return true; }

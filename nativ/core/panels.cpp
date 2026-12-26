@@ -10,8 +10,12 @@ void Renderer::panelTex(TypeGfx &t) {
   t.reg = p.jet ? label(1024, 256, [](Ctx2D &g, const Plane *p) { g.font(F_UI, 700, 118); g.fillText(p->look.title, 512, 68, 1010); g.font(F_HELV, 700, 104); g.fillText(p->look.reg, 256, 196, 490); }, &p) : label(512, 80, [](Ctx2D &g, const Plane *p) { g.font(F_HELV, 700, 78); g.fillText(p->look.reg, 256, 44, 490); }, &p);
 }
 void Renderer::initPanelTex() { PW = world;
-  bindTex(5, label(128, 1024, [](Ctx2D &g, const Plane *) { g.font(F_HELV, 700, 118); for (int i = 0; i < NAIR; i++) for (int e = 0; e < 2; e++) { g.save(); g.translate(64, (i * 2 + e) * 128 + 64); g.scale(1, -1); g.fillText(fmt("%02.0f", jsRound(wrap360(AIRPORTS[i].hdg + e * 180) / 10)), 0, 6, 120); g.restore(); } }, nullptr));
+  bindTex(5, dig = label(128, 1024, [](Ctx2D &g, const Plane *) { g.font(F_HELV, 700, 118); for (int i = 0; i < NAIR; i++) for (int e = 0; e < 2; e++) { g.save(); g.translate(64, (i * 2 + e) * 128 + 64); g.scale(1, -1); g.fillText(fmt("%02.0f", jsRound(wrap360(AIRPORTS[i].hdg + e * 180) / 10)), 0, 6, 120); g.restore(); } }, nullptr));
 }
+GLuint runwayLetters(const std::vector<std::string> &n) { // 16 lines: number, below it (closer to the threshold) L, R or C
+  Canvas c(128, 2048); Ctx2D g(c); g.fillStyle(rgb(0)); g.fillRect(0, 0, 128, 2048); g.fillStyle(rgb(0xffffff)); g.s.al = A_CENTER; g.s.base = B_MIDDLE; for (size_t i = 0; i < n.size() && i < 16; i++) { const bool two = n[i].size() > 2; g.save(); g.translate(64, double(i) * 128 + 64); g.scale(1, -1); g.font(F_HELV, 700, two ? 74 : 118); g.fillText(n[i].substr(0, 2), 0, two ? -30 : 6, 120); if (two) g.fillText(n[i].substr(2), 0, 36, 120); g.restore(); } return canvasTex(c);
+}
+void Renderer::panelsFor(World *w) { PW = w; for (auto &[p, pn] : PN) { if (p->disp == "airbus") pn = std::make_unique<GlassPanel>(*w); else if (p->disp == "boeing") pn = std::make_unique<BoeingPanel>(*w); else if (p->dials()) pn = std::make_unique<DialPanel>(*w); else pn = std::make_unique<Panel>(*w); pn->pl = p; pn->init(); } } // the maps in the cockpits show another world from now on
 const Canvas &panelCanvas(const Plane &q, int k) { Panel &p = *PN[&q]; return k == 0 ? p.dyn : k == 1 ? p.cmp : p.full; }
 double panelMs[2];
 void Game::drawPanels() {

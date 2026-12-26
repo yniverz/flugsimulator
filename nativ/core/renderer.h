@@ -6,6 +6,7 @@
 #include "models.h"
 #include "cockpits.h"
 #include "world.h"
+struct RealWorld;
 struct Quality { const char *name; int hi, N, env, envN, envS; double trees, treeN; int tn, fl, steps, cdiv; double scale, dpr; int msaa, sh; };
 extern const Quality QUAL[3];
 struct SkyEnv { double hour = 10, cover = .4, base = 1300, top = 2500, cirrus = .5, haze = 5e-6, hm = 1300, rain = 0, wet = 0, storm = 0; };
@@ -30,11 +31,13 @@ struct Renderer {
   void initCars(); void updateCars(const V3 &cam, double night, double dt, const Scene &S); void drawCars(int pass, const float *cas); void drawBeams(); GLuint vLm = 0, vCl = 0, vFc = 0, bCl = 0; int nLm = 0, nCl = 0, nFc = 0; std::vector<float> dCl; float rsU[NROAD * 2], rbU[16] = {};
   bool bridgeSpots(V3 &arch, V3 &lng) const; void initTrails(); bool drawTrails(const Scene &S, const Rgba &h0); // trails.cpp
   std::map<int, bool> covered; /* tag: behind parts of the cockpit */ void probeCockpit(const std::vector<std::pair<int, V2>> &at); /* asks at some places of the picture (0 to 1, y up); the answer comes some pictures later, so nothing has to wait */ struct { GLuint b = 0; int age = 0; std::vector<int> id; } probe;
+  // the real world of a server (real_gl.cpp)
+  struct Land { Tex height, surf, mat, matB, far, farA, farB, ov, ovA; GLuint fSurf = 0, dig = 0, vL = 0, bL = 0; int nL = 0, oDyn = 0, nLm = 0, nFc = 0; World *world = nullptr; } land; /* what is not in use at the moment: the invented world, or nothing */ RealWorld *real() const; void enterReal(RealWorld *w); void leaveReal(); void realTick(); void realUni(const Program &u); int mipAge = 0; double bldR = 1; GLuint dig = 0; void realLights(); void swapLand();
   void drawRoute(const std::vector<V3> &l, double t); /* a line in the finished picture, faint behind hills and houses */ GLuint rtP = 0, rtV = 0, rtB = 0; int rtN = 0;
   void initCrash(); void drawWreck(Wreck &w, int pass, const V3 &cam, const V3 &base, double sunV); void drawParticles(Wreck &w, const V3 &cam, const Mat3 &R, double sunV, bool inside); // crash.cpp
-  void initPanelTex(); void panelTex(TypeGfx &t); // cockpit textures (panels.cpp)
+  void initPanelTex(); void panelsFor(World *w); void panelTex(TypeGfx &t); // cockpit textures (panels.cpp)
 private:
-  struct Grid { GLuint vao, ib; int n, c = 0; std::vector<float> data; } g64, g32; struct TreeBuf { GLuint vao, ib; int per, c = 0; std::vector<float> data;  int rep = 1; } trA, trC, trS, trT; struct Bld { GLuint vao; int n, c; double x, z, r; }; std::vector<Bld> blds; GLuint vL, bL; int nL, oDyn; GLuint fTS, tTS, tSky, fSky, fSA, tSA, tCas; struct Cas { GLuint f; bool c = false, hasD = false; V3 p, d; double ext = 0; } cas[3];
+  struct Grid { GLuint vao, ib; int n, c = 0; std::vector<float> data; } g64, g32; struct TreeBuf { GLuint vao, ib; int per, c = 0; std::vector<float> data;  int rep = 1; } trA, trC, trS, trT; struct Bld { GLuint vao; int n, c; double x, z, r; }; std::vector<Bld> blds, blds2; GLuint vL, bL; int nL, oDyn; GLuint fTS, tTS, tSky, fSky, fSA, tSA, tCas; struct Cas { GLuint f; bool c = false, hasD = false; V3 p, d; double ext = 0; } cas[3];
   std::vector<GLuint> rtT, rtF, rtR; bool hasLt = false; double lkey[7]; V3 tsDir; bool hasTs = false; double fr[5][4]; double shE = 0, shB = 0; bool eyeOn = false; double bT = 3, flash = 0; struct Bolt { bool on = false, done = false; V3 p; double s = 0, t = 0, k[4], th, d; } bolt; std::vector<PartDraw> jet;
   struct Env3 { GLuint t, z; int n; double age = 1e9; int k = 0, last = 0; V3 P[6]; struct { GLuint a, b; Mat3 R; } f[6]; } env3; struct { float g = 0, P[18], l[32], c[24], d[32], e[8]; } envU; struct { GLuint f = 0, t, r; } hiT; struct HiBox { bool on = false; double c[2], s[2]; int w, h; double k, L, rad; };
   void initGeo(); void bakeFlora(int tile); void initAircraft(); void initShadow(); void initEnv(); void lightning(double dt, const V3 &cam); bool visBox(double x, double z, double s, double a, double b, const V3 &c) const; void terrain(const V3 &cam, double zk); void drawTerr(const V3 &cam, double zk); void treeSel(const V3 &cam, double R, int C = 0, const V3 *eye = nullptr); void drawTrees(int pass, const float *cas = nullptr); void drawBld(int pass, const V3 &cam, double R, const float *cas = nullptr);
