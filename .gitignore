@@ -5,3 +5,6 @@ __pycache__/
 server/.update/
 server/admin.txt
 server/version.json
+*.karte
+*.karte.neu
+server/map/cache/
