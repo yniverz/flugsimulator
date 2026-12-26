@@ -235,12 +235,13 @@ vec3 relAt(vec2 u,float z){ vec4 w=uInvVP*vec4(u*2.-1.,z*2.-1.,1.); return w.xyz
   // an aircraft is not in the way of the clouds here: its outline moved through the picture and drew streaks when the frames were averaged. What lies in front of it is added in FS_COMP
   ['if(z<1.){ vec4 w=uInvVP*vec4(vUV*2.-1.,z*2.-1.,1.); tmax=min(tmax,length(w.xyz/w.w)); }\n  float hz', 'if(z<1.){ vec3 w=relAt(vUV,z); if(!isPl(w)) tmax=min(tmax,length(w)); }\n  float hz'],
   [t => { const a = t.indexOf('for(int i=0;i<uSteps*2;i++){ if(t>t1||T<.015) break;'), b = t.indexOf('float ex=de*sg; float Ts=exp(-ex*dt);', a); if (a < 0 || b < 0) throw new Error('march not found');
-    return t.slice(0, a) + `int nf=0; bool air=true; for(int i=0;i<uSteps*2+(uWk.z>.5?110:30);i++){ if(t>t1-.1||T<.015) break; vec3 p=uCam.xyz+d*t; float alt=altAt(d.y,t,hz); float dt=min(base*(1.+t/22000.),12.+t*.10); /* finer close to the camera, the view through a cloud ends after some ten metres */ float ws=uWk.z>.5&&nf<80?wkStep(p,alt,t,d):1e9; if(ws<dt) nf++; dt=min(air?min(dt*1.7,ws*1.5):min(dt,ws),t1-t); float o=dt*fract(jit+float(i)*.61803399); p+=d*o; alt=altAt(d.y,t+o,hz); /* somewhere within the step, and within all of it: what is left out is left out by all pixels at the same distances, and rings appear */ float de=dens(p,alt,t<26000.);
-    air=de<=0.; if(air){ t+=dt; continue; }
+    return t.slice(0, a) + `int nf=0; bool loose=true; for(int i=0;i<uSteps*2+(uWk.z>.5?110:30);i++){ vec3 p=uCam.xyz+d*t; float alt=altAt(d.y,t,hz); float dt=min(base*(1.+t/22000.),12.+t*.10); /* finer close to the camera, the view through a cloud ends after some ten metres */ float ws=uWk.z>.5&&nf<80?wkStep(p,alt,t,d):1e9; if(ws<dt) nf++;
+    float da=min(dt*1.7,ws*1.5); /* step in empty air */ if(i==0||loose&&ws>=dt){ t+=da*fract(jit+float(i)*.61803399); p=uCam.xyz+d*t; alt=altAt(d.y,t,hz); } loose=ws<dt; /* The whole ray is shifted, by up to one full step: every distance is then looked at equally often, and how far a ray gets into a cloud does not depend on where the cloud begins; otherwise lines appear. In a wake the steps are so short that all rays leave it at the same place, so they are shifted anew behind it */ if(t>t1-.1||T<.015) break; float de=dens(p,alt,t<26000.);
+    if(de<=0.){ t+=da; continue; } dt=min(min(dt,ws),t1-t);
     float hh=(alt-uCloudP.x)/(uCloudP.y-uCloudP.x); vec3 Li=cldL(p,alt,de,p0,p1); if(uNight>.01) for(int i=0;i<NT;i++){ vec2 q2=p.xz-TW[i].xy*1000.; float rr=TW[i].z*1000.; Li+=vec3(1.,.55,.25)*uNight*.0020*exp(-dot(q2,q2)/(rr*rr*2.6+1e6))*min(1.,rr/1500.)*exp(-hh*3.); }
     Li*=cldM(p,hh);
     ` + t.slice(b); }, ''],
-  ['float t=t0+base*1.7*(1.+t0/22000.)*jit;', 'float t=t0;'], ['ta+=t*T*(1.-Ts);', 'ta+=(t+o)*T*(1.-Ts);'],
+  ['float t=t0+base*1.7*(1.+t0/22000.)*jit;', 'float t=t0;'],
   // picture: clouds behind an aircraft and in front of it apart from each other; at its outline by the share of the pixel that it covers
   ['const FS_COMP = GL_HEAD + GL_FRAME + GL_ATMO + `', 'const FS_COMP = GL_HEAD + GL_FRAME + GL_ATMO + GL_CLD + `'],
   [t => { const a = t.indexOf('  if(uHaze.z>.01){ vec2 cs=vec2(textureSize(uCloud,0));'), b = t.indexOf('  if(uTrOn>.5){', a); if (a < 0 || b < 0) throw new Error('composition not found');
@@ -257,6 +258,16 @@ vec4 nearC(vec3 rel){ float L=length(rel); vec3 d=rel/L; float t0=0.,t1=L,y=uCam
   for(int i=0;i<n;i++){ float t=t0+dt*(float(i)+.5); vec3 p=uCam.xyz+d*t; float de=dens(p,p.y,true); if(de<=0.) continue; if(li%3==0) Li=cldL(p,p.y,de,p0,p1)*cldM(p,(p.y-lo)/(hi-lo)); li++; float Ts=exp(-de*.030*dt); S+=T*Li*(1.-Ts); tm+=t*T*(1.-Ts); tw+=T*(1.-Ts); T*=Ts; if(T<.01) break; }
   if(tw<=0.) return vec4(0,0,0,1); vec3 r=d*(tm/tw),A=aerialT(r); return vec4(S*A+skyCol(normalize(vec3(d.x,max(d.y,0.)+.01,d.z)))*(1.-A)*(1.-T),T); }
 uniform vec4 uGl`],
+  // fire, smoke and dust of a crash are drawn over the finished picture, so each particle asks itself how much of it the clouds in front of it let through. j shifts the samples and is another one for every particle, so that a fire fades out bit by bit
+  ['const VS_PAR = GL_HEAD + GL_FRAME + `', `const VS_PAR = GL_HEAD + GL_FRAME + GL_ATMO + GL_CLD + \`out float vT;
+float clearTo(vec3 rel,float j){ if(uHaze.z<.01) return 1.; float L=length(rel),t0=0.,t1=L,y=uCam.y,lo=uCloudP.x,hi=uCloudP.y; vec3 d=rel/max(L,1e-3); if(abs(d.y)>1e-4){ float a=(lo-y)/d.y,b=(hi-y)/d.y; t0=max(0.,min(a,b)); t1=min(L,max(a,b)); } else if(y<lo||y>hi) return 1.; if(t1<=t0) return 1.;
+  t1=min(t1,t0+26000.); int n=int(clamp((t1-t0)/90.,8.,48.)); float dt=(t1-t0)/float(n),T=1.; for(int i=0;i<n;i++){ vec3 p=uCam.xyz+d*(t0+dt*(float(i)+j)); T*=exp(-dens(p,p.y,true)*.030*dt); if(T<.015) break; } return mix(1.,max(0.,(T-.015)/.985),smoothstep(62000.,38000.,L)); }
+`],
+  ['vUV=c; vB=aB; vC=aC; vRel=p; vec3 r=p;', 'vUV=c; vB=aB; vC=aC; vRel=p; vT=clearTo(p,aC.z>.5&&aC.z<1.5?.5:fract(aB.y*7.31)); vec3 r=p;'],
+  ['in vec2 vUV; in vec3 vRel; flat in vec4 vB,vC; in float vZ; flat in float vS; layout(location=0) out vec4 o; uniform sampler2D uDepth; uniform sampler3D uN3; uniform vec3 uR,uU;', 'in vec2 vUV; in vec3 vRel; flat in vec4 vB,vC; in float vZ,vT; flat in float vS; layout(location=0) out vec4 o; uniform sampler2D uDepth; uniform sampler3D uN3; uniform vec3 uR,uU;'],
+  ['float ex=max(uLightCol.w,.01); if(vC.z>.5&&vC.z<1.5){', 'float ex=max(uLightCol.w,.01); if(vT<.004) discard; if(vC.z>.5&&vC.z<1.5){'],
+  ['o=vec4(fire(vC.x*.7)*k*vB.w*6./ex,0.); return; }', 'o=vec4(fire(vC.x*.7)*k*vB.w*6./ex*vT,0.); return; }'],
+  ['*(.55+2.6*h*h)/ex; o=vec4(aerial(c,vRel)*al,al); }`;', '*(.55+2.6*h*h)/ex; o=vec4(aerial(c,vRel)*al,al)*vT; }`;'],
   // the map of the wakes, seen from above
   ['const FS_LENS = GL_HEAD', `const VS_WAKE = GL_HEAD + \`layout(location=0) in vec2 aX; layout(location=1) in vec4 aA; layout(location=2) in vec4 aB; uniform vec4 uQ; out vec4 vA,vB; void main(){ vA=aA; vB=aB; gl_Position=vec4((aX-uQ.xy)/uQ.z,0.,1.); }\`;
 const FS_WAKE = GL_HEAD + \`in vec4 vA,vB; layout(location=0) out vec4 o; layout(location=1) out vec4 oB; void main(){ o=vA; oB=vB; }\`;
