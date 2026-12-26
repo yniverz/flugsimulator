@@ -56,7 +56,7 @@ void Renderer::bakeFlora(int tile) { // 8 species x 4 view heights; atlas 0: col
 }
 TypeGfx &Renderer::type(const Plane &p) {
   TypeGfx &o = types[&p]; if (o.p) return o; o.p = &p; skinOut = true; Model m = buildPlane(p, qi); o.err = m.err; o.eye = m.eye; o.hot = m.hot; o.artC = std::move(m.art);
-  for (auto &[k, mb] : m.parts) { o.m[k] = mesh(mb.v); if (k != "disc" && std::find(m.skip.begin(), m.skip.end(), k) == m.skip.end()) o.cpu[k] = std::move(mb.v); } panelTex(o); return o;
+  for (auto &[k, mb] : m.parts) { o.m[k] = mesh(mb.v); if (k != "disc" && !seeThrough(k) && std::find(m.skip.begin(), m.skip.end(), k) == m.skip.end()) o.cpu[k] = std::move(mb.v); } panelTex(o); return o;
 }
 void Renderer::initAircraft() { // the first two planes are also parked at the airports
   TypeGfx &c = type(builtin(0)); type(builtin(1)); Parts q; for (auto &[k, v] : c.cpu) q[k].v = v; Parts p = buildProps(q); for (auto &[k, mb] : p) prM[k] = mesh(mb.v); initCrash();

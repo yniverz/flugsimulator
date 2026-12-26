@@ -2,7 +2,7 @@
 
 A realistic flight simulator in two versions that share one design:
 
-- **Native** ([`nativ/`](nativ/)): C++20 and OpenGL 4.1, a single program of about 1.3 MB without any libraries beyond the system's own. macOS on Apple Silicon, Windows 10 and 11 (64 bit), and Linux (X11).
+- **Native** ([`nativ/`](nativ/)): C++20 and OpenGL 4.1, a single program of about 1.4 to 1.8 MB (depending on the system) without any libraries beyond the system's own. macOS on Apple Silicon, Windows 10 and 11 (64 bit), and Linux (X11).
 - **Browser** ([`Flugsimulator.html`](Flugsimulator.html)): the original, one static HTML file. Download it and open it, no server needed.
 
 The game's interface is in German.
@@ -11,9 +11,11 @@ The game's interface is in German.
 
 ![Bücker Bü 131 and Messerschmitt Me 262, from outside and from the cockpit](nativ/bilder/bu131-me262.jpg)
 
+![Eurofighter Typhoon with reheat and its cockpit with the head-up display](nativ/bilder/ef2000.jpg)
+
 ## What is in it
 
-- **Five planes:** Cessna 172 and Airbus A320, and in the native version also the Boeing 747-8, the Bücker Bü 131 Jungmann (a biplane of 1936 with two open cockpits) and the Messerschmitt Me 262 (the first jet fighter in service), each with its own flight model, 3D cockpit, clickable controls and working displays
+- **Six planes:** Cessna 172 and Airbus A320, and in the native version also the Boeing 747-8, the Bücker Bü 131 Jungmann (a biplane of 1936 with two open cockpits), the Messerschmitt Me 262 (the first jet fighter in service) and the Eurofighter Typhoon (as built today: Mach 2, reheat, head-up display), each with its own flight model, 3D cockpit, clickable controls and working displays
 - **Autopilot** with ILS approach and automatic landing in the jets; Airbus fly-by-wire or a conventional yoke
 - **Air traffic:** planes of the computer park, taxi, take off, fly and land at all three airports, airliners pass high above. Click one in an outside view (or press Tab) and the cameras follow it; the tower shows the planned order and gives you your own slot
 - **Multiplayer:** everybody on a server flies in the same world, with shared weather, time and air traffic; own plane files are passed on automatically. See [server/README.md](server/README.md)
@@ -21,7 +23,7 @@ The game's interface is in German.
 - **Crashes** with break-up, fire and debris, contrails, exhaust shimmer, Doppler sound
 - **Cameras:** cockpit, chase, orbit, a spectator with a telephoto lens and a free camera
 
-The native version contains things the browser version does not: the 747, the Bü 131, the Me 262, planes as files, better clouds and edges, and more.
+The native version contains things the browser version does not: the 747, the Bü 131, the Me 262, the Eurofighter, planes as files, better clouds and edges, and more.
 
 ## Download
 
@@ -79,7 +81,7 @@ Every plane is a readable text file, see [`nativ/flugzeuge/`](nativ/flugzeuge/) 
 |---|---|
 | Arrow keys | pitch and roll |
 | A / D | rudder |
-| W / S | thrust, S on the ground in the jets: reverse |
+| W / S | thrust, S on the ground in the jets: reverse, in the Eurofighter the brake parachute. Its lever stops at 80 %, W once more lights the reheat |
 | F / V | flaps out / in |
 | G | landing gear (jets) |
 | Q / E | trim (Cessna), spoilers (jets) |
@@ -109,4 +111,4 @@ The browser version stays frozen: the native build reads its shaders and `make c
 
 ## Accuracy
 
-This is a game, not training software. Main dimensions, weights and engine data follow published sources; fine handling values are estimates. The outline of the 747-8 is measured from the drawings in Boeing's airport planning document D6-58326-3 (rev. E). The airline is fictional. The project is not connected to Cessna, Airbus or Boeing. Bü 131 and Me 262: main dimensions, weights, engine power and speeds follow published figures, their outline is drawn by eye. The Me 262 wears the plain Balkenkreuz and, on purpose, no emblem on the fin.
+This is a game, not training software. Main dimensions, weights and engine data follow published sources; fine handling values are estimates. The outline of the 747-8 is measured from the drawings in Boeing's airport planning document D6-58326-3 (rev. E). The airline is fictional. The project is not connected to Cessna, Airbus or Boeing. Bü 131 and Me 262: main dimensions, weights, engine power and speeds follow published figures, their outline is drawn by eye. The Me 262 wears the plain Balkenkreuz and, on purpose, no emblem on the fin. Eurofighter: length, span, areas, weights, thrust, fuel consumption and top speeds follow published figures; its outline is drawn by eye, and how it handles, brakes and turns is an estimate, because the real numbers are not public. The missiles are dummies. The project is not connected to Eurofighter GmbH or the Bundeswehr.
