@@ -16,12 +16,12 @@ function readState(b, o) { // NState, 56 bytes
     flap: b[o + 42] / 5, gear: b[o + 43] / 255, n1: b[o + 44] / 2, rpm: b[o + 45] * 12, sb: Math.max(b[o + 46], b[o + 47]) / 255, rev: b[o + 48] / 255, smoke: s >> 4, ground: !!(f & 1), engine: !!(f & 2), gone: !!(f & 4), ll: !!(f & 16), smk: !!(f & 256), crashed: !!(f & 512) };
 }
 
-module.exports = function radar({ clients, now, world, log }) {
-  let map; try { map = JSON.parse(fs.readFileSync(path.join(DIR, 'map.json'), 'utf8')); } catch (e) { log('radar page switched off, folder "radar" is missing or incomplete:', e.message); return null; }
+module.exports = function radar({ clients, now, world, log, real, flights: fleet }) { // real, fleet: map.js and flights.js when the server flies over the real world
+  let map; if (real) { const F = fleet ? fleet.fields : require('./flights.js').readFields(real); map = { real: real.info.id, name: real.info.name, credits: real.info.credits, box: real.info.box, airports: F.map(a => { const r = a.runs[0]; return { id: a.id, name: a.name, x: (r.p[0][0] + r.p[1][0]) / 2, z: (r.p[0][1] + r.p[1][1]) / 2, hdg: (r.h / DEG + 360) % 360, hl: r.len / 2, hw: r.w / 2, elev: a.elev, size: a.size, runs: a.runs.map(q => [...q.p[0], ...q.p[1], q.w, q.surf, ...q.n].map(v => typeof v === 'number' ? Math.round(v * 10) / 10 : v)) }; }) }; } else try { map = JSON.parse(fs.readFileSync(path.join(DIR, 'map.json'), 'utf8')); } catch (e) { log('radar page switched off, folder "radar" is missing or incomplete:', e.message); return null; }
   const AP = map.airports, flights = new Map(), bots = new Map(), viewers = new Set(), tower = new Map(); let botsAt = -1e9, towerAt = -1e9;
   // ---------------------------------------------------------------- what is known about a flight
   const uv = (a, x, z) => { const h = a.hdg * DEG, dx = x - a.x, dz = z - a.z; return [dx * Math.sin(h) - dz * Math.cos(h), dx * Math.cos(h) + dz * Math.sin(h)]; };
-  const airportAt = (x, z) => AP.findIndex(a => { const [u, v] = uv(a, x, z); return Math.abs(u) < a.hl + 400 && Math.abs(v) < 500; });
+  const airportAt = (x, z) => real ? AP.reduce((b, a, i) => { const d = Math.hypot(a.x - x, a.z - z); return d < Math.max(900, a.hl * 1.7 + (a.size === 2 ? 1500 : 0)) && d < b[1] ? [i, d] : b; }, [-1, 1e9])[0] : AP.findIndex(a => { const [u, v] = uv(a, x, z); return Math.abs(u) < a.hl + 400 && Math.abs(v) < 500; });
   const threshold = i => { const a = AP[i], s = i === 1 ? 1 : -1, h = a.hdg * DEG; return [a.x + s * Math.sin(h) * a.hl, a.z - s * Math.cos(h) * a.hl]; }; // where the computer lands: AirTraffic::land
   // The way still to go, as AirTraffic::plan lays it: over the last way points to a gate in front of the runway, from there straight in. Newer games send the real way, this is the estimate without it
   const ahead = (f, b, jet) => {
@@ -67,13 +67,14 @@ module.exports = function radar({ clients, now, world, log }) {
       const s = readState(c.state, 0); if (!s || (s.gone && !s.crashed)) continue; if (s.crashed) { s.vx = s.vy = s.vz = 0; s.gone = false; } const f = update('p' + c.id, s, t); if (!f) continue; keep.add(f.id); const sl = !s.crashed && slot(f.id), land = sl && sl.land && !s.ground; f.way = land ? [threshold(sl.ap).map(Math.round)] : null; /* a wreck stays for five seconds */ const own = !c.info[2] && TYPES[c.info[0]];
       out.push(row(f, { kind: 'player', name: c.name, model: own ? own.name : c.info[1], code: own ? own.code : '', size: own ? own.size : c.info[4], jet: c.info[3], from: f.from, to: land ? sl.ap : -1, origin: f.origin, slot: !!sl && sl.st === 1, left: land ? r0(length(f, f.way)) : -1, eta: land ? till(sl) : -1, start: sl && !sl.land && s.ground ? till(sl) : -1 }));
     }
+    const crew = real && fleet ? new Map(fleet.list(t).map(b => [b.id, b])) : null; if (crew) { botsAt = t; bots.clear(); for (const b of crew.values()) bots.set(b.id, b); }
     if (t - botsAt < 6000) for (const [n, b] of bots) if (!b.s.gone && b.ph !== 13) {
-      const f = update('b' + n, b.s, t, b); if (!f) continue; keep.add(f.id); const T = TYPES[BOTS[n - 1]] || { name: 'Flugzeug', code: '', size: 30, jet: 1 }, over = b.ph === 11, going = b.ph === 6 || b.ph === 7 || b.ph === 8;
-      let left = -1, eta = -1; const real = f.route && t - f.routeT < 20000 && f.route.length > 1; f.way = real ? rest(f, f.route) : going ? ahead(f, b, T.jet) : null;
-      if (going) { left = Math.max(0, length(f, f.way) - (real ? AP[b.to].hl * 2 - 40 : 0)); const last = Math.min(left, T.jet ? 18000 : 4300); eta = (left - last) / Math.max(f.v, 30) + last / (T.jet ? 72 : 35); } // to the threshold, the real way ends at the other end of the runway; the final approach is flown slower
+      const f = update('b' + n, b.s, t, b); if (!f) continue; if (crew) { f.route = b.way; f.routeT = t; } keep.add(f.id); const T = TYPES[crew ? b.code : BOTS[n - 1]] || { name: 'Flugzeug', code: '', size: 30, jet: 1 }, over = b.ph === 11, going = b.to >= 0 && (b.ph === 6 || b.ph === 7 || b.ph === 8);
+      let left = -1, eta = -1; const known = f.route && t - f.routeT < 20000 && f.route.length > 1; f.way = known ? rest(f, f.route) : going && !crew ? ahead(f, b, T.jet) : null;
+      if (going) { left = Math.max(0, length(f, f.way || []) - (known ? AP[b.to].hl * 2 - 40 : 0)); const last = Math.min(left, T.jet ? 18000 : 4300); eta = (left - last) / Math.max(f.v, 30) + last / (T.jet ? 72 : 35); } // to the threshold, the real way ends at the other end of the runway; the final approach is flown slower
       const sl = slot(f.id); if (sl && sl.land && going && sl.ap === b.to && !sl.st) eta = Math.max(eta, till(sl)); // the tower knows who has to wait; as soon as a plane has its time, the own estimate is closer (compared with recorded landings)
       // from: where it was seen taking off; b.ap is only the field of its stand when it came from the edge of the world
-      out.push(row(f, { kind: 'ai', nr: n, name: CALL[n - 1] || T.name, model: T.name, code: T.code, size: T.size, jet: T.jet, phase: PHASES[b.ph], from: over ? -1 : f.from, to: going ? b.to : -1, origin: f.origin, stand: b.stand, slot: b.slot, orbit: b.orbit, left: r0(left), eta: r0(eta), start: sl && !sl.land && b.s.ground ? till(sl) : -1 }));
+      out.push(row(f, { kind: 'ai', nr: n, name: (crew ? b.call : CALL[n - 1]) || T.name, model: T.name, code: T.code, size: T.size, jet: T.jet, phase: PHASES[b.ph], from: over ? -1 : crew ? b.from : f.from, to: going ? b.to : -1, origin: f.origin, stand: b.stand, slot: b.slot, orbit: b.orbit, left: r0(left), eta: r0(eta), start: sl && !sl.land && b.s.ground ? till(sl) : -1 }));
     }
     for (const [id, f] of flights) if (!keep.has(id) && t - f.seen > 8000) flights.delete(id);
     return { t: r0(t), online: clients.size, wx: world.wx, hour: +((world.hour + (t - world.at) / 3.6e6) % 24).toFixed(4), wind: r1(world.wind), wdir: r0(world.wdir), turb: +world.turb.toFixed(2), ai: world.ai, flights: out };
@@ -97,6 +98,7 @@ module.exports = function radar({ clients, now, world, log }) {
     const f = files.get(n); if (!f) return false; const h = { ...SAFE, 'content-type': f.type, etag: f.tag, 'cache-control': 'no-cache', vary: 'accept-encoding' }; if (q.headers['if-none-match'] === f.tag) { r.writeHead(304, h); r.end(); return true; }
     const z = f.z && /\bgzip\b/.test(q.headers['accept-encoding'] || ''); if (z) h['content-encoding'] = 'gzip'; const d = z ? f.z : f.d; h['content-length'] = d.length; r.writeHead(200, h); r.end(q.method === 'HEAD' ? undefined : d); return true;
   }
+  if (real) { const d = Buffer.from(JSON.stringify(map)); files.set('map.json', { type: TYPE['.json'], d, z: zlib.gzipSync(d, { level: 9 }), tag: '"' + real.info.id + '"' }); }
   // a mistake in here must never stop the game server: it is written down once and the map goes without that message
   let told = 0; const safe = (f, or) => (...a) => { try { return f(...a); } catch (e) { if (Date.now() - told > 60000) { told = Date.now(); log('radar page failed:', e.stack); } return or; } };
   setInterval(safe(every), 1000); return { traffic: safe(traffic), http: safe((q, r) => { try { return http(q, r); } catch (e) { if (r.headersSent) { r.destroy(); return true; } throw e; } }, false), snapshot };

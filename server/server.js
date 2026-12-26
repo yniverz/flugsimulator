@@ -79,7 +79,7 @@ let flights = null; if (map && !TEST) try { flights = require('./flights.js').st
 if (traffic) { setInterval(() => traffic.step(), 33); setInterval(() => { const m = traffic.message(); if (!m) return; for (const c of clients.values()) c.send(m, true); if (radar) radar.traffic(m); }, 100); }
 
 // ---------------------------------------------------------------- HTTP
-if (!process.argv.includes('--no-radar') && !map) try { radar = require('./radar.js')({ clients, now, world, log }); } catch (e) { log('no radar page:', e.message); } // the live map, see radar.js; the game works without it
+if (!process.argv.includes('--no-radar')) try { radar = require('./radar.js')({ clients, now, world, log, real: map, flights }); } catch (e) { log('no radar page:', e.message); } // the live map, see radar.js; the game works without it
 let admin = null; try { admin = require('./update.js').admin({ log, online: () => clients.size, restart: () => stop(75) }); } catch (e) { log('no updates in the browser:', e.message); }
 function stop(code) { if (process.send && code) process.send({ world: { ...world, hour: hour() } }); server.close(); for (const c of clients.values()) c.end(); setTimeout(() => process.exit(code), 400); } // without a reason: the games connect again by themselves
 const server = http.createServer((q, r) => { if (map && map.http(q, r)) return; if (admin && admin(q, r)) return; if (radar && radar.http(q, r)) return; r.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }); r.end(`Flugsimulator: Server läuft, ${clients.size} online\n`); });
