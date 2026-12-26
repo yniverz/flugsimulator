@@ -476,3 +476,14 @@ The user wants a menu that does not have the world loaded behind it, with a deta
 - Not there: taxiways on the map, names of towns (the tiles have none; the search finds them when the server has Photon), moving a stored flight between the worlds.
 
 Tests: `--starts` (all planes, all kinds of start, plans), `--menu <out.bmp> do=...` (the page without a window, see `app.cpp`; prints how busy it is at rest).
+
+## 19. Watching without a plane (user's wish, 2026-12-26)
+
+`core/watch.cpp`, page *Zuschauen* of the menu (`tabWatch`), list in flight (`Ui::dList`). `Game::watch` is set by the button of the page and stays until the next flight.
+
+- The own `Aircraft` stays hidden and is not computed: `watchTick` runs in the place of `simulate`. It is put where the watched plane is (or in front of the free camera), so map, tower, tiles of the real world and the message to the server need nothing of their own. There is no cockpit camera, because only states travel, not displays.
+- `watchList` is the one list for menu, flight and Tab. `Opt::show` is the filter. `wish` is whom the user chose; when that player is not flying, the camera looks at somebody else (`stray`) and goes back as soon as they fly. A plane of the computer that has left is forgotten, its number belongs to another visit later.
+- Nobody there: free camera (`idle`), until somebody flies or the user moves it.
+- Before the world is built, or while the real one is not loaded, `Net::sky` holds the planes of the computer from the messages A and T, only for the list in the menu.
+- Server: no new protocol. A spectator sends its state with `gone` set. Over the real world it does so twice a second, and `flights.js` then picks the 40 planes around that place (`views`); with an older server the list is any 40 of the map. Spectators do not count as traffic, so planes on a stand may appear or vanish in front of them.
+- Test: `node tests/watch.js <program>` (server, two pilots, three spectators; about a minute). `--net` knows `watch=1 who=<name> show=<filter>`; the page and the list can be tried with `--menu ... do=m:tab5,go,!Tab`.

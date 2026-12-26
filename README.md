@@ -21,6 +21,7 @@ The game's interface is in German.
 - **Autopilot** with ILS approach and automatic landing in the jets; Airbus fly-by-wire or a conventional yoke
 - **Air traffic:** planes of the computer park, taxi, take off, fly and land at all three airports, airliners pass high above, flying schools practise circuits; everybody leaves again after a while. Click one in an outside view (or press Tab) and the cameras follow it; the tower shows the planned order and gives you your own slot
 - **Multiplayer:** everybody on a server flies in the same world, with shared weather, time and air traffic; own plane files are passed on automatically. The server also hands out the game for the browser: one click on its flight radar and you can join. See [server/README.md](server/README.md)
+- **Watching without a plane:** *Zuschauen* in the menu puts you into the world as an invisible spectator. A list shows the other players and the planes of the computer, with a filter for one or the other; choose somebody there before you start, and change at any time in flight with the list, Tab or a click
 - **The real world**, on servers that have a map: terrain, forests, roads, buildings and airfields of Germany at their true places, streamed while flying. See [server/README.md](server/README.md#the-real-world)
 - **World** with towns, moving traffic, bridges, airports, mountains and sea, by day and night and in different weather
 - **Crashes** with break-up, fire and debris, contrails, exhaust shimmer, Doppler sound
@@ -110,6 +111,7 @@ Every plane is a readable text file, see [`nativ/flugzeuge/`](nativ/flugzeuge/) 
 | C, 1 to 4, 0 | cameras, free camera |
 | Shift + 4 | camera on the closest tower |
 | Click, Tab, X | from outside: look at another plane, next plane, back to your own |
+| L, Tab, C, 0 | while watching without a plane: list on and off, next plane, cameras, free camera |
 | Enter, Shift + Enter | tower: who lands and starts when; ask for your own slot or give it back |
 | Y, Shift + Y | name tags; way of the computer's plane you are watching |
 | N | map: small and following the plane, large, off |

@@ -1,6 +1,7 @@
 #pragma once
 // How everything of the interface is drawn: colours, text, buttons, sliders. Used by ui.cpp (flight) and menu.cpp (menu).
 #include "ui.h"
+static constexpr int TAB_WATCH = 5; // number of the page of the menu, not its place
 static constexpr Col TX = rgb(0xeef2f4), MUT = rgb(0xa9b6bf), ACC = rgb(0xff9d2e), DARK = rgb(0x201000), LINE = rgba(255, 255, 255, .14), PANEL = rgba(13, 21, 29, .86), SOFT = rgb(0xcdd7dd), GLASSY = rgba(8, 14, 20, .46);
 inline std::string I(double v) { return fmt("%d", int(jsRound(v))); } inline std::string D3(double v) { return fmt("%03d", int(jsRound(v))); }
 // ---------------------------------------------------------------- painter: absolute window coordinates in points, CSS text placement

@@ -8,7 +8,7 @@ void Game::newNav() { // the airfields of the world that is chosen; a start that
   navN = rw ? rw->news : 0; nav = rw ? navReal(*rw) : navNord(); Begin &b = flight().from; if (b.kind == Begin::Air || nav.ap.empty()) return; const ApInfo *a = nav.find(b.field); if (!a) { b = {}; b.field = nav.ap[0].id; return; } b.end = std::clamp(b.end, 0, a->ends() - 1); if (navN > 1 || !rw) if (b.stand >= int(a->stand.size())) b.stand = -1; /* stands arrive after the airfields */
 }
 void Game::menuTick(double dt) {
-  if (rw) { if (navN != rw->news) newNav(); if (waitGo) { const StartPlace s = beginAt(flight().from, nav, pl()); const V3 p{s.p.x, s.alt * FT, s.p.y}; rw->hurry = true; rw->tick(p, p, dt); if (!noRender) R.realTick(); /* to the graphics card at once, not all of it in the first picture */ if (rw->failed()) { waitGo = false; toast("Das Gelände lässt sich nicht laden", 5); } else if (rw->readyAt(p.x, p.z)) startFlight(); } else rw->poll(dt); }
+  if (rw) { if (navN != rw->news) newNav(); if (waitGo) { const StartPlace s = goPlace(); const V3 p{s.p.x, s.alt * FT, s.p.y}; rw->hurry = true; rw->tick(p, p, dt); if (!noRender) R.realTick(); /* to the graphics card at once, not all of it in the first picture */ if (rw->failed()) { waitGo = false; toast("Das Gelände lässt sich nicht laden", 5); } else if (rw->readyAt(p.x, p.z)) startFlight(); } else rw->poll(dt); }
   netTick(dt); upTick(); if (toastT > 0) toastT -= dt;
 }
 void Game::airStart(double x, double z, bool cruise) { // high enough above the land around, towards the open side of nothing in particular: the course stays
@@ -26,7 +26,7 @@ void Game::go() { // the button "Flug starten"
   if (!built) { loadDue = true; return; } storeFlights(); if (rw && W != rw.get()) { rw->build(R.map.N); R.enterReal(rw.get()); inWorld(rw.get()); } if (state == Menu) { cam = 0; zoom = 0; } applyWeather(); startFlight();
 }
 bool Game::realWait() { // a flight over the real world begins only when the land around its start is here, until then the menu shows how far it is
-  if (!rw) return false; const StartPlace s = beginAt(flight().from, nav, pl()); if (rw->landed && !rw->ov.empty() && rw->readyAt(s.p.x, s.p.y)) { waitGo = false; return false; } if (state != Menu) toMenu(); waitGo = true; return true;
+  if (!rw) return false; const StartPlace s = goPlace(); if (rw->landed && !rw->ov.empty() && rw->readyAt(s.p.x, s.p.y)) { waitGo = false; return false; } if (state != Menu) toMenu(); waitGo = true; return true;
 }
 void Game::toMenu() { // the flight is over. The world stays in memory, but rests
   if (state == Menu) return; opt.hour = jsRound(R.env.hour * 4) / 4; if (opt.hour >= 24) opt.hour = 0; if (online()) net.hourT = opt.hour; state = Menu; menuOn = resumeOn = endOn = askOn = hold = smk = false; map = 0; foc = 0; ask.kind = 0; wreck = nullptr; wrecks.clear(); sky = nullptr; ap->sky = nullptr; fly = {}; fc.on = false; cam = 0; zoom = 0; hasView = false; keys.clear(); cardT = toastT = 0; hot.clear(); tags.clear(); ac->hidden = true; if (R.trails) R.trails->clear(); snd.rest(true); save();
