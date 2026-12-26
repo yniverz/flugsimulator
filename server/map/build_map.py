@@ -114,8 +114,10 @@ def border(cache, log):  # Germany with 12 km around it, from Overture's divisio
     if not os.path.exists(f):
         ov = S.Overture(cache); p = f'release/{ov.rel}/theme=divisions/type=division_area/'; t = S.get(S.OV + '?list-type=2&prefix=' + p).decode(); best = None
         for k, n in zip(re.findall(r'<Key>([^<]+)', t), map(int, re.findall(r'<Size>(\d+)', t))):
-            q = pq.ParquetFile(S.Remote(k, n))
-            for g in range(q.num_row_groups):
+            q = pq.ParquetFile(S.Remote(k, n)); md = q.metadata; at = {md.row_group(0).column(i).path_in_schema: i for i in range(md.num_columns)}
+            for g in range(md.num_row_groups):
+                st = lambda c: md.row_group(g).column(at[c]).statistics  # nearly all parts can be left out without reading them
+                if st('country') and not st('country').min <= 'DE' <= st('country').max or st('bbox.xmax') and (st('bbox.xmax').max < 15 or st('bbox.xmin').min > 6 or st('bbox.ymax').max < 54.9 or st('bbox.ymin').min > 47.4): continue
                 c = q.read_row_group(g, columns=['subtype', 'country', 'class']); m = [r['subtype'] == 'country' and r['country'] == 'DE' for r in c.to_pylist()]
                 if not any(m): continue
                 for w in q.read_row_group(g, columns=['geometry'])['geometry'].filter(pa.array(m)).to_pylist():

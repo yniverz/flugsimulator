@@ -17,6 +17,7 @@ const t0 = Date.now(), now = () => Date.now() - t0, log = (...a) => console.log(
 const world = { wx: +arg('wx', 1), hour: +arg('hour', 10), at: now(), wind: +arg('wind', 6), wdir: +arg('wdir', 100), turb: +arg('turb', .15), ai: +arg('ai', 2) }, hour = () => (world.hour + (now() - world.at) / 3.6e6) % 24;
 try { if (process.env.FLUG_WORLD) Object.assign(world, JSON.parse(process.env.FLUG_WORLD), { at: now() }); } catch { } // after an update weather and time go on
 let map = null; if (MAP) try { map = require('./map.js')(MAP, log); } catch (e) { log(`the map ${MAP} cannot be used:`, e.message); process.exit(1); }
+let places = null; const PHOTON = process.env.PHOTON || arg('photon', ''); if (PHOTON && map) try { places = require('./place.js')({ url: PHOTON, box: map.info.box, log }); } catch (e) { log('no place search:', e.message); } // --photon: search for towns, see place.js
 const clients = new Map(), files = new Map(); let nextId = 1; // files: hash -> { data, used }
 const clean = (s, n) => String(s).replace(/[\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069]/g, '').trim().slice(0, n), num = (s, a, b, d) => { const v = parseFloat(s); return v >= a && v <= b ? v : d; }, isHash = s => /^[0-9a-f]{64}$/.test(s);
 
@@ -44,7 +45,7 @@ const others = c => [...clients.values()].filter(o => o !== c), infoOf = c => ['
 function giveFile(c, hash) { if (!c.want.some(w => w.hash === hash) && c.want.length < 64) c.want.push({ hash, o: 0 }); }
 function join(c, name) {
   let n = clean(name, 20) || 'Pilot', i = 2; c.joined(); const used = new Set([...clients.values()].map(o => o.name)); const base = n; while (used.has(n)) n = base + ' ' + i++; c.name = n; while (clients.has(nextId) || !nextId) nextId = nextId % 65000 + 1; c.id = nextId++; clients.set(c.id, c); log(c.name, 'joined,', clients.size, 'online');
-    c.text('I', PROTO, c.id, 0, now(), n, ...worldText(), ...(map ? [map.info.id, map.info.name, map.info.credits] : [])); for (const o of others(c)) if (o.info) { c.text(...infoOf(o)); if (o.state) c.send(states([o])); }
+    c.text('I', PROTO, c.id, 0, now(), n, ...worldText(), ...(map ? [map.info.id, map.info.name, map.info.credits, places ? 1 : 0] : [])); for (const o of others(c)) if (o.info) { c.text(...infoOf(o)); if (o.state) c.send(states([o])); }
 }
 function message(c, m) {
   const k = String.fromCharCode(m[0]), F = () => m.toString('utf8', 1).split('\n');
@@ -59,6 +60,7 @@ function message(c, m) {
     case 'S': if (m.length < 2 || m.length > 120) return; c.state = Buffer.from(m.subarray(1)); c.fresh = true; c.flying = Date.now(); if (traffic) traffic.player(c.id, c.info, c.state); break;
     case 'A': if (TEST && radar) radar.traffic(m); break; // only for tools/test_radar.js: made-up traffic for the map
     case 'B': { const f = F(); c.info = [clean(f[0], 40), clean(f[1], 40), isHash(f[2]) ? f[2] : '', f[3] === '1' ? 1 : 0, num(f[4], 2, 200, 10)]; for (const o of others(c)) o.text(...infoOf(c)); if (c.info[2] && !files.has(c.info[2])) c.text('G', c.info[2]); break; } // which plane; unknown plane files are asked for
+    case 'O': { const q = clean(m.toString('utf8', 1, 300), 60), t = Date.now(); if (!places || t - (c.asked || 0) < 250) return; c.asked = t; places.find(q).then(l => { if (clients.get(c.id) === c) c.text('O', q, l ? 1 : 0, ...(l || []).map(p => p.join('\t'))); }); break; } // where is ...?
     case 'Q': { if (m.length !== 9) return; const b = Buffer.alloc(25); m.copy(b, 0, 0, 9); b[0] = 82; b.writeDoubleLE(now(), 9); b.writeDoubleLE(hour(), 17); c.send(b); break; }
     case 'W': { if (FIXED) return c.text('M', 'Wetter, Uhrzeit und Verkehr sind auf diesem Server fest eingestellt'); const f = F(); world.wx = Math.round(num(f[0], 0, 6, world.wx)); world.hour = num(f[1], 0, 24, hour()); world.at = now(); world.wind = num(f[2], 0, 30, world.wind); world.wdir = num(f[3], 0, 360, world.wdir); world.turb = num(f[4], 0, 1, world.turb); world.ai = Math.round(num(f[5], 0, 3, world.ai)); if (traffic) traffic.settings(); for (const o of clients.values()) o.text('W', c.id, c.name, ...worldText()); break; }
     case 'K': { if (m.length !== 4) return; const id = m.readUInt16LE(2); if (m[1] === 1) { if (traffic) traffic.hit(id); if (flights) flights.hit(id); return; } const o = clients.get(id); if (!o || o === c) return; const b = Buffer.from(m); b.writeUInt16LE(c.id, 2); o.send(b); break; } // collision: with a plane of the computer or with a player
