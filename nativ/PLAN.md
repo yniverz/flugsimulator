@@ -448,3 +448,23 @@ Offline and on servers without a map nothing changes: the invented world, made b
 - The place search was tested with a stand-in that answers as Photon's documentation describes, not with a real Photon server.
 
 **Next, as a change of its own: page for planning a flight.** A map before the flight, in place of most of the present menu: choose plane, airfield, stand, runway and destination on the map. It can build on `realStart`, `findFields`, `findPlaces` and the tiles.
+
+## 18. Concorde (user's wish, 2026-12-26)
+
+Built in as number 6, `id concorde`, in the colours of the invented airline.
+
+| Where | What |
+|---|---|
+| `tools/shape_concorde.py`, `cockpit_concorde.py`, `head_concorde.txt` | write the plane file: `python3 tools/shape_concorde.py flugzeuge/concorde.flugzeug`. It also prints the wing area of the outline (358.1 m2, published 358.25) |
+| `flaps nose` (`Plane::droop`) | no flaps: the lever has four places, visor up, visor down, nose 5 degrees, nose 12.5 degrees. So network, displays and autopilot need nothing new |
+| `displays liner` | round gauges from `[gauges]` with light and height calls of an airliner. Both pilots see the same part of the picture, the flight engineer another one |
+| `Jet::forces` | `tdry`, `twet`: thrust over Mach number as a table; `cg`, `cgrate`: fuel is pumped aft while the lift moves back; `gel`: ground effect of a slender delta |
+| `Jet::control` | `soft`, `pusher`: column in the air, stick pusher |
+| `AutoflightA` | reheat only between Mach .93 and 1.7, limit speed by height, levers closed late when landing |
+| `--shot` | now takes `plane=<file>` and `list=<file>` like `--fly` |
+
+Sources: Wikipedia (Concorde; Olympus 593 after Jane's): 61.66 x 25.6 x 12.2 m, 358.25 m2, 78,700 / 111,130 / 185,070 kg, 95,680 kg of fuel, 4 x 139.4 / 169.2 kN, 33.8 and 39 g/kNs, Mach 2.04, 60,000 ft, 5,000 ft/min, lift over drag 4.35 / 9.27 / 11.47 / 7.14, 199 kt rotation, 3,600 m of runway, reheat between Mach .95 and 1.7. The comments in the Concorde model of JSBSim quote the type certificate FAA A45EU, the case study of Rech and Leyman, W. H. Mason, ALPA and others: place of the root chord, 18.7 and 18.2 m to the gears, centres of gravity and lift over Mach number, travel of elevons and nose, 45 s for a take-off, 162 kt at 275,000 lb, 10 min from Mach .95 to 1.7. Only these facts were used, nothing of the model itself. `build/perf concorde` compares 19 figures.
+Fitted: drag and lift over Mach number, thrust between the published points. Two published figures do not quite fit each other: 20,500 kg/h in cruise means 122 t at lift over drag 7.14 and 33.8 g/kNs.
+Estimates: outline between the published stations (no drawing was reachable from here), limit speeds by height (from memory of the flight manual: 395 / 400 / 530 kt), stick pusher from 15.5 degrees, roll rates, size of the ground effect, sizes of elevon effects. The take-off run is 24 % shorter than the certified distance times 1.15, which also covers a failed engine; the climb at 250 kt is 18 % slower than the published 5,000 ft/min.
+Not modelled: engine intakes (ramps are drawn, do not move), heating and the growing hull, reverse thrust in flight, failed engines, fuel in single tanks, inertial navigation. Panels with keys at the flight engineer's place are only for looking.
+Tests: `--regplane 6`, `--shot x.bmp jet=6 flaps=19.5 ab=1 n1=100 rev=1`.
