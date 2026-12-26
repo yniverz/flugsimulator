@@ -59,12 +59,15 @@ mref 5600               # reference mass for the speeds below
 gdot 162                # best speed without flaps
 toflap 15
 landflap 45
-amax 14.5 14.5 13.5     # per flap step: highest angle of attack, lift coefficient, speed, more lift, more drag, stall angle
+amax 13.5 13.2 11.9     # per flap step: highest angle of attack, lift coefficient, speed, more lift, more drag, stall angle
 cls 1.38 1.68 1.95
 man 270 162 135
 dcl 0 .40 .82
 dcd 0 .016 .070
-astall 17.6 17.4 16.6
+astall 16.5 16 14.8
+soft 1.6                # over how many degrees the flow tears off, by how many the two sides differ,
+drop 2
+warn 3.5                  # how many degrees below amax the stall warning comes
 st 4.1                  # tailplane: area, arm, lift slope, elevator effect, incidence, height
 xt 4.55
 clt 3.8

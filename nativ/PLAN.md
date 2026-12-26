@@ -348,7 +348,7 @@ Checked on 2026-12-25 on Linux (software renderer): numbers against the original
 
 ## 14. Flight physics checked against documents (user's wish, 2026-12-25)
 
-`make perf && build/perf` flies all planes over flat ground and compares 76 figures with documents; GitHub runs it with every change. `build/perf --top` climbs to the highest altitude on the autopilot.
+`make perf && build/perf` flies all planes over flat ground and compares its figures with documents (and since section 19 checks how each plane stalls); GitHub runs it with every change. `build/perf --top` climbs to the highest altitude on the autopilot.
 
 | Plane | Sources |
 |---|---|
@@ -477,3 +477,18 @@ The user wants a menu that does not have the world loaded behind it, with a deta
 - Not there: taxiways on the map, names of towns (the tiles have none; the search finds them when the server has Photon), moving a stored flight between the worlds.
 
 Tests: `--starts` (all planes, all kinds of start, plans), `--menu <out.bmp> do=...` (the page without a window, see `app.cpp`; prints how busy it is at rest).
+
+## 19. Stall, spin and buffet (user's wish, 2026-12-26)
+
+Before, the speed of the stall was right, but not what followed: the Cessna rolled past 120 degrees within 4 s without any rudder, the Me 262 and the 747 warned about 1 kt before the stall, nothing shook, and the ailerons of the jets worked as if nothing had happened.
+
+- **Lift** (`liftCurve`, `Jet::forces`): `soft`, `hold`, `drop`, `warn` in the plane files, see `FORMAT.md`. Where the flow tears off, the lift moves back (`CPS`), so the nose drops. Turning around its own axis (20 to 60 degrees per second) takes `hold` away and keeps the wing torn off: that is the spin. The fin works in air from below as well and hull and wings brake the turning (`CNF`), otherwise the Bücker went into a flat spin that nothing could stop.
+- **Ailerons of the jets** lose up to three quarters of their effect in torn-off flow and pull the nose to the wrong side.
+- **Warning**: one place, `Aircraft::aWarn()`, for horn, text and the pitch limit marks of the 747.
+- **Buffet**: `Aircraft::buffet` shakes the cameras attached to the plane (`Game::tick`) and rumbles (`Sound::source`). The other cameras do not shake.
+- **Me 262**: stalled at 191 instead of 202 km/h when flown by hand. The old test had not noticed, because it slowed down on the autopilot, which keeps away from the stall. Planes with a yoke are now flown by hand there. `astall` and `amax` lowered.
+- **Tests**: `stalls()` in `tests/perf.cpp`: warning and buffet before the stall, bank after 4 s with the stick held back (mean of 8 tries at different times: single tries differ a lot), recovery, spin to both sides. The A320 and the Eurofighter must not stall with the stick fully back.
+
+Limits of these tests are judgement, not documents: no measured spin data was found. The Cessna is meant to be tame and to need the rudder for a spin, the Bücker a little less tame, the Me 262 to warn by shaking and to drop a wing only mildly.
+Not modelled: full rudder held at the highest angle of attack still throws the A320 out of control; the fly-by-wire does not stop it. No stick shaker of its own for the 747, it uses the horn.
+`traffic.wasm` contains `physics.cpp` and was built again.

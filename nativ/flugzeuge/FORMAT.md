@@ -111,6 +111,20 @@ Values: `ias` (km/h) `alt` (m) `vsi` (m/s) `rpm rpm1 rpm2 egt1 egt2 fuel` (kg) `
 | `ff`, `ffidle` | propeller engines: kg per kWh, and kg per hour just to keep turning |
 
 A jet without `tsfc` is an older file: it keeps the old engine formula (`ff0`, `ff1`, thrust over air density).
+### At the stall
+
+All of these may be left out.
+
+| Line | Meaning |
+|---|---|
+| `stall` (propeller), `astall` (jets, per flap step) | angle of attack in degrees at which half of the lift is gone |
+| `soft` | over how many degrees the flow tears off: 1.3 abrupt, 3 gentle. A gentle wing begins earlier, so `stall` has to be fitted again |
+| `hold` | propeller planes: extra lift that stays after the stall, 0 to about .5. More makes the plane tamer; it fades when the plane turns around its own axis, so it can still spin |
+| `drop` | by how many degrees the two halves of the wing differ at most, .5 if missing. The difference changes all the time, so the plane drops sometimes the left wing, sometimes the right one |
+| `warn` | how long before the stall the warning comes, in degrees: propeller planes below the stall (3.4 if missing), jets with `yoke 1` below `amax` (1.5 if missing) |
+
+`horn 0` only silences the horn. Buffet comes by itself with every plane.
+
 ### Supersonic planes and fighters
 
 | Line | Meaning |
