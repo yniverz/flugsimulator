@@ -17,6 +17,7 @@ The game's interface is in German.
 ## What is in it
 
 - **Six planes:** Cessna 172 and Airbus A320, and in the native version also the Boeing 747-8, the Bücker Bü 131 Jungmann (a biplane of 1936 with two open cockpits), the Messerschmitt Me 262 (the first jet fighter in service) and the Eurofighter Typhoon (as built today: Mach 2, reheat, head-up display), each with its own flight model, 3D cockpit, clickable controls and working displays
+- **Planning a flight** on a map before anything is loaded: start on a runway, a stand, the final approach or anywhere in the air with height, speed and course; a route with waypoints, destination and height profile, which can be stored. In flight a small map shows the way to the next point; the autopilot does not follow the route by itself yet
 - **Autopilot** with ILS approach and automatic landing in the jets; Airbus fly-by-wire or a conventional yoke
 - **Air traffic:** planes of the computer park, taxi, take off, fly and land at all three airports, airliners pass high above, flying schools practise circuits; everybody leaves again after a while. Click one in an outside view (or press Tab) and the cameras follow it; the tower shows the planned order and gives you your own slot
 - **Multiplayer:** everybody on a server flies in the same world, with shared weather, time and air traffic; own plane files are passed on automatically. The server also hands out the game for the browser: one click on its flight radar and you can join. See [server/README.md](server/README.md)
@@ -29,7 +30,7 @@ The original does not have everything: the 747, the Bü 131, the Me 262, the Eur
 
 ## Download
 
-Ready-made versions are on the [release page](https://github.com/yniverz/flugsimulator/releases/latest): `Flugsimulator.exe` for Windows, `Flugsimulator-Mac.zip` (or the plain executable `Flugsimulator-Mac`) for Macs with Apple Silicon, `Flugsimulator-Linux` for x86-64 and `Flugsimulator-Browser.html` for any computer with a current browser. Inside the game, *Version* at the bottom of the menu looks for a newer one and installs it.
+Ready-made versions are on the [release page](https://github.com/yniverz/flugsimulator/releases/latest): `Flugsimulator.exe` for Windows, `Flugsimulator-Mac.zip` (or the plain executable `Flugsimulator-Mac`) for Macs with Apple Silicon, `Flugsimulator-Linux` for x86-64 and `Flugsimulator-Browser.html` for any computer with a current browser. Inside the game, *Version* in the menu under *Optionen* looks for a newer one and installs it.
 
 They are not signed by Apple or Microsoft, so the system warns about a file downloaded with a browser. On a Mac this removes the block:
 
@@ -92,7 +93,7 @@ What is different in the browser:
 
 ## Your own planes
 
-Every plane is a readable text file, see [`nativ/flugzeuge/`](nativ/flugzeuge/) and the [description of the format](nativ/flugzeuge/FORMAT.md). Drop a `.flugzeug` file on the game window or use "Flugzeug laden …" in the menu.
+Every plane is a readable text file, see [`nativ/flugzeuge/`](nativ/flugzeuge/) and the [description of the format](nativ/flugzeuge/FORMAT.md). Drop a `.flugzeug` file on the game window or use *Laden …* in the menu under *Optionen*.
 
 ## Main keys
 
@@ -111,7 +112,8 @@ Every plane is a readable text file, see [`nativ/flugzeuge/`](nativ/flugzeuge/) 
 | Click, Tab, X | from outside: look at another plane, next plane, back to your own |
 | Enter, Shift + Enter | tower: who lands and starts when; ask for your own slot or give it back |
 | Y, Shift + Y | name tags; way of the computer's plane you are watching |
-| N, P, R, Esc | map, parking brake, restart, menu |
+| N | map: small and following the plane, large, off |
+| P, R, Esc | parking brake, restart, pause with settings (weather, time, traffic, graphics) and the way back to the menu |
 
 The full list is in the game's help.
 

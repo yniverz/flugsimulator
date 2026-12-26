@@ -59,8 +59,8 @@ server-check:
 # make web     build/web/Flugsimulator-Browser.html: the same core as WebAssembly in one page; needs Emscripten 3.1.6 or later (Debian, Ubuntu: emscripten)
 web: build/web/Flugsimulator-Browser.html
 BFLAGS  := -std=c++20 -O2 -flto -msimd128 -fno-exceptions -fno-rtti -ffp-contract=off -Wall -Wno-misleading-indentation -Wno-parentheses
-# While loading, the page has to be shown now and then: only these functions can be interrupted, everything else runs at full speed. The list has to name all functions between webMain and platPresent.
-WASYNC  := ["webMain","appInit*","progress*","platPresent*","Game::init*","Renderer::init*","MapGen::run*","platSleep*","*realTest*"]
+# While loading, the page has to be shown now and then: only these functions can be interrupted, everything else runs at full speed. The list has to name all functions between webMain or webLoad and platPresent.
+WASYNC  := ["webMain","webLoad","appInit*","appLoad*","progress*","platPresent*","world*","Game::build*","Renderer::init*","MapGen::run*","platSleep*","*realTest*"]
 BLINK   := -sSINGLE_FILE=1 -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2 -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=268435456 -sTOTAL_STACK=8388608 -sENVIRONMENT=web -sEXIT_RUNTIME=0 -sASYNCIFY=1 -sEXPORTED_RUNTIME_METHODS=ccall,FS -sEXPORTED_FUNCTIONS=_malloc,_free --no-entry -sMINIFY_HTML=0
 build/web/%.o: core/%.cpp $(HDR)
 	@mkdir -p build/web; em++ $(BFLAGS) $(if $(filter canvas unpack,$*),-O3 -fno-math-errno) -c $< -o $@

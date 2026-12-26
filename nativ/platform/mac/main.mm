@@ -51,7 +51,7 @@ static bool readPlane(NSURL *u, PlatFile &f) { NSNumber *n; [u getResourceValue:
 @end
 
 static std::vector<std::string> testKeys; static void measure() { NSView *v = win.contentView; NSRect r = [v convertRectToBacking:v.bounds]; view.w = std::max(1, (int)r.size.width); view.h = std::max(1, (int)r.size.height); view.scale = win.backingScaleFactor; }
-static void frame() { if (quit) return; appFrame(); [ctx flushBuffer]; }
+static void frame() { if (quit) return; if (appFrame()) [ctx flushBuffer]; }
 @interface Del : NSObject <NSApplicationDelegate, NSWindowDelegate> @end
 @implementation Del
 - (NSApplicationTerminateReply)applicationShouldTerminate:(NSApplication *)a { quit = true; return NSTerminateCancel; }

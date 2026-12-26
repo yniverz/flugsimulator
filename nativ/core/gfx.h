@@ -10,6 +10,7 @@ Tex mkTex(int w, int h, GLenum ifmt, const TexOpt &o = {});
 void delTex(Tex &t);
 GLuint mkFbo(std::initializer_list<GLuint> texs, GLuint depth = 0);
 void bindTex(int unit, GLuint t, GLenum target = GL_TEXTURE_2D);
+struct KeepTex { GLuint t[3]; int u[3]; KeepTex(int a, int b, int c); ~KeepTex(); }; // three texture units get back what they had; many are bound only once for the whole flight
 void genMip(const Tex &t);
 GLuint mkBuf(const void *data, size_t bytes, GLenum target = GL_ARRAY_BUFFER, GLenum usage = GL_STATIC_DRAW);
 void fullPass(GLuint fbo, int w, int h);          // full-screen triangle
