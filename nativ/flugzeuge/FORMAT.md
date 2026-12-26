@@ -1,7 +1,7 @@
 # Plane files for the flight simulator (`.flugzeug`)
 
-A plane is one text file (UTF-8). It holds data only, no program code. The six built-in planes are made of exactly these files:
-`c172.flugzeug`, `a320.flugzeug`, `b748.flugzeug`, `bu131.flugzeug` (biplane), `me262.flugzeug` (early jet fighter), `ef2000.flugzeug` (supersonic delta with foreplanes). The easiest way to a new plane is to copy the most similar one and change it.
+A plane is one text file (UTF-8). It holds data only, no program code. The seven built-in planes are made of exactly these files:
+`c172.flugzeug`, `a320.flugzeug`, `b748.flugzeug`, `bu131.flugzeug` (biplane), `me262.flugzeug` (early jet fighter), `ef2000.flugzeug` (supersonic delta with foreplanes), `concorde.flugzeug` (supersonic airliner without a tailplane). The easiest way to a new plane is to copy the most similar one and change it.
 
 **Loading:** drop the file on the game window, or use "Laden …" in the menu under "Optionen". The game keeps a copy in
 `~/Library/Application Support/Flugsimulator/Flugzeuge` (Windows: `%APPDATA%\Flugsimulator\Flugzeuge`, Linux: `~/.config/flugsimulator/Flugzeuge`). A folder `Flugzeuge` next to the game is read as well.
@@ -20,7 +20,7 @@ If something is wrong in a file, the game names the line. A name that exists alr
 
 | Section | Contents |
 |---|---|
-| `[info]` | `id`, `name`, `type propeller` or `jet`, `displays analog` (the Cessna's panel), `dials` (own round gauges, see below), `airbus`, `boeing` or `fighter` (head-up display and three screens) |
+| `[info]` | `id`, `name`, `type propeller` or `jet`, `displays analog` (the Cessna's panel), `dials` (own round gauges, see below), `liner` (the same in an airliner: its light and the height calls), `airbus`, `boeing` or `fighter` (head-up display and three screens); `flaps nose`: the flap lever moves nose and visor, the game calls it "Nase" |
 | `[physics]` | masses, wing, tail, engines, gear, flaps, limits. Every line in the built-in files is commented. Up to 5 `wheel`, 12 `touch`, 8 flap steps (`flaps 0` alone: a plane without flaps), 4 `engines`. A `wheel ... steer` behind the centre of gravity is a tailwheel, `ridePitch` is the attitude the plane then stands in. A jet with `revk 0`, `brakemed 0`, `sbl 0` and `sbd 0` has no reverser, autobrake or airbrakes; Q and E then trim. `yoke 1` flies conventionally, `yoke 0` with Airbus fly-by-wire |
 | `[start]` | speed, attitude and thrust for the flights of the menu |
 | `[lights]`, `[effects]` | landing light, wing tips, tail, beacons; exhausts, contrails, vortices, smoke |
@@ -80,7 +80,7 @@ Without this section the plane can only be flown from outside. To get started, c
 
 ## Round gauges (`[gauges]`)
 
-With `displays dials` the panel is drawn from this section, in millimetres from its top left corner. It lies in the panel texture, which the cockpit shows with material 8 (`quaduv`: u = x * scale / 2048, v = y * scale / 1024).
+With `displays dials` or `liner` the panel is drawn from this section, in millimetres from its top left corner. It lies in the panel texture, which the cockpit shows with material 8 (`quaduv`: u = x * scale / 2048, v = y * scale / 1024).
 
 | Statement | Meaning |
 |---|---|
@@ -93,7 +93,7 @@ With `displays dials` the panel is drawn from this section, in millimetres from 
 | `lamp VALUE limit x y r #colour "TEXT"` | on above the limit, with `below=1` below it |
 | `counter VALUE x y w h digits= times=` | number wheel |
 
-Values: `ias` (km/h) `alt` (m) `vsi` (m/s) `rpm rpm1 rpm2 egt1 egt2 fuel` (kg) `fuelpct flow oilt oilp flaps gear hour min sec trim hdg turn slip load loc glide dist` (km) `throttle park ground lowfuel one`.
+Values: `ias` (km/h) `alt` (m) `vsi` (m/s) `rpm rpm1 rpm2 egt1 egt2 fuel` (kg) `fuelpct flow oilt oilp flaps gear hour min sec trim hdg turn slip load loc glide dist` (km) `throttle park ground lowfuel one`, and for jets `mach alpha` (degrees) `radio` (ft above ground) `cg` (% of the chord `c`, 53.5 without pumped fuel) `tat` (total temperature, °C) `vmo` (kt) `n1a n1b n1c n1d` (%) `reheat reverse` (0 to 1) `mass` (t) `selspd selmach selhdg selalt` (values of the autopilot) `ap athr ils`.
 
 `tools/shape_bu131.py` and `tools/shape_me262.py` wrote the biplane and the jet fighter; `tools/plane_kit.py` has the parts they share, among them hulls with real cockpit openings.
 
@@ -123,6 +123,24 @@ A jet without `tsfc` is an older file: it keeps the old engine formula (`ff0`, `
 | `law 1`, `nzmax`, `nzmin` | control law of a fighter: the stick demands load factor and roll rate; `amax` is the highest angle of attack. Needs foreplanes: `xt` below 0 |
 | `elp`, `elz`, `cana` | moment and loss of lift of the elevons per radian; how far the foreplanes turn into the wind by themselves |
 | `chute` | brake parachute, drag area in m2 (key S on the ground) |
+| `tdry`, `twet` | another way to describe the engine: for each Mach number of `mach` thrust over `T0` and air pressure (`lapsen` as its exponent), and by which factor reheat raises it. Replaces `trdry`, `kdry`, `tr`, `kab`; `revk` works with it. `T0ab` still has to be above 0 |
+| `ablo`, `abhi` | the autothrust lights the reheat only between these Mach numbers |
+| `cg`, `cgrate` | for each Mach number how far pumped fuel moves the centre of gravity back in m, and how fast in m/s |
+| `vmoft`, `vmokt` | up to 8 heights in ft and the speed limit there in kt, instead of the single `vmo` |
 | `vs` | usual rate of climb and descent of the autopilot in m/s |
+
+### Planes without a tailplane
+
+The elevons are written as a tail (`st`, `xt`, `clt`, `tau`) with `cana 1`, which then does not feel the angle of attack.
+
+| Line | Meaning |
+|---|---|
+| `gel`, `geh` | how much more the wing lifts close to the ground (.06 if missing), its height there in m. With `gel` the autopilot also keeps the nose below `tailstrike` when it lands |
+| `retard` | height in m at which the autothrust closes the levers for landing (9 if missing) |
+| `soft` | share of the elevons that the column moves in the air; on the ground all of it |
+| `pusher` | angle of attack from which the column pushes forward by itself |
+
+In `[start]`: `finalPit` attitude of a jet at the beginning of the final approach, `jetTrim` its trim when a flight begins in the air, `autoPit` attitude on the way to the ILS.
+In `[paint]`, `cabin from to down front`: the last two numbers move the light of an airliner's cockpit, which is written for the place of the A320's.
 
 `make perf && build/perf` shows how to check numbers: `SET="cd0=.008 e=.8" build/perf a320` flies with other ones without changing the file.
