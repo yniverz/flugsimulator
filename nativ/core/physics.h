@@ -79,4 +79,5 @@ struct AutoflightA : Autopilot {
 };
 double machIas(const Aircraft &ac, double M), machOf(const Aircraft &ac, double kt), tasOf(const Aircraft &ac, double kt); // Mach number <-> indicated speed in knots at this height
 inline double autoRudder(const Aircraft &ac) { return clamp(ac.beta * 3.2 + ac.surf.ail * 0.12, -1, 1); }
+double vmoAt(const Plane &p, double ft); // limit speed of a jet at this height in kt
 std::string fmt(const char *f, ...);

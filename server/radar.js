@@ -7,6 +7,7 @@ const DIR = path.join(__dirname, 'radar'), MAXVIEW = 200, MAXTRACK = 3000, DEG =
 const TYPES = { c172: { name: 'Cessna 172', code: 'C172', size: 8.3, jet: 0 }, a320: { name: 'Airbus A320', code: 'A320', size: 37.6, jet: 1 }, b748: { name: 'Boeing 747-8', code: 'B748', size: 76.3, jet: 1 }, bu131: { name: 'Bücker Bü 131', code: 'BU31', size: 7.4, jet: 0 }, me262: { name: 'Messerschmitt Me 262', code: 'ME262', size: 12.5, jet: 1 }, ef2000: { name: 'Eurofighter Typhoon', code: 'EUFI', size: 16, jet: 1 }, concorde: { name: 'Concorde', code: 'CONC', size: 61.7, jet: 1 } };
 const BOTS = 'a320 c172 a320 b748 c172 a320 c172 b748 b748 c172 c172 a320 c172'.split(' '); // plane of the computer with the number 1, 2, ...: list RL in airtraffic.cpp
 const CALL = ['Fjordair 214', 'D-ENHB', 'Rubinair 88', 'Weltflug 701', 'D-EFIN', 'Waldair 52', 'D-ESTE', 'Weltflug 930', 'Rubinair 610', 'D-EKAP', 'D-EIGR', 'Nachtfalter 17', 'D-EVIO']; // callsigns: Bot::call in airtraffic.cpp
+const callOf = (n, v) => { const s = CALL[n - 1]; if (!s || !v) return s; if (/^D-/.test(s)) return s.slice(0, -2) + [7, 11].map((k, i) => String.fromCharCode(65 + (s.charCodeAt(s.length - 2 + i) - 65 + v * k) % 26)).join(''); const k = s.lastIndexOf(' ') + 1; return s.slice(0, k) + ((+s.slice(k) - 1 + v * 137) % 949 + 1); }; // another one for each visit, the same as in Bot::call
 const PHASES = ['park', 'push', 'taxiout', 'hold', 'lineup', 'takeoff', 'climb', 'route', 'final', 'rollout', 'taxiin', 'cruise', 'lost', 'away'];
 
 function readState(b, o) { // NState, 56 bytes
@@ -33,7 +34,7 @@ module.exports = function radar({ clients, now, world, log, real, flights: fleet
   const length = (f, l) => { let x = f.x, z = f.z, s = 0; for (const p of l) { s += Math.hypot(p[0] - x, p[1] - z); [x, z] = p; } return s; };
   function traffic(m) { // message A, as the players get it
     if (m.length < 11) return; const n = m[10], t = now(); if (m.length < 11 + n * 65) return; bots.clear(); botsAt = t;
-    for (let i = 0; i < n; i++) { const o = 11 + i * 65, s = readState(m, o + 1), e = o + 57; if (s) bots.set(m[o], { s, ph: Math.min(m[e], 13), ap: m[e + 1] % AP.length, to: m[e + 2] % AP.length, stand: m.readInt8(e + 3), wi: m[e + 4], slot: !!(m[e + 5] & 1), orbit: !!(m[e + 5] & 4) }); }
+    for (let i = 0; i < n; i++) { const o = 11 + i * 65, s = readState(m, o + 1), e = o + 57; if (s) bots.set(m[o], { s, ph: Math.min(m[e], 13), ap: m[e + 1] % AP.length, to: m[e + 2] % AP.length, stand: m.readInt8(e + 3), wi: m[e + 4], slot: !!(m[e + 5] & 1), orbit: !!(m[e + 5] & 4), out: !!(m[e + 5] & 8), visit: m[e + 5] >> 4 }); }
     // what newer games add, each part with a number in front, as in case 'A' of Game::netMessage: 1 the way ahead of one plane in turn, 2 the list of the tower. Nothing is taken over before the whole rest has been read
     const from = 11 + n * 65, todo = []; let i = from, odd = false;
     const way = (id, q, k) => { const f = flights.get('b' + id), l = []; for (let j = 0; j < k; j++) l.push([m.readInt32LE(q + j * 10) / 50, m.readInt32LE(q + 4 + j * 10) / 50].map(Math.round)); if (f && l.every(p => Math.abs(p[0]) < 3e5 && Math.abs(p[1]) < 3e5)) { f.route = l; f.routeT = t; } };
@@ -69,12 +70,12 @@ module.exports = function radar({ clients, now, world, log, real, flights: fleet
     }
     const crew = real && fleet ? new Map(fleet.list(t).map(b => [b.id, b])) : null; if (crew) { botsAt = t; bots.clear(); for (const b of crew.values()) bots.set(b.id, b); }
     if (t - botsAt < 6000) for (const [n, b] of bots) if (!b.s.gone && b.ph !== 13) {
-      const f = update('b' + n, b.s, t, b); if (!f) continue; if (crew) { f.route = b.way; f.routeT = t; } keep.add(f.id); const T = TYPES[crew ? b.code : BOTS[n - 1]] || { name: 'Flugzeug', code: '', size: 30, jet: 1 }, over = b.ph === 11, going = b.to >= 0 && (b.ph === 6 || b.ph === 7 || b.ph === 8);
+      const f = update('b' + n, b.s, t, b); if (!f) continue; if (crew) { f.route = b.way; f.routeT = t; } keep.add(f.id); const T = TYPES[crew ? b.code : BOTS[n - 1]] || { name: 'Flugzeug', code: '', size: 30, jet: 1 }, over = b.ph === 11, going = b.to >= 0 && !b.out && (b.ph === 6 || b.ph === 7 || b.ph === 8);
       let left = -1, eta = -1; const known = f.route && t - f.routeT < 20000 && f.route.length > 1; f.way = known ? rest(f, f.route) : going && !crew ? ahead(f, b, T.jet) : null;
       if (going) { left = Math.max(0, length(f, f.way || []) - (known ? AP[b.to].hl * 2 - 40 : 0)); const last = Math.min(left, T.jet ? 18000 : 4300); eta = (left - last) / Math.max(f.v, 30) + last / (T.jet ? 72 : 35); } // to the threshold, the real way ends at the other end of the runway; the final approach is flown slower
       const sl = slot(f.id); if (sl && sl.land && going && sl.ap === b.to && !sl.st) eta = Math.max(eta, till(sl)); // the tower knows who has to wait; as soon as a plane has its time, the own estimate is closer (compared with recorded landings)
       // from: where it was seen taking off; b.ap is only the field of its stand when it came from the edge of the world
-      out.push(row(f, { kind: 'ai', nr: n, name: (crew ? b.call : CALL[n - 1]) || T.name, model: T.name, code: T.code, size: T.size, jet: T.jet, phase: PHASES[b.ph], from: over ? -1 : crew ? b.from : f.from, to: going ? b.to : -1, origin: f.origin, stand: b.stand, slot: b.slot, orbit: b.orbit, left: r0(left), eta: r0(eta), start: sl && !sl.land && b.s.ground ? till(sl) : -1 }));
+      out.push(row(f, { kind: 'ai', nr: n, name: (crew ? b.call : callOf(n, b.visit)) || T.name, model: T.name, code: T.code, size: T.size, jet: T.jet, phase: PHASES[b.ph], from: crew ? over ? -1 : b.from : f.from, to: going ? b.to : -1, origin: f.origin, stand: b.stand, slot: b.slot, orbit: b.orbit, left: r0(left), eta: r0(eta), start: sl && !sl.land && b.s.ground ? till(sl) : -1 }));
     }
     for (const [id, f] of flights) if (!keep.has(id) && t - f.seen > 8000) flights.delete(id);
     return { t: r0(t), online: clients.size, wx: world.wx, hour: +((world.hour + (t - world.at) / 3.6e6) % 24).toFixed(4), wind: r1(world.wind), wdir: r0(world.wdir), turb: +world.turb.toFixed(2), ai: world.ai, game: !!game, flights: out };

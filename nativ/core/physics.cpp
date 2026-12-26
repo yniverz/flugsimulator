@@ -127,7 +127,7 @@ void Autopilot::step(Aircraft &ac, double dt) {
   i = clamp(i + clamp(vsT - ac.vs, -2, 2) * 0.016 * dt, -.5, .5); c.pitch = clamp(i + err * 0.9 * clamp(50 / jsMax(ac.tas, 20), .5, 1.6), -.6, .6); double d = clamp(i, -1, 1) * dt * 0.25; c.trim = clamp(c.trim + d, -1, 1); i -= d * 2;
 }
 
-double Aircraft::vmo() const { const JetP &J = pl->jp; return J.nVmo > 1 ? tabN(J.nVmo, J.vmoh, J.vmov, pos.y / FT) : pl->ac.vmo; }
+double vmoAt(const Plane &p, double ft) { const JetP &J = p.jp; return J.nVmo > 1 ? tabN(J.nVmo, J.vmoh, J.vmov, ft) : p.ac.vmo; } double Aircraft::vmo() const { return vmoAt(*pl, pos.y / FT); }
 // ============================================================================ jets
 void Jet::reset(const StartState &o) {
   for (double &x : n1) x = 20; rev = revT = sb = sbPos = gsp = 0; abrk = 1; abrkOn = false; trimI = fbI = 0; gRef = phRef = thRef = NIL; apc = {}; floor = protA = false; dIas = 0; ip = NIL; CL = ff = 0; egt = 400; abP = rI = relT = 0; ab = aeroM = machN = 0; cgx = NIL; chuteOn = false;
