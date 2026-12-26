@@ -19,6 +19,7 @@ It listens on port 8747. In the game: menu, *Mehrspieler*, enter name, address a
 | `--photon https://...` | search for places in the menu through this [Photon](https://github.com/komoot/photon) server, only with `--map` (also `PHOTON`) |
 | `--no-radar` | no flight radar, a browser only gets the number of players |
 | `--no-game` | the server does not hand out the game for the browser |
+| `--web-join` | the game in the browser connects by itself and needs no password, see [Playing in the browser](#playing-in-the-browser) (also `WEB_JOIN=1`); off at first |
 
 ## Which address to type in
 
@@ -31,7 +32,9 @@ It listens on port 8747. In the game: menu, *Mehrspieler*, enter name, address a
 The button **Mitfliegen** on the flight radar opens the game in the browser, handed out by this server at `/spiel`. The address of the server is already filled in; players enter a name and, if there is one, the password and press *Verbinden*.
 
 - It works at whatever address the radar has, also behind a web server and in a subfolder. Over `https://` the game connects with encryption by itself.
-- The page can be opened by everybody who knows the address, also when the server has a password. The password is asked for when connecting.
+- The page can be opened by everybody who knows the address, also when the server has a password. The password is asked for when connecting, unless `WEB_JOIN=1` is set.
+- **`WEB_JOIN=1` (or `--web-join`) lets players in the browser join at once:** the game connects by itself as soon as it is loaded, without asking for the password. The programs for Mac, Windows and Linux still need it. Whoever has not chosen a name yet is called *Pilot* and a number; to change it: *Trennen*, enter a name, *Verbinden*.
+- With it the password no longer protects the server: everybody who knows the address can join in the browser, and a changed program can claim to be one.
 - The button is not shown on phones and in narrow windows: the game needs a keyboard and a mouse.
 - The game is the file `game.html` next to `server.js`, 2.8 MB, sent compressed as 1.1 MB. The package from the release page contains it. A clone of the repository gets it with the button *Server* → update, or by building it: `make web` in `nativ/`. Without it the button is not there.
 
@@ -148,7 +151,7 @@ sudo systemctl enable --now flugsimulator
 
 ## Good to know
 
-- Without a password whoever knows the address can join. Everybody who is in can change the weather unless `--fixed` is set.
+- Without a password, or with `WEB_JOIN=1`, whoever knows the address can join. Everybody who is in can change the weather unless `--fixed` is set.
 - The password is never sent, only a hash of it with a random number of the server. Without encryption (`ws://`) a listener could still try out guesses, so choose a long one. The game stores it readable in its settings file.
 - **The server flies the planes of the computer itself**, also when nobody is connected; what it says is true for everybody, including the times of the tower. It is the same code as in the game (`nativ/core/airtraffic.cpp`), compiled to `traffic.wasm`; `make server` in `nativ/` builds it again. About 1 % of one processor core and 90 MB of memory. After a restart they begin anew.
 - Players fly their own planes, and the server trusts what their games say about them.

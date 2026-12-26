@@ -133,6 +133,7 @@ static EM_BOOL onWheel(int, const EmscriptenWheelEvent *w, void *) { const doubl
 extern "C" EMSCRIPTEN_KEEPALIVE void webText(const char *s) { Event t{Event::Text}; t.text = s; appEvent(t); }
 static void frame() { if (measure()) appEvent({Event::Resize}); pump(); appFrame(); if (quit) emscripten_cancel_main_loop(); }
 
+EM_JS(int, jsJoin, (), { return Module.join ? 1 : 0; }); // the server that handed out the page wants the game to connect at once
 // Called by the page as soon as the stored files are there; args: options of the command line for tests, one in each line
 extern "C" EMSCRIPTEN_KEEPALIVE int webMain(const char *args) {
   platNow(); static std::vector<std::string> l{"flugsimulator"}; for (const char *p = args; *p;) { const char *e = strchr(p, '\n'); if (!e) e = p + strlen(p); l.emplace_back(p, size_t(e - p)); p = *e ? e + 1 : e; } static std::vector<char *> v; for (auto &s : l) v.push_back(s.data()); if (!appArgs(int(v.size()), v.data())) return appExit;
@@ -145,5 +146,5 @@ extern "C" EMSCRIPTEN_KEEPALIVE int webMain(const char *args) {
   emscripten_set_visibilitychange_callback(nullptr, true, [](int, const EmscriptenVisibilityChangeEvent *v, void *) -> EM_BOOL { if (v->hidden) { appEvent({Event::Hide}); jsMute(); } else jsWake(); return false; });
   emscripten_set_beforeunload_callback(nullptr, [](int, const void *, void *) -> const char * { return appFlying() ? "Der Flug geht verloren." : nullptr; }); // W is thrust, and Ctrl + W closes the page
   emscripten_set_webglcontextlost_callback("#canvas", nullptr, true, [](int, const void *, void *) -> EM_BOOL { emscripten_cancel_main_loop(); jsFatal("Die Grafikkarte wurde zurückgesetzt. Bitte die Seite neu laden."); return true; });
-  appInit(); emscripten_set_main_loop(frame, 0, false); return 0;
+  appInit(); if (jsJoin()) appJoin(); emscripten_set_main_loop(frame, 0, false); return 0;
 }

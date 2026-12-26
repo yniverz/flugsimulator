@@ -60,7 +60,7 @@ void Game::netCrash(Peer &p, double now) { // fire, explosion and debris are wor
   s.v = s.a = s.w = {}; p.tr.dp = {}; s.engine = false; s.n1 = s.rpm = 0; p.a->pos = s.p; for (double &x : p.a->n1) x = 0; p.a->Om = 0;
 }
 void Game::netTick(double dt) {
-  if (net.st == Net::Off) return; const int s = platNetState(); std::string m; if (s == 2 && !net.opened) { net.opened = true; netText('H', std::to_string(PROTO) + "\n" + cut(net.name, 20) + "\nkarte1"); }
+  if (net.st == Net::Off) return; const int s = platNetState(); std::string m; if (s == 2 && !net.opened) { net.opened = true; netText('H', std::to_string(PROTO) + "\n" + cut(net.name, 20) + "\nkarte1" + (WEB ? "\nweb" : "")); }
   for (int i = 0; i < 400 && net.st != Net::Off && platNetPoll(m); i++) netMessage(m); if (net.st == Net::Off) return;
   if (s == 0) { // lost: goes on alone and tries again
     if (net.st == Net::On) { toast("Verbindung zum Server verloren, versuche es wieder", 5); if (foc >= 1000) setFocus(0); for (auto &p : net.peers) if (p->a) R.trails->forget(p->a.get()); net.peers.clear(); if (rw) { if (air) { for (auto &b : air->b) R.trails->forget(b->a.get()); air->b.clear(); } if (foc) setFocus(0); } else if (air) for (auto &b : air->b) air->adopt(*b, false); net.botT.clear(); net.st = Net::Wait; net.retryT = 1; } else if (net.opened || !net.wasOn) { if (!net.wasOn) return netStop("Keine Verbindung" + (platNetError().empty() ? std::string(".") : ": " + platNetError())); }

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Multiplayer server of the Flugsimulator: one shared world for everybody who knows the address.
-// Usage: node server.js [--port 8747] [--host 0.0.0.0] [--max 64] [--password ...] [--fixed] [--wx 1] [--hour 10] [--wind 6] [--wdir 100] [--turb 0.15] [--ai 2] [--no-radar] [--no-game] [--map germany.karte]      Node 18 or later, no packages needed.
+// Usage: node server.js [--port 8747] [--host 0.0.0.0] [--max 64] [--password ...] [--fixed] [--wx 1] [--hour 10] [--wind 6] [--wdir 100] [--turb 0.15] [--ai 2] [--no-radar] [--no-game] [--web-join] [--map germany.karte]      Node 18 or later, no packages needed.
 // Players fly their own planes, the server passes on where they are. It flies the planes of the computer itself (traffic.js), always, also when nobody is connected, and keeps the time of day, the weather and the plane files.
 // Messages are binary, the first byte is the kind; texts are fields separated by line breaks. The other side is nativ/core/net.cpp.
 'use strict';
@@ -10,6 +10,7 @@ const http = require('http'), crypto = require('crypto');
 const PROTO = 3, OLDEST = 2 /* games with 2 could fly the traffic themselves, but do not when nobody asks them to */, arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
 const PORT = +(process.env.PORT || arg('port', 8747)), HOST = process.env.HOST || arg('host', '0.0.0.0'), MAX = +arg('max', 64), FIXED = process.argv.includes('--fixed'); // --fixed: players cannot change weather, time and traffic
 const PASS = String(process.env.PASSWORD || arg('password', '')).normalize('NFC'); let waiting = 0; // better as an environment variable: other users of the machine can see the options of a program
+const WEBJOIN = process.argv.includes('--web-join') || /^(1|true|yes|on)$/i.test((process.env.WEB_JOIN || '').trim()); // the game in the browser connects by itself and needs no password. It only says that it is one, so this opens the server to everybody who wants in
 const TEST = process.env.FLUG_TEST === 'radar';
 const MAP = process.env.MAP || arg('map', ''); // --map: the real world from this file instead of the invented one, see map.js
 const MAXMSG = 64 * 1024, MAXFILE = 4 * 1024 * 1024, MAXSTORE = 64 * 1024 * 1024, CHUNK = 16 * 1024, TICK = 50;
@@ -54,7 +55,7 @@ function message(c, m) {
   }
   if (!c.id) { // the first message has to say which version it is and who
     if (k !== 'H') return c.end('Kein Flugsimulator'); const f = F(); if (!(+f[0] >= OLDEST && +f[0] <= PROTO)) return c.end(!(+f[0] > PROTO) ? 'Dein Spiel ist zu alt für diesen Server. Im Menü ganz unten kannst du es aktualisieren' : 'Der Server ist älter als dein Spiel'); if (map && f[2] !== 'karte1') return c.end('Dieser Server fliegt über der echten Welt, dafür ist dein Spiel zu alt. Im Menü ganz unten kannst du es aktualisieren'); if (clients.size >= MAX) return c.end('Der Server ist voll');
-    if (PASS) { c.wish = f[1]; c.nonce = crypto.randomBytes(16).toString('hex'); return c.text('C', c.nonce); } return join(c, f[1]);
+    if (PASS && !(WEBJOIN && f[3] === 'web')) { c.wish = f[1]; c.nonce = crypto.randomBytes(16).toString('hex'); return c.text('C', c.nonce); } return join(c, f[1]);
   }
   switch (k) {
     case 'S': if (m.length < 2 || m.length > 120) return; c.state = Buffer.from(m.subarray(1)); c.fresh = true; c.flying = Date.now(); if (traffic) traffic.player(c.id, c.info, c.state); break;
@@ -81,7 +82,7 @@ let flights = null; if (map && !TEST) try { flights = require('./flights.js').st
 if (traffic) { setInterval(() => traffic.step(), 33); setInterval(() => { const m = traffic.message(); if (!m) return; for (const c of clients.values()) c.send(m, true); if (radar) radar.traffic(m); }, 100); }
 
 // ---------------------------------------------------------------- HTTP
-let game = null; if (!process.argv.includes('--no-game')) try { game = require('./game.js')({ log }); } catch (e) { log('no game for the browser:', e.message); }
+let game = null; if (!process.argv.includes('--no-game')) try { game = require('./game.js')({ log, join: WEBJOIN }); } catch (e) { log('no game for the browser:', e.message); }
 if (!process.argv.includes('--no-radar')) try { radar = require('./radar.js')({ clients, now, world, log, real: map, flights, game: !!game }); } catch (e) { log('no radar page:', e.message); } // the live map, see radar.js; the game works without it
 let admin = null; try { admin = require('./update.js').admin({ log, online: () => clients.size, restart: () => stop(75) }); } catch (e) { log('no updates in the browser:', e.message); }
 function stop(code) { if (process.send && code) process.send({ world: { ...world, hour: hour() } }); server.close(); for (const c of clients.values()) c.end(); setTimeout(() => process.exit(code), 400); } // without a reason: the games connect again by themselves
@@ -90,4 +91,4 @@ server.on('upgrade', (q, sock, head) => {
   const key = q.headers['sec-websocket-key']; if ((q.headers.upgrade || '').toLowerCase() !== 'websocket' || !key || q.headers['sec-websocket-version'] !== '13') return sock.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n'); sock.setNoDelay(true); sock.setTimeout(0); sock.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64') + '\r\n\r\n');
   if (waiting >= 50) return sock.destroy(); waiting++; const c = new Client(sock); c.joined = () => { if (!c.in) { c.in = true; waiting--; } }; sock.on('error', () => { }); const late = setTimeout(() => { if (!c.id) sock.destroy(); }, 10000); sock.on('close', () => { clearTimeout(late); c.joined(); if (!c.id || clients.get(c.id) !== c) return; clients.delete(c.id); log(c.name, 'left,', clients.size, 'online'); if (c.info && c.info[2] && !files.has(c.info[2])) for (const o of clients.values()) if (o.info && o.info[2] === c.info[2]) { o.text('G', c.info[2]); break; } /* left in the middle of sending */ for (const o of clients.values()) o.text('L', c.id); if (traffic) traffic.leave(c.id); }); sock.on('data', d => c.data(d)); if (head.length) c.data(head);
 });
-server.listen(PORT, HOST, () => { log(`listening on ${HOST}:${PORT}${PASS ? ', with password' : ''}`); if (process.send) process.send({ ready: true }); }); for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => stop(0));
+server.listen(PORT, HOST, () => { log(`listening on ${HOST}:${PORT}${PASS ? ', with password' : ''}${WEBJOIN ? ', the game in the browser joins by itself' + (PASS ? ' and without the password' : '') : ''}`); if (process.send) process.send({ ready: true }); }); for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => stop(0));
