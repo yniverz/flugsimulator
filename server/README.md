@@ -16,12 +16,22 @@ It listens on port 8747. In the game: menu, *Mehrspieler*, enter name, address a
 | `--password ...` | players have to enter this password; better as the environment variable `PASSWORD`, because everybody on the machine can see the options of a running program |
 | `--fixed` | players cannot change weather, time and traffic |
 | `--no-radar` | no flight radar, a browser only gets the number of players |
+| `--no-game` | the server does not hand out the game for the browser |
 
 ## Which address to type in
 
 - `flug.example.de` connects encrypted (`wss://`, port 443), so a web server with a certificate has to stand in front, see below.
 - `192.168.1.20`, `localhost` or `name.local` connect without encryption on port 8747, for the home network.
 - `ws://...` or `wss://...` with port and path forces one of them.
+
+## Playing in the browser
+
+The button **Mitfliegen** on the flight radar opens the game in the browser, handed out by this server at `/spiel`. The address of the server is already filled in; players enter a name and, if there is one, the password and press *Verbinden*.
+
+- It works at whatever address the radar has, also behind a web server and in a subfolder. Over `https://` the game connects with encryption by itself.
+- The page can be opened by everybody who knows the address, also when the server has a password. The password is asked for when connecting.
+- The button is not shown on phones and in narrow windows: the game needs a keyboard and a mouse.
+- The game is the file `game.html` next to `server.js`, 2.8 MB, sent compressed as 1.1 MB. The package from the release page contains it. A clone of the repository gets it with the button *Server* → update, or by building it: `make web` in `nativ/`. Without it the button is not there.
 
 ## Flight radar
 
@@ -72,7 +82,7 @@ The button **Server** on the radar page looks for a new version, installs it and
 
 - It asks for the **admin password**, because everybody who knows the address can see the page. Set it with `ADMIN_PASSWORD`; without that the server writes one into `admin.txt` in its folder at the first start and says so in its log. It is not the password for players. It is sent as it is, so use it over the internet only with encryption (`https://`).
 - The files come from the release page of this repository and are checked against their SHA-256 before anything is replaced. If the new version does not run, the old one comes back by itself.
-- The user of the server must be allowed to write into the folder `server/`. In a clone of the repository the button runs `git pull --ff-only` instead.
+- The user of the server must be allowed to write into the folder `server/`. In a clone of the repository the button runs `git pull --ff-only` instead and loads only the game for the browser from the release page.
 - `server.js` starts a second process that is the server itself, `supervisor.js` watches it.
 
 ## Keep it running (systemd)

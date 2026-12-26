@@ -5,7 +5,7 @@ static std::string mb(size_t n) { return deNum(double(n) / 1e6, 1) + " MB"; }
 std::string Update::text() const {
   const std::string v = own() ? "Du hast Version " + std::to_string(own()) + "." : "Selbst gebaute Version ohne Nummer.", n = "Version " + std::to_string(ver); switch (s) { case Idle: return v; case Check: return v + " Suche nach einer neueren …"; case Newest: return v + " Das ist die neueste."; case Avail: return v + " " + n + " ist da (" + mb(size) + ")."; case Load: return n + " wird geladen: " + std::to_string(int(part * 100)) + " %"; case Ready: return n + " ist eingebaut und läuft nach dem Neustart."; default: return msg; }
 }
-void Game::upCheck() { if (!*platAsset()) { up.s = Update::Fail; up.msg = "Für diesen Rechner gibt es keine fertige Version."; return; } up.s = Update::Check; platGet((up.base + "version.txt").c_str(), 1 << 16); }
+void Game::upCheck() { if (WEB) { up.s = Update::Fail; up.msg = "Im Browser gibt es keine Aktualisierung aus dem Spiel. Die neueste Version liegt auf github.com/yniverz/flugsimulator."; return; } if (!*platAsset()) { up.s = Update::Fail; up.msg = "Für diesen Rechner gibt es keine fertige Version."; return; } up.s = Update::Check; platGet((up.base + "version.txt").c_str(), 1 << 16); }
 void Game::upLoad() { up.s = Update::Load; up.part = 0; platGet((up.base + up.file).c_str(), up.size); }
 void Game::upTick() {
   if (up.s != Update::Check && up.s != Update::Load) return; std::string d, e; size_t got = 0; const int st = platGetPoll(d, e, got); auto fail = [&](const std::string &m) { up.s = Update::Fail; up.msg = m; }; if (up.s == Update::Load && up.size) up.part = clamp(double(got) / double(up.size), 0, 1); if (st == 1) return; if (st != 2) return fail(e.empty() ? "Das Laden hat nicht geklappt." : e);

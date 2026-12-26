@@ -4,7 +4,12 @@
 #include <string>
 #include <vector>
 
-// ---- implemented by platform/mac and platform/win
+#ifdef __EMSCRIPTEN__
+constexpr bool WEB = true; // the version for the browser: the page calls the game, so nothing may wait
+#else
+constexpr bool WEB = false;
+#endif
+// ---- implemented by platform/mac, win, linux and web
 struct View { int w = 1280, h = 720; double scale = 1; bool focused = true; }; // w,h in real pixels
 extern View view;
 double platNow();                       // seconds, monotonic
@@ -37,3 +42,4 @@ void appFrame();
 void appEvent(const Event &e); void appDrop(const PlatFile &f); // file dropped on the window
 extern bool appHeadless;                // context without a visible window, for tests
 extern int appExit;
+bool appFlying();                       // a flight would be lost by closing the program

@@ -7,6 +7,7 @@
 // lift, and they sink at w0 = G / (2 pi b0). Measured in b0 and b0/w0 this flow is the same for every aircraft. So it is computed once, as a table that says for each place of the wake and
 // each age where the air came from, and the cloud shader reads the cloud there. After some minutes the clouds' own turbulence has filled it in.
 static constexpr int NX = 60, NY = 160, NT_ = 128; static constexpr double TM = 4.5; // table: 3 to the side, -2 to 6 upwards (it sinks along with the vortices), age up to TM
+static constexpr int TD = 29; // place of the table. Browsers promise only 32; 29 is also uMS, but of another kind and never in the same shader
 static constexpr int SZ = 512; static constexpr double HS[2] = {900, 7200}; // map
 static double tau(double a) { return TM * (1 - std::exp(-a / TM)); } // the vortices get weaker
 static std::vector<float> table() {
@@ -29,8 +30,12 @@ void Trails::wake(double dt, Aircraft &ac, const SkyEnv &e) {
   put(9, dt, .2, on ? &n : nullptr, &ac);
 }
 void Renderer::initWake() {
-  auto &K = wk; const auto t = table(); glGenTextures(1, &K.td); bindTex(32, K.td, GL_TEXTURE_3D); glPixelStorei(GL_UNPACK_ALIGNMENT, 4); glTexImage3D(GL_TEXTURE_3D, 0, GL_RG16F, NX, NY, NT_, 0, GL_RG, GL_FLOAT, t.data()); GLuint *const x[2] = {&K.ta, &K.tb}; const GLenum A = GL_TEXTURE_2D_ARRAY; for (int i = 0; i < 2; i++) { glGenTextures(1, x[i]); bindTex(30 + i, *x[i], A); glTexImage3D(A, 0, i ? GL_RGBA16F : GL_RGBA32F, SZ, SZ, 2, 0, GL_RGBA, GL_FLOAT, nullptr); }
-    for (int i = 0; i < 3; i++) { const GLenum q = i < 2 ? A : GL_TEXTURE_3D; glActiveTexture(GL_TEXTURE30 + i); glTexParameteri(q, GL_TEXTURE_MAX_LEVEL, 0); for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(q, p, GL_LINEAR); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T, GL_TEXTURE_WRAP_R}) glTexParameteri(q, p, GL_CLAMP_TO_EDGE); }
+  bool fine = true; /* some browsers cannot smooth 32 bit textures */
+#ifdef __EMSCRIPTEN__
+  fine = emscripten_webgl_enable_extension(emscripten_webgl_get_current_context(), "OES_texture_float_linear");
+#endif
+  auto &K = wk; const auto t = table(); glGenTextures(1, &K.td); bindTex(TD, K.td, GL_TEXTURE_3D); glPixelStorei(GL_UNPACK_ALIGNMENT, 4); glTexImage3D(GL_TEXTURE_3D, 0, GL_RG16F, NX, NY, NT_, 0, GL_RG, GL_FLOAT, t.data()); GLuint *const x[2] = {&K.ta, &K.tb}; const GLenum A = GL_TEXTURE_2D_ARRAY; for (int i = 0; i < 2; i++) { glGenTextures(1, x[i]); bindTex(30 + i, *x[i], A); glTexImage3D(A, 0, i || !fine ? GL_RGBA16F : GL_RGBA32F, SZ, SZ, 2, 0, GL_RGBA, GL_FLOAT, nullptr); }
+    for (int i = 0; i < 3; i++) { const GLenum q = i < 2 ? A : GL_TEXTURE_3D; glActiveTexture(GL_TEXTURE0 + (i < 2 ? 30 + i : TD)); glTexParameteri(q, GL_TEXTURE_MAX_LEVEL, 0); for (GLenum p : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(q, p, GL_LINEAR); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T, GL_TEXTURE_WRAP_R}) glTexParameteri(q, p, GL_CLAMP_TO_EDGE); }
     for (int l = 0; l < 2; l++) { glGenFramebuffers(1, &K.f[l]); glBindFramebuffer(GL_FRAMEBUFFER, K.f[l]); glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, K.ta, 0, l); glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT1, K.tb, 0, l); const GLenum b[2] = {GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1}; glDrawBuffers(2, b); }
     glGenVertexArrays(1, &K.va); glBindVertexArray(K.va); K.vb = mkBuf(nullptr, 4, GL_ARRAY_BUFFER, GL_DYNAMIC_DRAW); attr(0, 2, 40, 0); attr(1, 4, 40, 8); attr(2, 4, 40, 24); glBindVertexArray(0);
 }
@@ -44,7 +49,7 @@ void Renderer::drawWake(const Scene &S) { // the wakes seen from above, near (90
       for (size_t i = 0; i + 1 < tmp.size(); i++) { const P a = mk(tmp[i]), b = mk(tmp[i + 1]); if ((a.k <= 0 && b.k <= 0) || jsMax(std::fabs(a.x), std::fabs(a.z)) > HS[l] * 1.5) continue; auto v = [&](const P &p, double s) { const double m = 1 / hyp(p.rx, p.rz) * s * p.w; for (double x : {p.x + p.rx * m, p.z + p.rz * m, p.y, s * p.w, p.te, p.b, p.rx, p.rz, p.bank, p.k}) K.d.push_back(float(x)); }; v(a, -1); v(a, 1); v(b, -1); v(b, -1); v(a, 1); v(b, 1); } }
     glBindFramebuffer(GL_FRAMEBUFFER, K.f[l]); glViewport(0, 0, SZ, SZ); glClearColor(0, 0, 0, 0); glClear(GL_COLOR_BUFFER_BIT); if (K.d.empty()) continue; K.on = true; glBufferData(GL_ARRAY_BUFFER, GLsizeiptr(K.d.size() * 4), K.d.data(), GL_DYNAMIC_DRAW); u4(u["uQ"], ox, oz, HS[l], 0); glDrawArrays(GL_TRIANGLES, 0, int(K.d.size() / 10));
   }
-  bindTex(30, K.ta, GL_TEXTURE_2D_ARRAY); bindTex(31, K.tb, GL_TEXTURE_2D_ARRAY); bindTex(32, K.td, GL_TEXTURE_3D);
+  bindTex(30, K.ta, GL_TEXTURE_2D_ARRAY); bindTex(31, K.tb, GL_TEXTURE_2D_ARRAY); bindTex(TD, K.td, GL_TEXTURE_3D);
 }
 void Renderer::wakeU(const Program &u, const Scene &S, bool on) { // for the cloud functions in the shaders: wakes, and the aircraft that the clouds do not stop at
   u4(u["uWk"], 900, 7200, on && wk.on ? 1 : 0, 0); u4(u["uWkO"], wk.c[0], wk.c[1], wk.c[2], wk.c[3]); struct C { double L; V3 r; double s; }; std::vector<C> l; auto add = [&](const Aircraft &a, const V3 &p) { const V3 r = p - S.cam; if (S.cam.y > env.base && p.y < env.base - 60) return; /* far below the clouds the ground stops them just as well */ l.push_back({V::len(r), r, a.pl->look.size * .62}); };

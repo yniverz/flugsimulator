@@ -5,3 +5,5 @@ __pycache__/
 server/.update/
 server/admin.txt
 server/version.json
+server/game.html
+server/game.html.new
