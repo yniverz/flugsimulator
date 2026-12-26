@@ -70,7 +70,11 @@ bool Renderer::drawTrails(const Scene &S, const Rgba &h0) { // true if something
   const Program &u = useProg(P_trl); const double f = 1 / std::tan(S.fov / 2); glUniform2f(u["uFo"], float(f * h / w), float(f)); u4(u["uSunC"], hi.x, hi.y, hi.z, 1); glUniform1f(u["uCl"], e.cover > .01 ? 1 : 0); bindTex(9, dep.t); bindTex(14, h0.t); bindTex(27, tCd); glBindFramebuffer(GL_FRAMEBUFFER, tr.f); glViewport(0, 0, w, h); glClearColor(0, 0, 0, 0); glClear(GL_COLOR_BUFFER_BIT); glBindVertexArray(vTr); glBindBuffer(GL_ARRAY_BUFFER, bTr); glBufferSubData(GL_ARRAY_BUFFER, 0, n * 96, dTr.data()); glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE); glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, n); glDisable(GL_BLEND); bindTex(27, 0); return true;
 }
 bool sightClear(const World &W, const V3 &p, const V3 &t) {
-  const V3 d = t - p; double L = V::len(d); if (!L) L = 1; const V3 u = d * (1 / L); double s = 4; while (s < L - 6) { const double x = p.x + u.x * s, y = p.y + u.y * s, z = p.z + u.z * s; if (y > W.maxH + 30) return true; const double h = y - jsMax(W.height(x, z), 0); if (h < .3) return false; if (h < 32) { const double c = W.canopy(x, z); if (c && h < c * 2.4) return false; } if (h < 160 && W.obstacle(x, y, z)) return false; s += clamp(h * .45, 5, 260); } return true;
+  const V3 d = t - p; double L = V::len(d); if (!L) L = 1; const V3 u = d * (1 / L); const double k = (u.x * u.x + u.z * u.z) / EARTH2, top = W.maxH + 30; double s = 4; while (s < L - 6) {
+    const double x = p.x + u.x * s, y = p.y + u.y * s - k * s * (L - s), z = p.z + u.z * s; // over the round earth the ground rises between the two points, here the line sags instead
+    if (y > top) { const double fall = k * (L - 2 * s) - u.y; if (fall <= 0) return true; s += jsMax((y - top) / fall, 5); continue; } // above everything: done if it rises from here on, otherwise on to where it comes down (it falls ever more slowly, so nothing is skipped)
+    const double h = y - jsMax(W.height(x, z), 0); if (h < .3) return false; if (h < 32) { const double c = W.canopy(x, z); if (c && h < c * 2.4) return false; } if (h < 160 && W.obstacle(x, y, z)) return false; s += clamp(h * .45, 5, 260); }
+  return true;
 }
 // ============================================================================ sky writer
 struct Pose { double x, y, h; };
