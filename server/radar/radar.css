@@ -126,3 +126,11 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 #admin .acts .main { background: var(--act); border-color: var(--act); color: #fff; }
 #admin [hidden] { display: none; }
 #admin :disabled { opacity: .55; cursor: default; }
+.fp { padding: 10px 14px 12px; border-bottom: 1px solid var(--line); }
+.fp h3 { margin-bottom: 4px; font-size: 13px; font-weight: 600; color: var(--soft); }
+.pt { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; padding: 5px 0 5px 12px; border-left: 2px solid #b9c4ce; }
+.pt.on { border-left-color: #17202a; }
+.pt.old { opacity: .55; }
+.pt b { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pt span { font-size: 13px; color: var(--soft); }
+.pt .num { text-align: right; font-variant-numeric: tabular-nums; }

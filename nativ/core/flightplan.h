@@ -1,6 +1,6 @@
 #pragma once
 // Where a flight begins and where it goes: the airfields of both worlds in one list, the start, the fixes on the way and the route made from them.
-// Nothing in here draws or knows the game. A computer in the plane that flies a plan by itself needs only this file: routeOf() gives every point with height, course and time, routeNext() says which one comes next.
+// Nothing in here draws or knows the game. The computer in the plane that flies a plan by itself (fms.h) is built on this file.
 #include "physics.h"
 struct RealWorld; struct Plane;
 struct ApEnd { std::string n; V2 p; double hdg = 0, elev = 0, disp = 0; }; // one end of a runway: name, where the pavement begins, direction of a start from here, height in metres, metres from the end to the threshold
@@ -11,24 +11,32 @@ struct ApInfo {
   int ends() const { return int(rwy.size()) * 2; } const ApRunway &runway(int end) const; const ApEnd &end(int end) const; // an end counts through all runways: 2 * runway + side
   double longest(bool *hard = nullptr) const; bool fits(const Plane &p) const; // long and hard enough for a jet
 };
-struct NavData { std::vector<ApInfo> ap; int index(const std::string &id) const; const ApInfo *find(const std::string &id) const; int nearest(double x, double z, const Plane *usable = nullptr) const; std::vector<int> search(const std::string &q, size_t most) const; };
+struct NavAid { std::string id, name; enum Kind { Vor, VorDme, Dme, Ndb, Tacan, Point } kind = Vor; double khz = 0, x = 0, z = 0; std::string about() const; bool vhf() const { return kind != Ndb && kind != Point; } }; // radio beacons, and named points without any transmitter
+std::vector<NavAid> readAids(const std::string &lines); // from the server: identifier, name, kind, kHz, x, z between tabs
+struct NavData { std::vector<ApInfo> ap; std::vector<NavAid> aids; const NavAid *aid(const std::string &id, double x, double z) const; /* the closest one with this identifier */ const NavAid *closest(double x, double z, bool vhf, int nth = 0) const; std::vector<int> searchAids(const std::string &q, size_t most) const; int index(const std::string &id) const; const ApInfo *find(const std::string &id) const; int nearest(double x, double z, const Plane *usable = nullptr) const; std::vector<int> search(const std::string &q, size_t most) const; };
 NavData navNord(), navReal(const RealWorld &w); // the invented world, the world of a server
 
 struct Begin { // how a flight begins; what is 0 follows the plane
   enum Kind { Rwy, Park, Final, Air }; int kind = Rwy; std::string field; int end = 0, stand = -1; /* -1: a free one */ double nm = 0 /* final: distance to the threshold */, x = 0, z = 0, alt = 0 /* ft above the sea */, hdg = 0, kt = 0 /* indicated */;
 };
-struct Fix { std::string n; double x = 0, z = 0, alt = NIL /* ft */, kt = NIL /* indicated */; std::string field; /* an airfield on the way */ };
-struct FlightPlan { std::vector<Fix> via; std::string to; int end = -1; /* runway of the landing, -1: open */ double cruise = 0 /* ft */, kt = 0; bool empty() const { return via.empty() && to.empty(); } };
+struct Fix { std::string n; double x = 0, z = 0, alt = NIL /* ft */, kt = NIL /* indicated */; std::string field; /* an airfield on the way */ int lim = 0; /* the height is meant: 0 exactly, 1 at least, -1 at most */ };
+struct FlightPlan { std::vector<Fix> via; std::string to; int end = -1; /* runway of the landing, -1: the one that suits the wind */ double cruise = 0 /* ft */, kt = 0; bool empty() const { return via.empty() && to.empty(); } };
 struct Flight { std::string name; bool real = false; Begin from; FlightPlan plan; };
 std::string saveFlights(const std::vector<Flight> &l); std::vector<Flight> loadFlights(const std::string &text); // readable text, one flight after the other
 
 struct Perf { double ceil, cruiseAlt, cruiseKt, airAlt, lo, hi, nm, mach; }; Perf perfOf(const Plane &p); // ft, kt indicated; lo and hi: slowest and fastest sensible speed, nm: usual length of the final
 double fitSpeed(const Plane &p, double kt, double alt); // kept inside what the plane can fly at this height
-int bestEnd(const ApInfo &a, const Plane &p, double from, double kt); // runway for a start: against the wind, long and hard enough
+int bestEnd(const ApInfo &a, const Plane &p, double from, double kt, bool land = false); // against the wind, long and hard enough, for a landing better with an ILS
 struct StartPlace { V2 p; double alt = 0 /* ft */, hdg = 0; bool ground = true; }; StartPlace beginAt(const Begin &b, const NavData &nav, const Plane &p);
-struct RoutePt { std::string n; V2 p; double alt = 0 /* ft */, kt = 0, run = 0 /* m from the start */, hdg = 0 /* course to here */, t = 0 /* s from the start */; enum Kind { Start, Via, Final, Dest } kind = Via; int via = -1; /* number in the plan */ };
-struct Route { std::vector<RoutePt> p; std::vector<V2> prof; /* m from the start, ft: with the points where climb and descent end or begin */ double cruise = 0; /* ft */ std::vector<double> ground; /* ft, at even distances from start to end */ double low = NIL, lowAt = 0; /* least height above the ground on the way, ft, and where */ double dist() const { return p.empty() ? 0 : p.back().run; } double time() const { return p.empty() ? 0 : p.back().t; } double altAt(double run) const; V2 at(double run) const; };
+struct RoutePt { std::string n; V2 p; double alt = 0 /* ft */, kt = 0, run = 0 /* m from the start */, hdg = 0 /* course to here */, t = 0 /* s from the start */; enum Kind { Start, Via, Final, Dest, Dep /* straight on after take-off */, Arr /* turns onto the final */ } kind = Via; int via = -1; /* number in the plan */ double want = NIL /* height that has to be kept here */, ktc = 0 /* speed to here chosen by the pilot */; int lim = 0; /* as in Fix */ bool miss = false; /* the plane cannot reach that height by then */ };
+bool heavyJet(const Plane &p); /* takes longer to slow down */
+struct Route { std::vector<RoutePt> p; std::vector<V2> prof; /* m from the start, ft: with the points where climb and descent end or begin */ double cruise = 0; /* ft */ double tc = NIL, td = NIL; /* top of climb and of descent, m from the start */ int end = -1; /* the runway of the landing */ bool ils = false; std::vector<double> ground; /* ft, at even distances from start to end */ double low = NIL, lowAt = 0; /* least height above the ground on the way, ft, and where */ double dist() const { return p.empty() ? 0 : p.back().run; } double time() const { return p.empty() ? 0 : p.back().t; } double altAt(double run) const; V2 at(double run) const; };
 using Ground = std::function<double(double, double)>; // metres above the sea
-Route routeOf(const Flight &f, const NavData &nav, const Plane &p, const Ground &ground);
-size_t routeNext(const Route &r, size_t next, const V2 &pos, double gs); // the point to fly to from here; moves on when one was reached or passed
+struct Wind { double dir = 0, kt = 0; };
+Route routeOf(const Flight &f, const NavData &nav, const Plane &p, const Ground &ground, const Wind &wind = {});
+// the parts of it, for changes during the flight
+void addDeparture(std::vector<RoutePt> &p, const V2 &from, double hdg, double len, const std::string &name, const Plane &pl); // a point straight ahead behind the runway
+void addArrival(Route &r, const ApInfo &to, int end, const Plane &pl, const Ground &ground); // downwind and base as far as they are needed, the way in, the threshold
+void layRoute(Route &r); /* distances and courses */ void layHeights(Route &r, const Plane &pl, double cruise, double kt, const Ground &ground, double s0 = 0, double y0 = NIL); // heights, speeds and times from the place s0 at y0 ft on; cruise and kt as in FlightPlan
+size_t routeNext(const Route &r, size_t next, const V2 &pos, double gs, double bank = 25); // the point to fly to from here; moves on when one was reached or passed
 double courseTo(const V2 &a, const V2 &b);

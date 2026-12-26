@@ -456,7 +456,7 @@ Offline and on servers without a map nothing changes: the invented world, made b
 
 ## 18. Menu with a map, planned flights (user's wish, 2026-12-26)
 
-The user wants a menu that does not have the world loaded behind it, with a detailed choice of the start on a map and a full flight plan; in flight only a settings window. **Next, as a change of its own: planes that fly a plan by themselves**, programmed as in reality.
+The user wants a menu that does not have the world loaded behind it, with a detailed choice of the start on a map and a full flight plan; in flight only a settings window. Planes that fly a plan by themselves followed as a change of its own, section 19.
 
 | Where | What |
 |---|---|
@@ -472,7 +472,39 @@ The user wants a menu that does not have the world loaded behind it, with a deta
 - Starts in the air: `settle` flies the plane alone for a minute of simulated time (about 0.1 s) to find attitude, power and trim. The ready flights (`SCEN`) still use their old numbers, the tests depend on them.
 - `fluege.txt` in the settings folder: the plans of both worlds and the stored ones, readable.
 - Painting pictures for the map during a flight must give texture units back (`KeepTex`): many are bound only once.
-- Estimates: 400 ft per NM climb and 3 degrees descent for all planes, times without wind, no fuel. The approach point lies 3 NM (jets 8 NM) before the runway.
+- Heights, speeds and times of a route: see section 19.
 - Not there: taxiways on the map, names of towns (the tiles have none; the search finds them when the server has Photon), moving a stored flight between the worlds.
 
 Tests: `--starts` (all planes, all kinds of start, plans), `--menu <out.bmp> do=...` (the page without a window, see `app.cpp`; prints how busy it is at rest).
+
+## 19. Flight computer (user's wish, 2026-12-26)
+
+The user wants to plan a route over radio beacons and the autopilot to fly it as in a real airliner, with everything the cockpit needs for it, on servers and on the flight radar. Planning itself may stay in the menu.
+
+| Where | What |
+|---|---|
+| `core/flightplan.*` | the plan becomes a route: `addDeparture` (straight on behind the runway), `addArrival` (downwind, base, centre line at 12 NM, final at 8 NM; propeller planes 4.5 and 3), `layRoute` (distances), `layHeights` (heights, speeds, times). Radio beacons: `NavAid` |
+| `core/fms.*` | the computer of the plane: which point is next, course (`steer`), height (`height`), speed (`speed`), what a copilot would set (`window`), changes on the way (`direct`, `insert`, `erase`, `runway`, `limit`). Knows neither game nor drawing |
+| `Navigator` in `physics.h` | how the autopilot asks it, 240 times a second: `Autopilot::nav`, `vnav`, `fms`. `airtraffic` and the server never have one |
+| `core/flightdeck.cpp` | keys, knobs, line keys, copilot, messages, the plan for the server |
+| `core/routemap.cpp` | route, beacons, T/C and T/D on the navigation displays of all planes |
+| `glass320.cpp`, `glass747.cpp` (`pages`) | MCDU: F-PLN, DIR, LAT REV, ARRIVAL, PROG, PERF; CDU: LEGS, DEP/ARR, PROG, VNAV. The rows are the same as in `Game::fmsAct`, change both |
+| `tools/fms_keys.py` | made the painted buttons of the plane files clickable (harmless to run again) |
+
+**As in reality**
+
+- The height in the window of the autopilot is never flown through, whatever the plan says. In the A320 and the 747 somebody has to set a lower height before the way down, otherwise the plane stays up ("DECELERATE", "RESET MCP ALT"). The help *Copilot stellt die Höhen ein* does it, and arms the ILS; it is on at first.
+- Heights to be kept: exactly, at least, at most. Climbing they hold until abeam of the point.
+- 250 kt below 10,000 ft, with a flatter piece of the way down in front of it and in front of the approach to slow down. The 747 needs longer pieces (`heavyJet`).
+- Without an ILS the autopilot leads down to 200 ft above the ground and switches itself off.
+- After the last point of a route without a destination it keeps heading and height.
+- By hand along the route: only the bars of the flight director move.
+- Cessna and Eurofighter follow the course only. That the Eurofighter can do this much is an assumption, its real modes are not public. Me 262 and Bü 131 have no computer.
+
+**The autopilot of the airliners gone over (user's question, same day).** Before, the autothrust held the speed in every climb and the rate of climb was capped; a plane that was too slow could be told to sink. Now, when no rate is chosen: thrust for climb or idle (`Autopilot::thr`), and the pitch holds the speed. `tot` is climb and acceleration together; at least 30 % of it stays with the climb while it speeds up. It goes down in a climb only within about 4 kt of the lowest speed. With a rate chosen by the pilot (V/S) the autothrust holds the speed as before and the climb becomes flatter when the thrust is not enough. Changes of the vertical path are limited to 0.14 g. The Cessna still protects itself from a stall, which the simple autopilots of real ones do not; kept on purpose. Eurofighter and Me 262 are as they were.
+
+**Different from reality:** a new height counts as soon as it is set, without pushing the knob (pushing starts the way down at once). No holding pattern, no go-around, no wind in the calculated times, no airways, SIDs or STARs. Beacons do not have to be received: position is always exact. The way in ignores mountains except for choosing the lower side for the downwind; the menu warns when the route comes close to the ground.
+
+**Protocol:** no new version. `D`: flight plan, from a game to the server (`Game::planText`, checked in `server/plan.js`) and on to the others with the number of the player in front; empty: none. `N`: radio beacons of the real world, from `server/navaids.txt`. Older games and servers ignore both.
+
+**Tests:** `make route && build/route [plane] [flight] [v]` flies whole routes in seconds without a world: storm, heights, no ILS, changes on the way, circuit, no copilot and so on. `--route [plane]` does it in the game with keys and knobs. `make panels && build/panels <plane> <out.bmp> page=FPLN` draws the displays without a graphics card. `node server/tools/test_radar.js`. `--net ... flight=<file>`: a player with a plan. `--real`: `to=`, `via=` in the file of views.

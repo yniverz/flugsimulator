@@ -32,7 +32,7 @@ struct World : Env {
   bool nearObstacle(double x, double z) const override; bool obstacle(double x, double y, double z) const override; virtual bool obstacleAt(double x, double y, double z, V3 &n) const; double canopy(double x, double z) const override; double nzR(double u, double v) const;
   int eX(int t, int i, int j) const { return std::abs(i) < 48 && std::abs(j) < 48 ? exA[K(t, i, j)] : 0; } int eY(int t, int i, int j) const { return std::abs(i) < 48 && std::abs(j) < 48 ? eyA[K(t, i, j)] : 0; }
   bool inBlk(int t, int i, int j) const { return i > -48 && i < 48 && j > -48 && j < 48 && blk[K(t, i, j)] > 0; } bool blockAt(double x, double z) const;
-  double roadNear(double x, double z) const; double meshH(double x, double z) const; V2 apPos(const Airport &a, double u, double v) const; bool onPavement(double x, double z) const override; NavFix nav(const Aircraft &ac, bool ils) const override;
+  double roadNear(double x, double z) const; double meshH(double x, double z) const; V2 apPos(const Airport &a, double u, double v) const; bool onPavement(double x, double z) const override; NavFix nav(const Aircraft &ac, bool ils) const override; static NavFix navTo(const Runway &r, const Aircraft &ac);
   static int K(int t, int i, int j) { return (t * 96 + j + 48) * 96 + i + 48; }
   void addObs(double x, double z, double rot, double hx, double hz, double y0, double y1);
   virtual V2 picture(double, double) const { return {-W_HALF, -W_HALF}; } /* corner of the 82 km that the maps in the cockpit show */ virtual int ready() const { return 0; } /* counts up when better data for them is there */

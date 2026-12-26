@@ -200,6 +200,7 @@ bool World::onPavement(double x, double z) const {
   }
   return false;
 }
+NavFix World::navTo(const Runway &r, const Aircraft &ac) { const double dx = r.x - ac.pos.x, dz = r.z - ac.pos.z, d = hyp(dx, dz), h = r.hdg * DEG, along = dx * S(h) - dz * std::cos(h), cross = dx * std::cos(h) + dz * S(h); return {d, d, along, std::atan2(cross, jsMax(std::fabs(along) + 900, 900)) / DEG * (along + 900 < 0 ? -1 : 1), std::atan2(ac.pos.y - ac.K().hgt - r.elev, jsMax(along + 290, 1)) / DEG, &r}; } // the same numbers for one runway
 NavFix World::nav(const Aircraft &ac, bool ils) const { // best runway ahead of the nose
   NavFix best; for (auto &r : runways) { if (ils && !r.ap->ils) continue; double dx = r.x - ac.pos.x, dz = r.z - ac.pos.z, d = hyp(dx, dz), h = r.hdg * DEG, along = dx * S(h) - dz * std::cos(h), cross = dx * std::cos(h) + dz * S(h), dh = std::fabs(wrapPi((r.hdg - ac.hdg) * DEG)), sc = d + (along < -r.len ? 60000 : 0) + dh * 6000 + (real ? std::fabs(cross) * 8 : 0) /* parallel runways: the one straight ahead */; if (!best.r || sc < best.sc) best = {sc, d, along, std::atan2(cross, jsMax(std::fabs(along) + 900, 900)) / DEG * (along + 900 < 0 ? -1 : 1), std::atan2(ac.pos.y - ac.K().hgt - r.elev, jsMax(along + 290, 1)) / DEG, &r}; }
   return best;

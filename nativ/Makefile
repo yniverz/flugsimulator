@@ -42,7 +42,7 @@ linux: build/linux/flugsimulator
 LFLAGS  := -std=c++20 -O2 -fno-rtti -ffp-contract=off -ffunction-sections -fdata-sections -Wall -Wno-misleading-indentation -Wno-parentheses $(shell pkg-config --cflags freetype2 fontconfig 2>/dev/null)
 build/linux/%.o: core/%.cpp $(HDR)
 	@mkdir -p build/linux; clang++ $(LFLAGS) $(if $(filter canvas unpack,$*),-O3 -fno-math-errno) -c $< -o $@
-build/linux/main.o: platform/linux/main.cpp $(HDR)
+build/linux/main.o: platform/linux/main.cpp platform/linux/glyphs.h $(HDR)
 	@mkdir -p build/linux; clang++ $(LFLAGS) -c $< -o $@
 build/linux/platnet.o: platform/linux/net.cpp core/platform.h
 	@mkdir -p build/linux; clang++ $(LFLAGS) -c $< -o $@
@@ -101,3 +101,14 @@ build/perf: $(PERFSRC) $(HDR)
 	@mkdir -p build; clang++ -std=c++20 -O2 -flto -ffp-contract=off -ffunction-sections -fdata-sections -w $(PERFSRC) $(if $(filter Darwin,$(shell uname)),-Wl$(comma)-dead_strip,-fuse-ld=lld -Wl$(comma)--gc-sections) -o $@
 .PHONY: perf
 .PHONY: server server-check FORCE mac linux win web single check tests clean
+# make route  build/route: whole flights along a route with the flight computer, runs anywhere
+ROUTESRC := tests/route.cpp $(filter-out core/airtraffic.cpp core/wire.cpp,$(SRVSRC)) core/flightplan.cpp core/fms.cpp
+route: build/route
+build/route: $(ROUTESRC) $(HDR)
+	@mkdir -p build; clang++ -std=c++20 -O2 -flto -ffp-contract=off -ffunction-sections -fdata-sections -w $(ROUTESRC) $(if $(filter Darwin,$(shell uname)),-Wl$(comma)-dead_strip,-fuse-ld=lld -Wl$(comma)--gc-sections) -o $@
+# make panels  build/panels: pictures of the displays on such a flight, without a graphics card (Linux, letters from freetype)
+PANELOBJ := $(patsubst core/%.cpp,build/linux/%.o,$(filter-out core/airtraffic.cpp core/wire.cpp,$(SRVSRC)) $(addprefix core/,flightplan.cpp fms.cpp canvas.cpp routemap.cpp glass320.cpp glass747.cpp glassef.cpp panel172.cpp gauges.cpp plate.cpp))
+panels: build/panels
+build/panels: tests/panels.cpp $(PANELOBJ) $(HDR)
+	@clang++ -std=c++20 -O1 -fno-rtti -ffunction-sections -fdata-sections -w $(shell pkg-config --cflags freetype2 fontconfig 2>/dev/null) tests/panels.cpp $(sort $(PANELOBJ)) -fuse-ld=lld -Wl,--gc-sections -lfreetype -lfontconfig -o $@
+.PHONY: route panels

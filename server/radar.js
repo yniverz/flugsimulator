@@ -2,7 +2,7 @@
 // It only listens: positions of the players come through server.js anyway, the planes of the computer from traffic.js. This file unpacks them, remembers the way every plane has flown and sends all of it to the open pages once a second (server-sent events).
 // The binary formats are NState::put and message A in nativ/core/net.cpp; the lists of planes and phases follow nativ/core/airtraffic.*.
 'use strict';
-const fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto');
+const PLAN = require('./plan.js'), fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto');
 const DIR = path.join(__dirname, 'radar'), MAXVIEW = 200, MAXTRACK = 3000, DEG = Math.PI / 180;
 const TYPES = { c172: { name: 'Cessna 172', code: 'C172', size: 8.3, jet: 0 }, a320: { name: 'Airbus A320', code: 'A320', size: 37.6, jet: 1 }, b748: { name: 'Boeing 747-8', code: 'B748', size: 76.3, jet: 1 }, bu131: { name: 'Bücker Bü 131', code: 'BU31', size: 7.4, jet: 0 }, me262: { name: 'Messerschmitt Me 262', code: 'ME262', size: 12.5, jet: 1 }, ef2000: { name: 'Eurofighter Typhoon', code: 'EUFI', size: 16, jet: 1 } };
 const BOTS = 'a320 c172 a320 b748 c172 a320 c172 b748 b748 c172 c172 a320 c172'.split(' '); // plane of the computer with the number 1, 2, ...: list RL in airtraffic.cpp
@@ -23,6 +23,7 @@ module.exports = function radar({ clients, now, world, log, real, flights: fleet
   // ---------------------------------------------------------------- what is known about a flight
   const uv = (a, x, z) => { const h = a.hdg * DEG, dx = x - a.x, dz = z - a.z; return [dx * Math.sin(h) - dz * Math.cos(h), dx * Math.cos(h) + dz * Math.sin(h)]; };
   const airportAt = (x, z) => real ? AP.reduce((b, a, i) => { const d = Math.hypot(a.x - x, a.z - z); return d < Math.max(900, a.hl * 1.7 + (a.size === 2 ? 1500 : 0)) && d < b[1] ? [i, d] : b; }, [-1, 1e9])[0] : AP.findIndex(a => { const [u, v] = uv(a, x, z); return Math.abs(u) < a.hl + 400 && Math.abs(v) < 500; });
+  const ids = new Map(AP.map((a, i) => [a.id, i])), idx = id => ids.has(id) ? ids.get(id) : -1;
   const threshold = i => { const a = AP[i], s = i === 1 ? 1 : -1, h = a.hdg * DEG; return [a.x + s * Math.sin(h) * a.hl, a.z - s * Math.cos(h) * a.hl]; }; // where the computer lands: AirTraffic::land
   // The way still to go, as AirTraffic::plan lays it: over the last way points to a gate in front of the runway, from there straight in. Newer games send the real way, this is the estimate without it
   const ahead = (f, b, jet) => {
@@ -65,8 +66,8 @@ module.exports = function radar({ clients, now, world, log, real, flights: fleet
   function snapshot() {
     const t = now(), keep = new Set(), out = [], slot = id => t - towerAt < 6000 && tower.get(id) || null, till = q => Math.max(0, r0((q.at - t) / 1000));
     for (const c of clients.values()) if (c.state && c.state.length >= 56 && c.info && Date.now() - c.flying < 5000) {
-      const s = readState(c.state, 0); if (!s || (s.gone && !s.crashed)) continue; if (s.crashed) { s.vx = s.vy = s.vz = 0; s.gone = false; } const f = update('p' + c.id, s, t); if (!f) continue; keep.add(f.id); const sl = !s.crashed && slot(f.id), land = sl && sl.land && !s.ground; f.way = land ? [threshold(sl.ap).map(Math.round)] : null; /* a wreck stays for five seconds */ const own = !c.info[2] && TYPES[c.info[0]];
-      out.push(row(f, { kind: 'player', name: c.name, model: own ? own.name : c.info[1], code: own ? own.code : '', size: own ? own.size : c.info[4], jet: c.info[3], from: f.from, to: land ? sl.ap : -1, origin: f.origin, slot: !!sl && sl.st === 1, left: land ? r0(length(f, f.way)) : -1, eta: land ? till(sl) : -1, start: sl && !sl.land && s.ground ? till(sl) : -1 }));
+      const s = readState(c.state, 0); if (!s || (s.gone && !s.crashed)) continue; if (s.crashed) { s.vx = s.vy = s.vz = 0; s.gone = false; } const f = update('p' + c.id, s, t); if (!f) continue; keep.add(f.id); const sl = !s.crashed && slot(f.id), land = sl && sl.land && !s.ground; f.way = land ? [threshold(sl.ap).map(Math.round)] : null; /* a wreck stays for five seconds */ const fp = !s.crashed && c.plan || null; let go = null; f.plan = fp; if (fp) { go = PLAN.ahead(fp, f.x, f.z, f.v); if (s.ground && f.v < 25) go.eta = go.first = -1; if (!land || idx(fp.to) === sl.ap) f.way = fp.p.slice(fp.leg).map(p => [p.x, p.z]); } const own = !c.info[2] && TYPES[c.info[0]];
+      out.push(row(f, { kind: 'player', name: c.name, model: own ? own.name : c.info[1], code: own ? own.code : '', size: own ? own.size : c.info[4], jet: c.info[3], from: f.from >= 0 ? f.from : fp ? idx(fp.from) : -1, to: land ? sl.ap : fp ? idx(fp.to) : -1, origin: f.origin, slot: !!sl && sl.st === 1, tower: !!land, plan: fp ? { cruise: fp.cruise, rwy: fp.rwy, next: fp.p[fp.leg].n, dest: fp.to } : 0, left: land || fp ? r0(length(f, f.way)) : -1, eta: land ? till(sl) : go ? r0(go.eta) : -1, start: sl && !sl.land && s.ground ? till(sl) : -1 }));
     }
     const crew = real && fleet ? new Map(fleet.list(t).map(b => [b.id, b])) : null; if (crew) { botsAt = t; bots.clear(); for (const b of crew.values()) bots.set(b.id, b); }
     if (t - botsAt < 6000) for (const [n, b] of bots) if (!b.s.gone && b.ph !== 13) {
@@ -94,7 +95,7 @@ module.exports = function radar({ clients, now, world, log, real, flights: fleet
       r.writeHead(200, { ...SAFE, 'content-type': 'text/event-stream', 'cache-control': 'no-store', 'x-accel-buffering': 'no' }); viewers.add(r); r.on('close', () => viewers.delete(r)); r.on('error', () => { }); r.write('retry: 3000\n\ndata: ' + JSON.stringify(snapshot()) + '\n\n'); return true;
     }
     if (n === 'track') { // the way of one plane: ?id=p1&leg=1&from=<number of points already known>
-      const f = flights.get(u.searchParams.get('id')), from = f && +u.searchParams.get('leg') === f.leg ? Math.max(0, (+u.searchParams.get('from') || 0) - f.base) : 0; r.writeHead(f ? 200 : 404, { ...SAFE, 'content-type': 'application/json', 'cache-control': 'no-store' }); r.end(f ? JSON.stringify({ id: f.id, leg: f.leg, from: f.base + from, points: f.track.slice(from), way: f.way || null }) : '{}'); return true;
+      const f = flights.get(u.searchParams.get('id')), from = f && +u.searchParams.get('leg') === f.leg ? Math.max(0, (+u.searchParams.get('from') || 0) - f.base) : 0; r.writeHead(f ? 200 : 404, { ...SAFE, 'content-type': 'application/json', 'cache-control': 'no-store' }); r.end(f ? JSON.stringify({ id: f.id, leg: f.leg, from: f.base + from, points: f.track.slice(from), way: f.way || null, plan: f.plan ? { leg: f.plan.leg, cruise: f.plan.cruise, rwy: f.plan.rwy, p: f.plan.p } : null }) : '{}'); return true;
     }
     const f = files.get(n); if (!f) return false; const h = { ...SAFE, 'content-type': f.type, etag: f.tag, 'cache-control': 'no-cache', vary: 'accept-encoding' }; if (q.headers['if-none-match'] === f.tag) { r.writeHead(304, h); r.end(); return true; }
     const z = f.z && /\bgzip\b/.test(q.headers['accept-encoding'] || ''); if (z) h['content-encoding'] = 'gzip'; const d = z ? f.z : f.d; h['content-length'] = d.length; r.writeHead(200, h); r.end(q.method === 'HEAD' ? undefined : d); return true;

@@ -20,7 +20,7 @@ If something is wrong in a file, the game names the line. A name that exists alr
 
 | Section | Contents |
 |---|---|
-| `[info]` | `id`, `name`, `type propeller` or `jet`, `displays analog` (the Cessna's panel), `dials` (own round gauges, see below), `airbus`, `boeing` or `fighter` (head-up display and three screens) |
+| `[info]` | `id`, `name`, `type propeller` or `jet`, `displays analog` (the Cessna's panel), `dials` (own round gauges, see below), `airbus`, `boeing` or `fighter` (head-up display and three screens). This also decides about the flight computer: `airbus` and `boeing` follow a route with course, height and speed, `analog` and `fighter` only with the course, `dials` have none |
 | `[physics]` | masses, wing, tail, engines, gear, flaps, limits. Every line in the built-in files is commented. Up to 5 `wheel`, 12 `touch`, 8 flap steps (`flaps 0` alone: a plane without flaps), 4 `engines`. A `wheel ... steer` behind the centre of gravity is a tailwheel, `ridePitch` is the attitude the plane then stands in. A jet with `revk 0`, `brakemed 0`, `sbl 0` and `sbd 0` has no reverser, autobrake or airbrakes; Q and E then trim. `yoke 1` flies conventionally, `yoke 0` with Airbus fly-by-wire |
 | `[start]` | speed, attitude and thrust for the flights of the menu |
 | `[lights]`, `[effects]` | landing light, wing tips, tail, beacons; exhausts, contrails, vortices, smoke |
@@ -73,7 +73,7 @@ A part that has no `move` line is not drawn.
 ## Cockpit (`[cockpit]`)
 
 Written by a script, one line per knob, label or box (`plate` = a panel in millimetres, then `text`, `button`, `knob`, `toggle`, `screen` ...).
-`eye` is the head of the pilot, `hot NAME x y z radius` makes something clickable, `pane` describes the windscreen for rain, `wiper` the wipers.
+`eye` is the head of the pilot, `hot NAME x y z radius` makes something clickable (`tools/fms_keys.py` worked these places out from the painted buttons for the flight computer: `mcFPLN`, `mcDIR`, `mcPROG`, `mcPERF`, `mcARR`, `mcEXEC`, `mcL0` to `mcR5`, `lnav`, `vnav`, `flch`, `hdgsel`, `hdghold`, `apnav`), `pane` describes the windscreen for rain, `wiper` the wipers.
 Without this section the plane can only be flown from outside. To get started, copy the whole section of a similar plane and move `eye` and the plane's nose so that they fit.
 
 `tools/cockpit_b748.js` shows how the cockpit of the 747 was made.
