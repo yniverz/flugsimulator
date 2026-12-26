@@ -40,7 +40,8 @@ void platFetch(int id, const char *url, size_t max); bool platFetched(int &id, s
 struct Event { enum Kind { KeyDown, KeyUp, MouseDown, MouseUp, MouseMove, Wheel, Blur, Resize, Hide, Text } kind; const char *code = ""; bool repeat = false, shift = false, ctrl = false, meta = false, alt = false; int button = 0; const char *text = ""; /* Text: typed characters */ double x = 0, y = 0, dx = 0, dy = 0, t = 0, up = 0; /* wheel: fingers or wheel pushed up, whatever the system's scroll direction */ };
 bool appArgs(int argc, char **argv);    // false: finish at once (command-line checks need no window)
 void appInit(); void appJoin();         // appJoin: connects to the server in the settings, like the button in the menu
-void appFrame();
+bool appFrame();                        // false: nothing was drawn, the old picture stays. In the menu that is the rule, and the function has rested a little
+bool appLoads(); void appLoad();        // the first flight needs the world: appFrame() builds it by itself, only the browser calls appLoad() from a function that can be interrupted
 void appEvent(const Event &e); void appDrop(const PlatFile &f); // file dropped on the window
 extern bool appHeadless;                // context without a visible window, for tests
 extern int appExit;

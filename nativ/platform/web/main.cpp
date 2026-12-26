@@ -45,6 +45,7 @@ static bool measure() { int s[2]; jsSize(s); const double k = emscripten_get_dev
 double platNow() { static const double t0 = emscripten_get_now(); return (emscripten_get_now() - t0) / 1000; }
 EM_ASYNC_JS(void, jsWait, (), { await new Promise(r => setTimeout(r)); });
 void platSleep(double) { if (appHeadless) jsWait(); } // the game never waits (see Game::pace), only the tests with a server do
+EM_JS(void, jsStarted, (), { Module.started(); });
 EM_ASYNC_JS(void, jsShow, (), { Module.started(); await new Promise(r => { requestAnimationFrame(() => setTimeout(r)); setTimeout(r, 100); /* a page in the background gets no pictures */ }); });
 void platPresent() { if (!appHeadless) { jsShow(); measure(); } } // only during loading, see WASYNC in the Makefile
 void platQuit() { quit = true; }
@@ -131,7 +132,10 @@ static EM_BOOL onMouse(int type, const EmscriptenMouseEvent *m, void *) {
 }
 static EM_BOOL onWheel(int, const EmscriptenWheelEvent *w, void *) { const double k = w->deltaMode == DOM_DELTA_PIXEL ? 1 : w->deltaMode == DOM_DELTA_LINE ? 33 : 400; Event e{Event::Wheel}; const auto &m = w->mouse; e.shift = m.shiftKey; e.ctrl = m.ctrlKey; e.x = m.clientX; e.y = m.clientY; e.dx = w->deltaX * k; e.dy = w->deltaY * k; e.up = -e.dy; appEvent(e); return true; }
 extern "C" EMSCRIPTEN_KEEPALIVE void webText(const char *s) { Event t{Event::Text}; t.text = s; appEvent(t); }
-static void frame() { if (measure()) appEvent({Event::Resize}); pump(); appFrame(); if (quit) emscripten_cancel_main_loop(); }
+// Building the world shows pictures in between, so it has to be a call from the page that can be interrupted, not one of the main loop
+EM_JS(void, jsBuild, (), { setTimeout(() => Module.ccall('webLoad', null, [], [], { async: true })); });
+extern "C" EMSCRIPTEN_KEEPALIVE void webLoad() { appLoad(); }
+static void frame() { if (measure()) appEvent({Event::Resize}); pump(); static bool asked = false; if (!appLoads()) asked = false; else if (!asked) { asked = true; jsBuild(); } appFrame(); if (quit) emscripten_cancel_main_loop(); }
 
 EM_JS(int, jsJoin, (), { return Module.join ? 1 : 0; }); // the server that handed out the page wants the game to connect at once
 // Called by the page as soon as the stored files are there; args: options of the command line for tests, one in each line
@@ -146,5 +150,5 @@ extern "C" EMSCRIPTEN_KEEPALIVE int webMain(const char *args) {
   emscripten_set_visibilitychange_callback(nullptr, true, [](int, const EmscriptenVisibilityChangeEvent *v, void *) -> EM_BOOL { if (v->hidden) { appEvent({Event::Hide}); jsMute(); } else jsWake(); return false; });
   emscripten_set_beforeunload_callback(nullptr, [](int, const void *, void *) -> const char * { return appFlying() ? "Der Flug geht verloren." : nullptr; }); // W is thrust, and Ctrl + W closes the page
   emscripten_set_webglcontextlost_callback("#canvas", nullptr, true, [](int, const void *, void *) -> EM_BOOL { emscripten_cancel_main_loop(); jsFatal("Die Grafikkarte wurde zurückgesetzt. Bitte die Seite neu laden."); return true; });
-  appInit(); if (jsJoin()) appJoin(); emscripten_set_main_loop(frame, 0, false); return 0;
+  appInit(); jsStarted(); if (jsJoin()) appJoin(); emscripten_set_main_loop(frame, 0, false); return 0;
 }

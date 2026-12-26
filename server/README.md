@@ -6,7 +6,7 @@ Needs [Node.js](https://nodejs.org) 18 or later and no packages. Everybody who k
 node server.js
 ```
 
-It listens on port 8747. In the game: menu, *Mehrspieler*, enter name, address and, if the server has one, the password, *Verbinden*. Opened in a browser, the same address shows the [flight radar](#flight-radar).
+It listens on port 8747. In the game: menu, *Online*, enter name, address and, if the server has one, the password, *Verbinden*. Opened in a browser, the same address shows the [flight radar](#flight-radar).
 
 | Option | Meaning |
 |---|---|

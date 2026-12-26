@@ -3,7 +3,7 @@
 A plane is one text file (UTF-8). It holds data only, no program code. The six built-in planes are made of exactly these files:
 `c172.flugzeug`, `a320.flugzeug`, `b748.flugzeug`, `bu131.flugzeug` (biplane), `me262.flugzeug` (early jet fighter), `ef2000.flugzeug` (supersonic delta with foreplanes). The easiest way to a new plane is to copy the most similar one and change it.
 
-**Loading:** drop the file on the game window, or use "Flugzeug laden …" in the menu. The game keeps a copy in
+**Loading:** drop the file on the game window, or use "Laden …" in the menu under "Optionen". The game keeps a copy in
 `~/Library/Application Support/Flugsimulator/Flugzeuge` (Windows: `%APPDATA%\Flugsimulator\Flugzeuge`, Linux: `~/.config/flugsimulator/Flugzeuge`). A folder `Flugzeuge` next to the game is read as well.
 To remove a plane, delete its file there. "Vorlagen sichern …" (or `Flugsimulator --export <folder>`) writes the built-in planes as files.
 If something is wrong in a file, the game names the line. A name that exists already is replaced by the new version.

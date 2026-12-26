@@ -447,4 +447,25 @@ Offline and on servers without a map nothing changes: the invented world, made b
 - The version for the browser does not keep tiles on the disk: `platLoad` and `platSave` know only text and have to answer at once, which IndexedDB cannot do with this much data.
 - The place search was tested with a stand-in that answers as Photon's documentation describes, not with a real Photon server.
 
-**Next, as a change of its own: page for planning a flight.** A map before the flight, in place of most of the present menu: choose plane, airfield, stand, runway and destination on the map. It can build on `realStart`, `findFields`, `findPlaces` and the tiles.
+## 18. Menu with a map, planned flights (user's wish, 2026-12-26)
+
+The user wants a menu that does not have the world loaded behind it, with a detailed choice of the start on a map and a full flight plan; in flight only a settings window. **Next, as a change of its own: planes that fly a plan by themselves**, programmed as in reality.
+
+| Where | What |
+|---|---|
+| `core/flightplan.*` | airfields of both worlds in one list (`NavData`), start (`Begin`), fixes and destination (`FlightPlan`), the route worked out from them (`routeOf`: height, speed, course, time at each point, climb and descent, ground below), which point is next (`routeNext`, turns early). Knows neither game nor drawing: **a flight computer should start here** |
+| `core/start.cpp` | menu -> world -> flight and back: `Game::go`, `build`, `realWait`, `toMenu`, `plannedStart` |
+| `core/mapview.*` | the land of the map: the invented world is sketched once at 40 m per point (`mapSketch`, same shaders as the world), the real one comes from overview and tiles of the server |
+| `core/menu.cpp`, `painter.h` | the page, the settings in flight (`dMenu`), the small map in flight (`drawMini`) |
+
+- `Game::Menu` means: no world is drawn or moved. Before the first flight `Game::W` is null and `built` false. After a flight the world stays in memory (the next start is quick), but rests, and so does the sound.
+- `Game::rw` exists as soon as a server with a map is connected, first only with overview, airfields and tiles for the map. It is in use for flying only when `W == rw.get()`. Whatever arrives from the net before there is a world is made up for in `meet`.
+- `appFrame` returns false when nothing was drawn; then nothing is shown and the function has rested. `Ui::stale` decides: input, a change in the texts it watches, a new tile. New things in the menu that change by themselves have to be added there.
+- In the browser the world cannot be built inside the main loop: `webLoad` is a call of its own from the page (Asyncify).
+- Starts in the air: `settle` flies the plane alone for a minute of simulated time (about 0.1 s) to find attitude, power and trim. The ready flights (`SCEN`) still use their old numbers, the tests depend on them.
+- `fluege.txt` in the settings folder: the plans of both worlds and the stored ones, readable.
+- Painting pictures for the map during a flight must give texture units back (`KeepTex`): many are bound only once.
+- Estimates: 400 ft per NM climb and 3 degrees descent for all planes, times without wind, no fuel. The approach point lies 3 NM (jets 8 NM) before the runway.
+- Not there: taxiways on the map, names of towns (the tiles have none; the search finds them when the server has Photon), moving a stored flight between the worlds.
+
+Tests: `--starts` (all planes, all kinds of start, plans), `--menu <out.bmp> do=...` (the page without a window, see `app.cpp`; prints how busy it is at rest).
