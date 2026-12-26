@@ -36,7 +36,7 @@ var Module = (() => {
   };
   function own() { // a game server handed out this page: its address is already filled in
     const at = document.querySelector('meta[name=flug-server]').content; if (!at) return; const u = new URL(at, location.href), tls = u.protocol === 'https:', n = 'einstellungen.txt';
-    files.set(n, (files.get(n) || '').replace(/^server=.*\n?/m, '') + `server=${tls ? 'wss' : 'ws'}://${u.hostname}:${u.port || (tls ? 443 : 80)}${u.pathname.replace(/\/$/, '')}\n`);
+    files.set(n, (files.get(n) || '').replace(/^server=.*\n?/m, '') + `\nserver=${tls ? 'wss' : 'ws'}://${u.hostname}:${u.port || (tls ? 443 : 80)}${u.pathname.replace(/\/$/, '')}\n`); // the game looks for the line after a line break, also on the first visit
   }
   addEventListener('contextmenu', e => e.preventDefault());
   addEventListener('dragover', e => e.preventDefault());
