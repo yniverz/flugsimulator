@@ -1,6 +1,6 @@
 // Changes of the native version against the browser original. They are applied in memory to the text of the original files while
 // shaders and cockpits are being packed, the original files themselves are never touched. Every needle must occur exactly once.
-const R = {}; module.exports = { apply(name, text) { for (const [a, b] of R[name] || []) { if (typeof a === 'function') { text = a(text); continue; } if (text.split(a).length !== 2) throw new Error(`patch for ${name} does not fit: ${a.slice(0, 70)}`); text = text.replace(a, () => b); } return text; }, programs: [['heat', 'VS_FULL', 'FS_HEAT'], ['lens', 'VS_FULL', 'FS_LENS'], ['rsv', 'VS_FULL', 'FS_RSV'], ['fxaa', 'VS_FULL', 'FS_FXAA']] };
+const R = {}; module.exports = { apply(name, text) { for (const [a, b] of R[name] || []) { if (typeof a === 'function') { text = a(text); continue; } if (text.split(a).length !== 2) throw new Error(`patch for ${name} does not fit: ${a.slice(0, 70)}`); text = text.replace(a, () => b); } return text; }, programs: [['heat', 'VS_FULL', 'FS_HEAT'], ['lens', 'VS_FULL', 'FS_LENS'], ['rsv', 'VS_FULL', 'FS_RSV'], ['fxaa', 'VS_FULL', 'FS_FXAA'], ['wake', 'VS_WAKE', 'FS_WAKE']] };
 // After Airbus Aircraft Characteristics A320, fig. 2-2-0-991-004-A01: the wing sits 42 cm further forward (main wheels 5.06 m behind the root's leading
 // edge), engine inlet 11.19 m behind the nose and 3.43 m ahead of the leading edge, nacelle 3.35 m long
 const EZ = z => z < -2.58 ? -5.53 + (z + 5.70) * 1.0833 : -2.15 + (z + 2.58) * .9, z = v => EZ(v).toFixed(3);
@@ -202,3 +202,62 @@ vec2 eddy(vec3 p,float S,float px){ vec2 r=vec2(0); float z=S; for(int k=0;k<4;k
   const c = t.indexOf('if(W>.004){ off='), d2 = t.indexOf('o=vec4(c,1.); }', c); t = t.slice(0, c) + `if(W>.004){ off=clamp(off*uUv*2.6,-.016,.016); vec2 bl=uUv*.0088*W, ed=1.5/uRes.xy; float ro=6.2832*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))+rnd(50.,uTm)); vec3 s=c*.2; float k=.2; for(int i=0;i<14;i++){ float g=float(i)*2.39996+ro; vec2 u=clamp(vUV+off*(.1+1.5*fract(float(i)*.61803+ro))+vec2(cos(g),sin(g))*sqrt((float(i)+.5)/14.)*bl,0.,1.); float ok=smoothstep(tm-.5,tm+1.5,min(dist(u+ed),dist(u-ed))); s+=texture(uT,u).rgb*ok; k+=ok; } c=mix(c,s/k,smoothstep(.004,.05,W)); }
   if(uTi>0.&&den>.002){ float si=dot(d,uAx.xyz); c*=exp(-vec3(.35,.65,1.)*(uTi*min(den*min(1./sqrt(max(1.-si*si,.04)),4.),1.6))); } ` + t.slice(d2); rep('uniform vec4 uO[2],uAx,uPl;', 'uniform vec4 uO[4],uAx,uPl;'); rep('vec3 P[2]; vec3 Q[2]; P[0]=P[1]=Q[0]=Q[1]=vec3(0);', 'vec3 P[4]; vec3 Q[4]; for(int e=0;e<4;e++) P[e]=Q[e]=vec3(0);'); rep('for(int e=0;e<2;e++){ float bw=0.,', 'for(int e=0;e<4;e++){ if(uO[e].w<=0.&&uTi<=0.||dot(uO[e].xyz,uO[e].xyz)==0.) continue; float bw=0.,'); rep('for(int e=0;e<2;e++){ den+=', 'for(int e=0;e<4;e++){ den+='); t = t.replace(/\n\s*vec3 fa=fwidth\(P\[0\]\), fb=fwidth\(P\[1\]\);/, ''); R['shaders.js'][i][1] = t; }
 require('./patches_planes.js')(R);
+
+// distant trees: of every block of four places one tree stays, and always another one. With the same corner every time they stood in rows
+R['shaders.js'].push(['ivec2 c=ivec2(k%(n/uStr),k/(n/uStr))*uStr; ivec2 gid=ivec2(floor(aT.xy/aT.z+.5))*n+c;', 'ivec2 c=ivec2(k%(n/uStr),k/(n/uStr))*uStr, g0=ivec2(floor(aT.xy/aT.z+.5))*n, bl=(g0+c)>>1; int pk=int(hash2(bl+4711).x*3.999); ivec2 pc=ivec2(pk&1,pk>>1); if(uStr==2) c+=pc; ivec2 gid=g0+c;'],
+  ['bool main_=((c.x|c.y)&1)==0;', 'bool main_=(gid&1)==pc;']);
+// Clouds: the density is a function of its own now, because the picture asks for it a second time, between the camera and an aircraft. What an aircraft leaves behind in a
+// cloud: core/wake.cpp draws a map with the coordinates of the wake and a table that says where the air at a place of the wake came from; the cloud is read there.
+R['shaders.js'].push([t => {
+  const a = t.indexOf('const float R2=12742e3;\nfloat ign(vec2 p)'), b = t.indexOf('float dens(vec3 p,float alt,bool fine){', a), c = t.indexOf('float altAt(', b), d = t.indexOf('void main(){ o=vec4(0,0,0,1); oD=vec4(1e5);', c), h = t.lastIndexOf('const FS_CLOUD = L =>', a);
+  if ([a, b, c, d, h].some(x => x < 0)) throw new Error('clouds not found'); const ign = t.slice(a, b), den = t.slice(b, c), rest = t.slice(c, d);
+  const raw = den.replace('float dens(', 'float densR(').replace('return clamp(d*4.2,0.,1.); }', 'return d; }').replace('bool fine){', 'bool fine,vec3 pf){').replace('textureLod(uN3,q/215.,0.)', 'textureLod(uN3,(pf-vec3(uCloudP.z,0,uCloudP.w))/215.,0.)'); if (!raw.includes('(pf-')) throw new Error('fine noise not found'); if (raw.includes('4.2')) throw new Error('density not found');
+  const cld = `uniform sampler2DArray uWkA,uWkB; uniform sampler3D uWkD,uN3; uniform vec4 uWk,uWkO,uPl[8]; uniform int uPln;
+${ign}${raw}// coordinates in the wake: a height of the flight path, distance to the side, age, distance of the two vortices; b to the right (length: 1 + heat), bank, strength; q place in units of that distance
+bool wkAt(vec3 p,float alt,out vec4 a,out vec4 b,out vec2 q){ if(uWk.z<.5) return false; vec2 r=p.xz-uCam.xz, u=(r-uWkO.xy)/uWk.x; float l=0.; if(max(abs(u.x),abs(u.y))>.985){ u=(r-uWkO.zw)/uWk.y; l=1.; if(max(abs(u.x),abs(u.y))>.985) return false; }
+  a=textureLod(uWkA,vec3(u*.5+.5,l),0.); if(a.w<.5) return false; b=textureLod(uWkB,vec3(u*.5+.5,l),0.); vec2 e=vec2(a.y,alt-uCam.y-a.x)/a.w; float c=cos(b.z),s=sin(b.z); q=vec2(e.x*c-e.y*s,e.x*s+e.y*c); return abs(q.x)<3.&&q.y+a.z>-2.&&q.y<1.6; }
+float gain(vec3 p){ return mix(13.,4.2,smoothstep(150.,2600.,length(p-uCam.xyz))); } // from close by a cloud has a crisp edge
+float dens(vec3 p,float alt,bool fine){ vec4 a,b; vec2 q; float k=gain(p); if(!fine||!wkAt(p,alt,a,b,q)) return clamp(densR(p,alt,fine,p)*k,0.,1.);
+  vec2 D=textureLod(uWkD,vec3(abs(q.x)/3.,(q.y+a.z+2.)/8.,sqrt(a.z/4.5)*(127./128.)+.5/128.),0.).rg; if(q.x<0.) D.x=-D.x; float c=cos(b.z),s=sin(b.z),ht=length(b.xy); vec2 g=vec2(D.x*c+D.y*s,D.y*c-D.x*s)*a.w; vec3 dp=vec3(b.x/ht*g.x,g.y,b.y/ht*g.x); float mv=min(length(D),1.); /* small eddies in the wake: without them the wound up cloud has even ribs */ vec3 ed=textureLod(uN3,p/(a.w*9.)+.31,0.).rgb+textureLod(uN3,p.zxy/(a.w*3.7)+.17,0.).brg*.45-.72; dp+=ed*a.w*mv*(.25+.35*min(a.z,2.));
+  float d=densR(p+dp,alt+dp.y,true,p); /* the coarse shape travels with the air, the smallest eddies form where they are */ d=clamp((d-dp.y*.0035*step(1e-5,d))*(k+2.*mv),0.,1.); /* mixed air has a crisp edge */ vec2 o=q+D; d*=1.-(ht-1.)*exp(-dot(o,o)*4.5); /* air that sinks gets warmer and drier, the exhaust evaporates droplets */ return b.w<1.?mix(clamp(densR(p,alt,true,p)*k,0.,1.),d,b.w):d; }
+// longest step that still shows the wake: along the flight path it hardly changes
+float wkStep(vec3 p,float alt,float t,vec3 d){ vec4 a,b; vec2 q; if(!wkAt(p,alt,a,b,q)||abs(q.x)>2.2||q.y+a.z<-1.7) return 1e9; float l=dot(d.xz,normalize(b.xy)); return max(a.w*.16/max(sqrt(l*l+d.y*d.y),.05),t*.006); }
+${rest}vec3 cldL(vec3 p,float alt,float de,float p0,float p1){ const float p2=.0795775, sg=.030; vec3 E=uLightCol.rgb; float od=0.; float sl=14., tl=0.; for(int k=0;k<5;k++){ tl+=sl; vec3 lp=p+uLight.xyz*tl; od+=dens(lp,alt+uLight.y*tl,k<2)*sl; sl*=2.35; } od*=sg;
+  float ne=1.-smoothstep(300.,3000.,length(p-uCam.xyz)), oc=ne>0.?1.-.3*ne*dens(p+vec3(0.,20.,0.),alt+20.,true):1.; float hh=(alt-uCloudP.x)/(uCloudP.y-uCloudP.x); vec3 Li=E*(exp(-od)*p0+.55*exp(-od*.33)*p1+.42*exp(-od*.09)*p2*1.7)*3.1*(1.-.45*exp(-de*7.)); Li+=oc*(1.-.45*uWx.w-.25*uWx.x)*mix(uAmbDn.rgb*1.1+uAmbUp.rgb*mix(.28,.50,smoothstep(.7,1.,uHaze.z)),uAmbUp.rgb*1.15,smoothstep(0.,.9,hh)); if(uWx.z>.001) Li+=vec3(.75,.82,1.)*uWx.z*mix(.9,.16,uNight)*exp(-length(p.xz-uCam.xz-uWx2.xz)/2400.); return Li; }
+float cldM(vec3 p,float hh){ if(uHaze.z<=.7) return 1.; vec2 cw=p.xz-uCloudP.zw; CN return mix(1.,mix(.40,1.55,smoothstep(.30,.68,cn)),smoothstep(.7,1.,uHaze.z)*(.55+.45*uWx.w)*(1.-hh)); }
+// distance of the picture point, 1e9 for the sky; does it belong to an aircraft?
+bool isPl(vec3 r){ for(int i=0;i<uPln;i++){ vec3 d=r-uPl[i].xyz; if(dot(d,d)<uPl[i].w*uPl[i].w) return true; } return false; }
+vec3 relAt(vec2 u,float z){ vec4 w=uInvVP*vec4(u*2.-1.,z*2.-1.,1.); return w.xyz/w.w; }
+`;
+  const m = t.slice(d).match(/float cn=[^\n]*?; Li\*=/); if (!m) throw new Error('light of the clouds not found'); const cl2 = cld.replace('CN', () => m[0].slice(0, -5));
+  return t.slice(0, h) + 'const GL_CLD = `' + cl2 + '`;\n' + t.slice(h, a).replace('uniform sampler3D uN3; ', '') + '${GL_CLD}' + t.slice(d);
+}, ''],
+  // an aircraft is not in the way of the clouds here: its outline moved through the picture and drew streaks when the frames were averaged. What lies in front of it is added in FS_COMP
+  ['if(z<1.){ vec4 w=uInvVP*vec4(vUV*2.-1.,z*2.-1.,1.); tmax=min(tmax,length(w.xyz/w.w)); }\n  float hz', 'if(z<1.){ vec3 w=relAt(vUV,z); if(!isPl(w)) tmax=min(tmax,length(w)); }\n  float hz'],
+  [t => { const a = t.indexOf('for(int i=0;i<uSteps*2;i++){ if(t>t1||T<.015) break;'), b = t.indexOf('float ex=de*sg; float Ts=exp(-ex*dt);', a); if (a < 0 || b < 0) throw new Error('march not found');
+    return t.slice(0, a) + `int nf=0; for(int i=0;i<uSteps*2+(uWk.z>.5?110:30);i++){ if(t>t1||T<.015) break; vec3 p=uCam.xyz+d*t; float alt=altAt(d.y,t,hz); float dt=min(base*(1.+t/22000.),12.+t*.10); /* finer close to the camera, the view through a cloud ends after some ten metres */ float ws=uWk.z>.5&&nf<80?wkStep(p,alt,t,d):1e9; if(ws<dt) nf++; if(uWk.z>.5){ float o=min(ws,dt)*fract(jit+float(i)*.61803399); p+=d*o; alt=altAt(d.y,t+o,hz); } /* somewhere within the step, otherwise all pixels look at the same distances and rings appear */ float de=dens(p,alt,t<26000.);
+    if(de<=0.){ t+=min(dt*1.7,ws*1.5); continue; } dt=min(dt,ws);
+    float hh=(alt-uCloudP.x)/(uCloudP.y-uCloudP.x); vec3 Li=cldL(p,alt,de,p0,p1); if(uNight>.01) for(int i=0;i<NT;i++){ vec2 q2=p.xz-TW[i].xy*1000.; float rr=TW[i].z*1000.; Li+=vec3(1.,.55,.25)*uNight*.0020*exp(-dot(q2,q2)/(rr*rr*2.6+1e6))*min(1.,rr/1500.)*exp(-hh*3.); }
+    Li*=cldM(p,hh);
+    ` + t.slice(b); }, ''],
+  ['float t=t0+base*1.7*(1.+t0/22000.)*jit;', 'float t=t0+min(base*1.7*(1.+t0/22000.),12.+t0*.10)*jit;'],
+  // picture: clouds behind an aircraft and in front of it apart from each other; at its outline by the share of the pixel that it covers
+  ['const FS_COMP = GL_HEAD + GL_FRAME + GL_ATMO + `', 'const FS_COMP = GL_HEAD + GL_FRAME + GL_ATMO + GL_CLD + `'],
+  [t => { const a = t.indexOf('  if(uHaze.z>.01){ vec2 cs=vec2(textureSize(uCloud,0));'), b = t.indexOf('  if(uTrOn>.5){', a); if (a < 0 || b < 0) throw new Error('composition not found');
+    return t.slice(0, a) + `  if(uHaze.z>.01){ vec2 cs=vec2(textureSize(uCloud,0)); vec2 p=U*cs-.5; ivec2 i=ivec2(floor(p)); vec2 f=fract(p); float z0=textureLod(uDepth,U,0.).r; vec3 r0=relAt(U,z0); bool P=z0<1.&&isPl(r0); float z=P?uRes.w:lz(z0); vec4 s=vec4(0); float wt=0.;
+  for(int k=0;k<4;k++){ ivec2 g=ivec2(k&1,k>>1); vec2 w2=mix(1.-f,f,vec2(g)); ivec2 q=clamp(i+g,ivec2(0),ivec2(cs)-1); vec2 uq=(vec2(q)+.5)/cs; float zq=textureLod(uDepth,uq,0.).r,z2=zq<1.&&isPl(relAt(uq,zq))?uRes.w:lz(zq); float w=w2.x*w2.y*(1e-3+exp(-abs(z2-z)/(z*.08+20.)))+1e-6; s+=texelFetch(uCloud,q,0)*w; wt+=w; } s/=wt;
+  float cv=P?1.:0.; vec3 pc=c; if(uPln>0){ vec2 e=1./uRes.xy; float ne=0.,np=0.,nb=0.; vec3 cp=vec3(0),cb=vec3(0),rp=r0; for(int k=0;k<4;k++){ vec2 g=vec2(k<2?float(k*2-1):0.,k<2?0.:float(k*2-5)); for(int j=1;j<3;j++){ vec2 u=U+g*e*float(j); float zq=textureLod(uDepth,u,0.).r; vec3 r=relAt(u,zq); bool b=zq<1.&&isPl(r); if(j==1&&b!=P) ne=1.; if(j==1&&b&&!P) rp=r; if(j==2){ vec3 v=textureLod(uWorld,u,0.).rgb; if(b){ cp+=v; np+=1.; if(!P&&ne>.5&&length(rp)>1e4) rp=r; } else { cb+=v; nb+=1.; } } } }
+    if(ne>.5){ cp=np>0.?cp/np:c; cb=nb>0.?cb/nb:c; float ex=uLightCol.w; vec3 A=cp/(1.+ex*max(cp.r,max(cp.g,cp.b))), B=cb/(1.+ex*max(cb.r,max(cb.g,cb.b))), C=c/(1.+ex*max(c.r,max(c.g,c.b))), q=A-B; float l=dot(q,q); if(l>1e-5) cv=clamp(dot(C-B,q)/l,P?.25:0.,P?1.:.75); pc=mix(cp,c,cv); }
+    if(cv>0.){ vec4 n=nearC(rp); vec3 bg=max(c-pc*cv,vec3(0)); c=(pc*n.a+n.rgb)*cv+bg*s.a+s.rgb*(1.-cv); } else c=c*s.a+s.rgb; } else c=c*s.a+s.rgb; }
+` + t.slice(b); }, ''],
+  ['float lz(float z){ return uRes.z*uRes.w/(uRes.w-z*(uRes.w-uRes.z)); }\nuniform vec4 uGl', `float lz(float z){ return uRes.z*uRes.w/(uRes.w-z*(uRes.w-uRes.z)); }
+// the cloud between the camera and a point of an aircraft: colour and what still comes through
+vec4 nearC(vec3 rel){ float L=length(rel); vec3 d=rel/L; float t0=0.,t1=L,y=uCam.y,lo=uCloudP.x,hi=uCloudP.y; if(abs(d.y)>1e-4){ float a=(lo-y)/d.y,b=(hi-y)/d.y; t0=max(0.,min(a,b)); t1=min(L,max(a,b)); } else if(y<lo||y>hi) return vec4(0,0,0,1); if(t1<=t0) return vec4(0,0,0,1);
+  float cs=dot(d,uLight.xyz),p0=mix(hg(cs,.72),hg(cs,-.18),.38),p1=mix(hg(cs,.36),hg(cs,-.09),.45),T=1.; int n=int(clamp((t1-t0)/14.,5.,16.)); float dt=(t1-t0)/float(n); vec3 S=vec3(0),Li=vec3(0); int li=0; float tm=0.,tw=0.;
+  for(int i=0;i<n;i++){ float t=t0+dt*(float(i)+.5); vec3 p=uCam.xyz+d*t; float de=dens(p,p.y,true); if(de<=0.) continue; if(li%3==0) Li=cldL(p,p.y,de,p0,p1)*cldM(p,(p.y-lo)/(hi-lo)); li++; float Ts=exp(-de*.030*dt); S+=T*Li*(1.-Ts); tm+=t*T*(1.-Ts); tw+=T*(1.-Ts); T*=Ts; if(T<.01) break; }
+  if(tw<=0.) return vec4(0,0,0,1); vec3 r=d*(tm/tw),A=aerialT(r); return vec4(S*A+skyCol(normalize(vec3(d.x,max(d.y,0.)+.01,d.z)))*(1.-A)*(1.-T),T); }
+uniform vec4 uGl`],
+  // the map of the wakes, seen from above
+  ['const FS_LENS = GL_HEAD', `const VS_WAKE = GL_HEAD + \`layout(location=0) in vec2 aX; layout(location=1) in vec4 aA; layout(location=2) in vec4 aB; uniform vec4 uQ; out vec4 vA,vB; void main(){ vA=aA; vB=aB; gl_Position=vec4((aX-uQ.xy)/uQ.z,0.,1.); }\`;
+const FS_WAKE = GL_HEAD + \`in vec4 vA,vB; layout(location=0) out vec4 o; layout(location=1) out vec4 oB; void main(){ o=vA; oB=vB; }\`;
+const FS_LENS = GL_HEAD`]);

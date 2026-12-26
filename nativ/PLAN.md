@@ -361,3 +361,38 @@ Fitted by an optimiser within physical limits: drag, wing efficiency, thrust ove
 Estimates without a document: roll rates (except A320), moments of inertia, tail sizes, stall speeds of the A320 and 747 without flaps, landing distance of the Me 262 (the game needs 850 m from 15 m, the handbook asks for a runway of 1,140 to 1,330 m).
 Not modelled: mixture lever, icing, engine limits over time, step climbs by themselves (a full 747 reaches about 34,800 ft and higher only after burning fuel).
 
+## 15. Clouds, wakes in clouds, distant trees, tower camera (user's wish, 2026-12-26)
+- **Streaks and halo around aircraft in clouds.** The cloud pass stopped at the aircraft, so its outline moved through the averaged frames and left smears, and the coarse cloud picture gave it a pale edge. Now the clouds do not
+  see aircraft at all (`isPl`, spheres from `Renderer::wakeU`); `nearC` in the comp shader adds what lies between camera and aircraft, and at the outline the pixel is split by the share the aircraft covers.
+- **Wakes in clouds** (`core/wake.cpp`). Two vortices, b0 = pi/4 b apart, circulation m g n / (rho V b0), sink rate circulation / (2 pi b0). In those units the flow is the same for every aircraft, so it is computed once while loading (0.4 s):
+  16 vortices per half of the wing, elliptical lift, rolling up by themselves; the table says for each place and age (128 steps up to 4.5) where the air came from. A map seen from above (900 m and 7 km, chain 9 of `Trails`) gives
+  height of the path, distance to the side, age and b0; `dens()` reads the cloud at the origin of the air. Checked: a flat cloud top gets a trench with a curl on both sides, then a sinking mushroom with a narrow slit above it.
+  Published figures that fit: less than a wingspan apart, some hundred feet per minute, level-off 150 to 270 m lower (Wikipedia, Wake turbulence); exhaust heat and mixing evaporate droplets (Wikipedia, Contrail, Distrails).
+  *Estimates*: share of the droplets that evaporates (jet 0.8, propeller 0.2 in the middle), small eddies, how long it stays (40 to 260 s, less in turbulence). *Not modelled*: ground effect, wakes in steep climbs above 50 degrees, wakes that push other aircraft around.
+- Clouds near the camera have a crisper edge (`gain`), shorter steps and some shade in hollows. With a wake in the picture every sample is scattered within its step, otherwise rings appear around the wake. Cost: clouds 10 % slower, with a wake in view 35 to 60 %.
+- **Rain** falls only where a cloud is above (`rainAt`, `cloudAt` = coarse part of the shader's density, must stay equal to it). Before, it stopped 100 m above the *possible* top of the layer, in thunderstorms more than 1000 m above the clouds in the picture. Above the rain clouds the light is no longer dimmed.
+- **Distant trees**: of each block of four one stays, chosen at random. Before it was always the same corner, which made rows.
+- **Ground missing in the tower view**: `World::bounds` gave the tiles of level 6, half outside the map, the height of the sea. A zoomed view from Steinalm that did not reach down to sea level lost all ground (12 of 237 random views, now 0 of 248). Also the near plane looked for ground only up to 2.2 km (11 of 9000 views).
+- Test options: `--fly` with `alt= x= z= hdg=` (start in the air), `back= up= side= turn= tilt=` (free camera), `nowake=1`, `prof=1`, `tops=1` (cloud tops and rain along the path), `--fly x list=<file>` (one picture per line, the world is built once).
+- **Open: a grid on thin cloud edges** (postponed at the user's wish). The points where a ray looks into the cloud are up to 170 m apart and start shifted by `ign()`; one hit makes a thin wisp nearly opaque, so the pattern of `ign()` shows until enough frames are averaged. Version 34 has it too.
+  Tried and taken out again: when a ray enters a cloud, go back one step and go on with 0.3 of the step, growing by 1.45 inside; ask for the light again only after the view has lost a quarter; mix 0.6 of the 3x3 mean into the new frame in FS_CTAA. The grid was gone. Cloud pass at 640x360 in software: version 34 about 50 ms, now 57 to 88, with the fix 64 to 98 (one unexplained outlier of 399), its first form without growing steps 100 to 141.
+
+## 16. Eurofighter Typhoon (user's wish, 2026-12-26)
+
+The user asked for a Eurofighter of the current generation and for what was missing for it (chapter 13): supersonic drag, reheat, own control laws. Built in as number 5, `id ef2000`. Model: single seat as built today (Tranche 4, German colours, serial of the 34+xx batch, no badge of a squadron; the first German one flew in July 2026). Outside there is no visible difference to a late Tranche 3.
+
+| Where | What |
+|---|---|
+| `tools/shape_ef2000.py`, `cockpit_ef2000.py`, `head_ef2000.txt` | write the plane file: `python3 tools/shape_ef2000.py flugzeuge/ef2000.flugzeug`. The wing is built from own lofts, because slats and flaperons have the same depth along the whole span |
+| `Jet::fighter` | control law: load factor and roll rate, limits of +9/-3 g and 25 degrees, unstable plane (the moment of the air is measured and cancelled, `aeroM`), rolls around the flight path |
+| `Jet::forces` | tables over Mach number (`mach`, `wave`, `clm`, `acm`), thrust after Mattingly, reheat (`ab`), parachute (`chuteOn`, shown through `rev`) |
+| `casOf`, `tasFrom` | shock in front of the pitot tube above Mach 1; below nothing changed |
+| `core/glassef.cpp` | head-up display and three screens. The HUD lies exactly on the world: glass .38 m wide, .71 m in front of the eye; if eye or glass move in the plane file, `FX`, `HX`, `HY` have to follow |
+| `Renderer::drawGlow` | parts `flm...` and `hud...` are left out of the normal drawing and added on top |
+| `Sound::travel`, `bang` | nothing is heard before the shock arrives, then a double bang; time checked against theory (0.01 s) for Mach 1.2 to 2 |
+| network | no new format: jets send the reheat in the byte of the propeller speed |
+
+Sources: Wikipedia (Eurofighter Typhoon after Jane's, Brassey's and others; Eurojet EJ200 after the Rolls-Royce data sheet): 15.96 x 10.95 x 5.28 m, 51.2 m2, 53 degrees, 11,000 / 16,000 / 23,500 kg, 4,500 kg of fuel, 2 x 60 / 90 kN, 21 to 23 and 47 to 49 g/kNs, Mach 2.0 (design; the Austrian army names 2,495 km/h), 1,530 km/h at sea level, Mach 1.5 without reheat, 315 m/s, +9/-3 g, less than 8 s from brakes off to lift-off; skybrary: 300 m take-off run, 700 m for landing. `build/perf ef2000` compares 10 of them.
+Estimates: outline (drawings were not reachable from here), inertia, drag polar, stall and approach speeds (140 kt at 13.5 t), roll rate, gear limit 290 kt, size of the parachute, autobrake (a help of the game). The flight without reheat is fitted to the maker's Mach 1.5; an evaluation in Singapore measured 1.21 with weapons.
+Not modelled: weapons (dummies), radar, helmet display, arrester hook, refuelling, low speed recovery on its own, fuel tanks outside.
+Tests: `--regplane 5`, `--shot x.bmp jet=5 ab=1 n1=100 alpha= sb= rev=1`.

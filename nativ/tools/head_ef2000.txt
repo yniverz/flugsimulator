@@ -1,0 +1,271 @@
+# Eurofighter Typhoon - Flugzeugdatei für den Flugsimulator Nordhaven. Aufbau der Datei: FORMAT.md
+# Written by tools/shape_ef2000.py; the numbers up to [crash] come from tools/head_ef2000.txt
+[info]
+id ef2000
+name "Eurofighter Typhoon"
+type jet                # propeller or jet
+displays fighter        # analog, dials, airbus, boeing or fighter
+
+[physics]               # metres, kilograms, newtons, degrees, knots where named
+S 51.2                  # wing area, span, mean chord, aspect ratio, efficiency
+b 10.95
+c 5.62
+AR 2.34
+e .76
+emptyMass 11000
+crew 1200               # pilot, four Meteor, two IRIS-T with their rails, ammunition
+fuelMax 4500
+fuel0 4000
+Ixx 26000               # moments of inertia: roll, pitch, yaw
+Iyy 118000
+Izz 138000
+flaps 0                 # slats and flaperons are moved by the computers, the pilot has no flap lever
+flapnames "auto"
+flapRate 5
+vfe 800
+hgt 2.05                # height of the reference point with the wheels just touching, and resting on its gear
+rideY 1.93
+penMax 0.46             # gear: longest travel, stiffening, strongest force, fastest touchdown in m/s
+penNl 0.26
+fnMax 9e5
+vnMax 6.5
+gMax 13.5               # breaks at one and a half times the permitted load of +9 and -3 g
+gMin -4.5
+vmax 940                # breaks up
+vmo 826                 # 1,530 km/h at sea level
+ceil 55000              # highest altitude in ft the autopilot accepts
+wheelR 0.38
+steerMax 43
+steerHi 0.08
+steerV 4 35
+hullAgl 14
+T0 60000                # thrust of one engine without reheat, Eurojet EJ200
+wheel 0 -2.05 -4.35 1.45e5 1.7e4 steer      # x, y, z, spring, damper
+wheel -1.80 -2.05 0.85 4.8e5 4.6e4 brake
+wheel 1.80 -2.05 0.85 4.8e5 4.6e4 brake
+touch "Bug" 0 -.10 -9.3                     # points that may touch the ground
+touch "Heck" -.48 -.50 6.2
+touch "Heck" .48 -.50 6.2
+touch "linke Tragfläche" -5.5 -.36 4.3
+touch "rechte Tragfläche" 5.5 -.36 4.3
+touch "Lufteinlauf" 0 -1.02 -4.6
+touch "Rumpf" 0 -.95 -1
+touch "Rumpf" 0 -.85 3
+touch "Kabine" 0 1.25 -5
+touch "Leitwerk" 0 3.2 5.9
+yoke 0
+law 1                   # control law of a fighter: the stick demands load factor and roll rate
+nzmax 9                 # most and least load factor the computers allow
+nzmin -3
+engines 2 1 1           # number, how fast they spool up
+mref 13500              # reference mass for the speeds below
+gdot 140                # approach speed at this mass
+toflap 1
+landflap 99
+amax 25                 # highest angle of attack, lift coefficient there, usual speed below 10,000 ft, stall angle
+cls 1.30
+man 350
+dcl 0
+dcd 0
+astall 34
+st 2.4                  # foreplanes: area, arm (negative: in front of the centre of gravity), lift slope, effect, incidence, height; cana: how far they turn into the wind by themselves
+xt -5.0
+clt 2.8
+tau 1
+it 0
+tz -.25
+cana .5
+elp .30                 # elevons: moment and loss of lift per radian
+elz .45
+xf 4.55                 # fin
+zf 1.55
+sf 5.2
+clf 2.3
+tauf .42
+eleup 25                # controls
+eledn 25
+elerate 110
+ailk .060
+aildamp .34
+ailrate 6
+rollrate 220
+adverse .002
+rudmax 28
+rudv 170
+tailstrike 14.5
+geartime 6
+sbfull 1
+idle 30                 # engines
+idleair 34
+idleapp 4
+n1max 100
+spool 30
+ram .10
+T0ab 90000              # thrust of one engine with full reheat, the lever position where it begins, how fast it builds up
+abgate .80
+abrate 1.4
+trdry 1.03              # temperature ratio from which the turbine limits the thrust, and how strongly: without and with reheat
+kdry 4.6
+tr 1.07
+kab 3.0
+ff0 90
+tsfc 79                 # kg of fuel per hour and kN of thrust: without reheat, with full reheat, growth with the Mach number
+tsfcab 173
+tsfcm .04
+thrustarm .02
+revk 0
+revn1 30
+chute 15                # brake parachute: drag area in m2
+fanrate 1.1
+lift 2.9                # wing; vort: extra lift of the vortex above it at a high angle of attack
+vort 2.2
+inc 0
+wash 1
+flapspan .60
+cmw 0
+cmf 0
+wx .05
+wz .3
+geh 1.8
+spl 0
+sbl 0
+sbd .055                # airbrake behind the cockpit
+spd 0
+cd0 .0125
+cdp .0065
+cdgear .028
+mdd 99
+mdk 0
+mach 0 .8 .9 .95 1 1.05 1.1 1.2 1.4 1.6 1.8 2.1          # by Mach number: extra drag, lift slope, how far the lift moves back in m
+wave 0 0 .0012 .0050 .0140 .0195 .0205 .0203 .0190 .0178 .0170 .0160
+clm 1 1.14 1.20 1.23 1.25 1.25 1.24 1.20 1.08 .97 .88 .77
+acm 0 .02 .06 .13 .24 .36 .45 .53 .58 .60 .60 .60
+cyb .55
+cma 0
+cnb .055
+clb .05
+clbl .10
+dragz 14
+dragy 12
+dampr 4000
+dampq 6000
+epsk 0
+epsl 4
+vsel 750                # autopilot and limits
+mmo 2.0
+vclimb 450
+mcruise .90
+vs 60                   # usual rate of climb and descent of the autopilot in m/s
+vle 290
+vlo 290
+vrot 120
+brakelo 1.9
+brakemed 3.2
+fuellow 600
+flare 16                # height in m where the autopilot starts to flare
+
+[start]
+cruiseV 265
+cruisePit 3
+cruiseThr .6
+cruiseN1 86
+cruiseAlt 36000
+airV 200
+airPit 3
+airThr .42
+airN1 66
+autoV 115
+finalV 152
+finalFlaps 0
+finalThr .4
+finalN1 66
+toFlaps 0
+vr 120
+
+[lights]
+landing 0 -1.25 -4.45
+wingtip 5.55 -.37 3.62
+tail 0 2.98 6.36
+beacon 0 .99 -.5
+beacon 0 -1.02 1.4
+power .9
+
+[effects]
+exhaust -.465 -.115 6.15
+exhaust .465 -.115 6.15
+contrail -.465 -.115 6.4
+contrail .465 -.115 6.4
+flapvortex -1.05 -.10 -2.6
+flapvortex 1.05 -.10 -2.6
+tipvortex -5.42 -.37 5.2
+tipvortex 5.42 -.37 5.2
+vortexspan 8.6
+nozzle .33
+contrailwidth .55
+
+[sound]
+fan 3300
+buzz 120
+volume 1.25
+low .85
+horn 0
+
+[view]
+shadow 13
+near .03
+far 40
+ambient .72
+scale 1.25
+size 16
+debris .8
+
+[paint]
+colour .265 .29 .315
+registration "34   21"
+skintop .265 .29 .315 .10            # painted skin: main colour and gloss, second colour, lower colour and its height
+skinlow .265 .29 .315 -9
+skinlow2 -9 1.12                    # ; from this distance on a level surface is wing
+skinnose .225 .245 .265 -8.05         # radome
+skinline 0 0 0 0
+flame 5.0 5.2 .45                   # reheat: z where it begins, length, share of it with the lowest stage
+joints 1 .55                        # joints of the skin: on, strength
+crosshull -2.72 -.64 .36 2          # cross of the Bundeswehr: z, height, size, kind; on the wings: x, z, size, kind
+crosswing 3.30 2.55 1.15 2
+reghull -3.60 -1.84 -.80 -.48       # number on the hull, the cross stands in its middle
+letters .03 .034 .038 1
+finflag 5.35 2.42 .52 .32           # black, red and gold on the fin: z, height, width, height of the flag
+panelcolour .055 .058 .062 1        # inside of the cockpit
+plasticcolour .13 .135 .14 1
+cabin -7.05 -3.5
+
+[crash]                 # part, hangs on, centre, half size, mass, speed in m/s at which it breaks off
+radius .9
+shatter 27
+part mid - 0 -.1 .4 1.0 .8 2.4 4200 12
+part nose mid 0 .1 -5.6 .6 .7 2.2 1900 10 wear=900
+part tail mid 0 -.1 4.4 .95 .5 1.4 900 9 wear=900
+part fin tail 0 2.0 4.8 .1 1.2 1.2 260 7
+part wL mid -2.1 -.33 1.9 1.1 .12 2.6 800 10 fuel=.25 wear=900
+part wR mid 2.1 -.33 1.9 1.1 .12 2.6 800 10 fuel=.25 wear=900
+part oL wL -4.4 -.35 3.4 1.1 .1 1.2 260 6 fuel=.05 wear=120
+part oR wR 4.4 -.35 3.4 1.1 .1 1.2 260 6 fuel=.05 wear=120
+part eL tail -.465 -.12 4.0 .42 .42 1.9 1000 7 wear=300 engine
+part eR tail .465 -.12 4.0 .42 .42 1.9 1000 7 wear=300 engine
+part gL wL -1.6 -1.2 .85 .25 .6 .4 260 6 wear=1e9 gear
+part gR wR 1.6 -1.2 .85 .25 .6 .4 260 6 wear=1e9 gear
+part gN nose 0 -1.5 -4.3 .15 .5 .3 120 5 wear=1e9 gear
+part cL nose -1.4 .1 -4.8 .7 .15 .7 40 5
+part cR nose 1.4 .1 -4.8 .7 .15 .7 40 5
+take c% can             # which piece of the wreck a triangle belongs to: first match wins, x counts from the centre
+take e% noz nzc nzo
+take g% mg mw md
+take gN ng nw nd
+take fin rud
+take o% fo sl x=3.3,99 jag=.2
+take w% fi fo sl
+take fin * y=.95,9 z=1.5,99
+take o% * x=3.3,99 z=-99,99 jag=.25
+take w% * x=1.12,3.3 z=-3,99 jag=.12
+take nose * z=-99,-3.1 jag=.2
+take tail * z=3.2,99 jag=.2
+take mid *

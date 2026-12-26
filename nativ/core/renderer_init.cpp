@@ -10,7 +10,7 @@ void Renderer::init(int quality, void (*tick)(const char *, double)) {
 #endif
   map.run(q.N, false, tick);
   { Tex t = mkTex(1024, 1024, GL_R8); tTS = t.id; fTS = mkFbo({tTS}); t = mkTex(256, 128, GL_RGBA16F); tSky = t.id; fSky = mkFbo({tSky}); }
-  tick("Städte und Flugplätze …", .65); world = new World(std::move(map.H), q.N, std::move(map.matPx), map.MN); world->nz = map.nz.data(); initGeo(); initCars(); tick("Bäume wachsen …", .72); bakeFlora(q.fl); tick("Flugzeug …", .78); initAircraft(); tick("Instrumente …", .86); initPanelTex(); initShadow(); initEnv(); initTrails(); resize();
+  tick("Städte und Flugplätze …", .65); world = new World(std::move(map.H), q.N, std::move(map.matPx), map.MN); world->nz = map.nz.data(); initGeo(); initCars(); tick("Bäume wachsen …", .72); bakeFlora(q.fl); tick("Flugzeug …", .78); initAircraft(); tick("Instrumente …", .86); initPanelTex(); initShadow(); initEnv(); initTrails(); initWake(); resize();
   for (int i = 0; i < P_COUNT; i++) { progsPoll(i); if (i % 4 == 0) tick("Shader werden fertiggestellt …", .88 + i / double(P_COUNT) * .1); }
   for (int k : {P_terr, P_tree, P_treeD}) { const Program &u = useProg(k); glUniform4fv(u["uRb[0]"], 4, rbU); glUniform2fv(u["uRs[0]"], NROAD, rsU); } { Tex t = mkTex(96, 96 * NTOWN, GL_RGBA8, {.filt = GL_NEAREST, .data = world->city.data()}); bindTex(23, t.id); }
   glGenBuffers(1, &ubo); glBindBuffer(GL_UNIFORM_BUFFER, ubo); glBufferData(GL_UNIFORM_BUFFER, 672, nullptr, GL_DYNAMIC_DRAW); glBindBufferBase(GL_UNIFORM_BUFFER, 0, ubo); shadersDone(); tick("Fertig", 1);
@@ -60,7 +60,7 @@ void Renderer::bakeFlora(int tile) { // 8 species x 4 view heights; atlas 0: col
 }
 TypeGfx &Renderer::type(const Plane &p) {
   TypeGfx &o = types[&p]; if (o.p) return o; o.p = &p; skinOut = true; Model m = buildPlane(p, qi); o.err = m.err; o.eye = m.eye; o.hot = m.hot; o.artC = std::move(m.art);
-  for (auto &[k, mb] : m.parts) { o.m[k] = mesh(mb.v); if (k != "disc" && std::find(m.skip.begin(), m.skip.end(), k) == m.skip.end()) o.cpu[k] = std::move(mb.v); } panelTex(o); return o;
+  for (auto &[k, mb] : m.parts) { o.m[k] = mesh(mb.v); if (k != "disc" && !seeThrough(k) && std::find(m.skip.begin(), m.skip.end(), k) == m.skip.end()) o.cpu[k] = std::move(mb.v); } panelTex(o); return o;
 }
 void Renderer::initAircraft() { // the first two planes are also parked at the airports
   TypeGfx &c = type(builtin(0)); type(builtin(1)); Parts q; for (auto &[k, v] : c.cpu) q[k].v = v; Parts p = buildProps(q); for (auto &[k, mb] : p) prM[k] = mesh(mb.v); initCrash();

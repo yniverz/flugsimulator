@@ -14,10 +14,10 @@ struct ACType {
 };
 // The numbers of a plane file. Every name here is a line in [physics]; core/plane.cpp fills them in.
 #define PROP_NUM X(qmax) X(qidle) X(qstart) X(lift) X(stall) X(stallneg) X(inc) X(wash) X(flapspan) X(ailspan) X(ailk) X(aildeg) X(cd0) X(cdp) X(cdside) X(dragz) X(dragy) X(cmw) X(cmf) X(cyb) X(cma) X(cnb) X(clb) X(dampr) X(dampq) X(wx) X(wz) X(eleup) X(eledn) X(trimk) X(ruddeg) X(xt) X(st) X(it) X(tau) X(clt) X(epsk) X(epsl) X(xf) X(zf) X(sf) X(clf) X(tauf) X(ff) X(ffidle) X(rpmfly) X(rpmidle)
-#define JET_NUM X(yoke) X(mref) X(gdot) X(toflap) X(landflap) X(st) X(xt) X(clt) X(tau) X(it) X(tz) X(xf) X(zf) X(sf) X(clf) X(tauf) X(eleup) X(eledn) X(elerate) X(ailk) X(aildamp) X(ailrate) X(rollrate) X(adverse) X(rudmax) X(rudv) X(tailstrike) X(geartime) X(sbfull) X(idle) X(idleair) X(idleapp) X(n1max) X(spool) X(ram) X(lapse1) X(lapse2) X(lapsen) X(thin) X(ff0) X(ff1) X(tsfc) X(tsfcm) X(thrustarm) X(revk) X(revn1) X(fanrate) X(lift) X(inc) X(wash) X(flapspan) X(cmw) X(cmf) X(wx) X(wz) X(geh) X(spl) X(sbl) X(sbd) X(spd) X(cd0) X(cdp) X(cdgear) X(mdd) X(mdk) X(cyb) X(cma) X(cnb) X(clb) X(clbl) X(dragz) X(dragy) X(dampr) X(dampq) X(epsk) X(epsl) X(vsel) X(mmo) X(vclimb) X(mcruise) X(vle) X(vlo) X(vrot) X(brakelo) X(brakemed) X(fuellow) X(flare)
+#define JET_NUM X(yoke) X(mref) X(gdot) X(toflap) X(landflap) X(st) X(xt) X(clt) X(tau) X(it) X(tz) X(xf) X(zf) X(sf) X(clf) X(tauf) X(eleup) X(eledn) X(elerate) X(ailk) X(aildamp) X(ailrate) X(rollrate) X(adverse) X(rudmax) X(rudv) X(tailstrike) X(geartime) X(sbfull) X(idle) X(idleair) X(idleapp) X(n1max) X(spool) X(ram) X(lapse1) X(lapse2) X(lapsen) X(thin) X(ff0) X(ff1) X(tsfc) X(tsfcm) X(thrustarm) X(revk) X(revn1) X(fanrate) X(lift) X(inc) X(wash) X(flapspan) X(cmw) X(cmf) X(wx) X(wz) X(geh) X(spl) X(sbl) X(sbd) X(spd) X(cd0) X(cdp) X(cdgear) X(mdd) X(mdk) X(cyb) X(cma) X(cnb) X(clb) X(clbl) X(dragz) X(dragy) X(dampr) X(dampq) X(epsk) X(epsl) X(vsel) X(mmo) X(vclimb) X(mcruise) X(vle) X(vlo) X(vrot) X(brakelo) X(brakemed) X(fuellow) X(flare) X(law) X(T0ab) X(abgate) X(abrate) X(tr) X(trdry) X(kab) X(kdry) X(tsfcab) X(elp) X(elz) X(cana) X(chute) X(nzmax) X(nzmin) X(vs) X(vort)
 #define X(n) n,
 struct PropP { double PROP_NUM pad; double jt[14], ct[14], cp[14], dcl[8], dcd[8]; int nj; };
-struct JetP { double JET_NUM pad; double amax[8], cls[8], man[8], dcl[8], dcd[8], astall[8]; int nEng; double k[4]; };
+struct JetP { double JET_NUM pad; double amax[8], cls[8], man[8], dcl[8], dcd[8], astall[8]; int nEng; double k[4]; double mach[12], wave[12], clm[12], acm[12]; int nMach; /* supersonic planes: by Mach number extra drag, lift slope, how far the lift moves back */ };
 #undef X
 struct Plane;
 struct Isa { double T, p, rho; }; Isa isa(double h); double sound(double h); /* speed of sound */ double casOf(double tas, double h), tasFrom(double cas, double h); /* true speed <-> what the airspeed indicator shows, all in m/s */
@@ -45,6 +45,7 @@ struct Aircraft { // propeller plane; Jet derives from it. All fields live here 
   V3 pos, prevPos, vel, om; Quat q, prevQ; Mat3 R; double flapPos = 0, starter = 0, Om = 0, eps = 0; std::string crashed; double comp[5] = {}, wheelW[5] = {}, wheelA[5] = {}; double airTime = 0; LandEvt landing, landEvt; int gnd = 0;
   double stall = 0, G = 1, ay = 0, gSm = 1, aySm = 0, propAng = 0, power = 0, thrust = 0, scrape = 0, tas = 0, ias = 0, alpha = 0, beta = 0; bool onGround = false; double skid = 0, maxG = 1, squeal = 0; struct { double ail = 0, ele = 0, rud = 0; } surf; V3 accB{0, 9.81, 0}, wind; double t = 0, agl = 0, CL = 0;
   double hdg = 0, pitch = 0, roll = 0, vs = 0, gs = 0, trk = 0, trk0 = 0; Impact impact; bool hidden = false; V3 tint{-1, 0, 0}; double surfP = 0; /* computer planes: main colour (x < 0: as in the plane file), attitude of the last step */ CockpitState *cp = nullptr; Autopilot *apRef = nullptr;
+  double ab = 0; /* reheat, 0 to 1 */ bool chuteOn = false;
   // jets
   const Plane *pl; double n1[4] = {20, 20, 20, 20}, rev = 0, revT = 0, sb = 0, sbPos = 0, gsp = 0; int abrk = 1; bool abrkOn = false, gspArm = false; double trimI = 0, fbI = 0, gRef = NIL, phRef = NIL, thRef = NIL; Apc apc; bool floor = false, protA = false, flareLaw = false; double dIas = 0, ip = NIL, ff = 0, egt = 400, abP = 0, rI = 0, relT = 0, air = 0, tla = NIL, ndR = 20;
   explicit Aircraft(const Plane *p = nullptr); virtual ~Aircraft() {}
@@ -60,7 +61,7 @@ struct Jet : Aircraft {
   explicit Jet(const Plane *p = nullptr); double rpm() const override { return (n1[0] + n1[1]) / 2; }
   void reset(const StartState &o) override; double aMax() const override; AfSpeeds speeds() const override;
 protected:
-  Load forces(double dt, const Flow &f) override; void control(double dt, double V, double qb, double p, double q, double r, double nzB);
+  Load forces(double dt, const Flow &f) override; void control(double dt, double V, double qb, double p, double q, double r, double nzB); void fighter(double dt, double V, double qb, double p, double q, double r, double nzB); double pitchPower(double qb, double M) const; double aeroM = 0, machN = 0; // moment of the air without the control surfaces
 };
 std::unique_ptr<Aircraft> makeAircraft(const Plane &p);
 struct Skywriter { virtual ~Skywriter() {} virtual bool step(Aircraft &ac, double dt) = 0; }; // smiley autopilot, trails.cpp
