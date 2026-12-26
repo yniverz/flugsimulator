@@ -18,12 +18,22 @@ It listens on port 8747. In the game: menu, *Mehrspieler*, enter name, address a
 | `--map <file>.karte` | fly over the real world instead of the invented one, see [The real world](#the-real-world) (also `MAP`) |
 | `--photon https://...` | search for places in the menu through this [Photon](https://github.com/komoot/photon) server, only with `--map` (also `PHOTON`) |
 | `--no-radar` | no flight radar, a browser only gets the number of players |
+| `--no-game` | the server does not hand out the game for the browser |
 
 ## Which address to type in
 
 - `flug.example.de` connects encrypted (`wss://`, port 443), so a web server with a certificate has to stand in front, see below.
 - `192.168.1.20`, `localhost` or `name.local` connect without encryption on port 8747, for the home network.
 - `ws://...` or `wss://...` with port and path forces one of them.
+
+## Playing in the browser
+
+The button **Mitfliegen** on the flight radar opens the game in the browser, handed out by this server at `/spiel`. The address of the server is already filled in; players enter a name and, if there is one, the password and press *Verbinden*.
+
+- It works at whatever address the radar has, also behind a web server and in a subfolder. Over `https://` the game connects with encryption by itself.
+- The page can be opened by everybody who knows the address, also when the server has a password. The password is asked for when connecting.
+- The button is not shown on phones and in narrow windows: the game needs a keyboard and a mouse.
+- The game is the file `game.html` next to `server.js`, 2.8 MB, sent compressed as 1.1 MB. The package from the release page contains it. A clone of the repository gets it with the button *Server* → update, or by building it: `make web` in `nativ/`. Without it the button is not there.
 
 ## Flight radar
 
@@ -64,14 +74,14 @@ node server.js --map muenchen.karte
 | Region | |
 |---|---|
 | `muenchen` | Munich to the Alps: 76 MB, about 4 minutes with 4 processor cores, for trying out |
-| `deutschland` | all of Germany: @DE@ |
+| `deutschland` | all of Germany: roughly 1 GB, more than an hour with 4 processor cores, several GB of downloads |
 | `--box 6.8 50.6 7.6 51.4 --name rheinland` | any part of Germany: west, south, east, north |
 
 - `--cache` is the folder for the downloads (reused next time), `--out` the one for the map, `--jobs` the number of processes. Each process needs up to 2 GB of memory.
 - The server reads tiles from the file when they are asked for, so it needs hardly more memory than without a map.
 - A player loads about 15 to 25 MB at the start and some more along the way, 20 MB for 100 km in an A320. Only the player decides whether the game keeps tiles on the disk; that is off at first.
 - **Tiles and the radar page can be loaded without the password.** They hold nothing but public data; positions of players are on the radar page as before.
-- Games older than this are told to update. The planes of the computer fly between the real airfields; slots from the tower exist only in the invented world.
+- The game in the browser cannot show the real world yet and says so; the radar page then has no button for it. Games older than this are told to update. The planes of the computer fly between the real airfields; slots from the tower exist only in the invented world.
 - With `--photon` players can search for towns, mountains and streets and start there. What they type goes from this server to the Photon server, the games themselves never contact it.
 - Data: heights © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; ESA WorldCover 2021 (CC BY 4.0); Overture Maps Foundation and © OpenStreetMap contributors (ODbL); OurAirports. The game and the radar page show this. Whoever passes on a map file has to keep these notes, and the parts from OpenStreetMap stay under the ODbL.
 
@@ -107,7 +117,7 @@ The button **Server** on the radar page looks for a new version, installs it and
 
 - It asks for the **admin password**, because everybody who knows the address can see the page. Set it with `ADMIN_PASSWORD`; without that the server writes one into `admin.txt` in its folder at the first start and says so in its log. It is not the password for players. It is sent as it is, so use it over the internet only with encryption (`https://`).
 - The files come from the release page of this repository and are checked against their SHA-256 before anything is replaced. If the new version does not run, the old one comes back by itself.
-- The user of the server must be allowed to write into the folder `server/`. In a clone of the repository the button runs `git pull --ff-only` instead.
+- The user of the server must be allowed to write into the folder `server/`. In a clone of the repository the button runs `git pull --ff-only` instead and loads only the game for the browser from the release page.
 - `server.js` starts a second process that is the server itself, `supervisor.js` watches it.
 
 ## Keep it running (systemd)

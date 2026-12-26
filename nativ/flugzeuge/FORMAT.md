@@ -1,7 +1,7 @@
 # Plane files for the flight simulator (`.flugzeug`)
 
-A plane is one text file (UTF-8). It holds data only, no program code. The five built-in planes are made of exactly these files:
-`c172.flugzeug`, `a320.flugzeug`, `b748.flugzeug`, `bu131.flugzeug` (biplane), `me262.flugzeug` (early jet fighter). The easiest way to a new plane is to copy the most similar one and change it.
+A plane is one text file (UTF-8). It holds data only, no program code. The six built-in planes are made of exactly these files:
+`c172.flugzeug`, `a320.flugzeug`, `b748.flugzeug`, `bu131.flugzeug` (biplane), `me262.flugzeug` (early jet fighter), `ef2000.flugzeug` (supersonic delta with foreplanes). The easiest way to a new plane is to copy the most similar one and change it.
 
 **Loading:** drop the file on the game window, or use "Flugzeug laden …" in the menu. The game keeps a copy in
 `~/Library/Application Support/Flugsimulator/Flugzeuge` (Windows: `%APPDATA%\Flugsimulator\Flugzeuge`, Linux: `~/.config/flugsimulator/Flugzeuge`). A folder `Flugzeuge` next to the game is read as well.
@@ -20,7 +20,7 @@ If something is wrong in a file, the game names the line. A name that exists alr
 
 | Section | Contents |
 |---|---|
-| `[info]` | `id`, `name`, `type propeller` or `jet`, `displays analog` (the Cessna's panel), `dials` (own round gauges, see below), `airbus` or `boeing` |
+| `[info]` | `id`, `name`, `type propeller` or `jet`, `displays analog` (the Cessna's panel), `dials` (own round gauges, see below), `airbus`, `boeing` or `fighter` (head-up display and three screens) |
 | `[physics]` | masses, wing, tail, engines, gear, flaps, limits. Every line in the built-in files is commented. Up to 5 `wheel`, 12 `touch`, 8 flap steps (`flaps 0` alone: a plane without flaps), 4 `engines`. A `wheel ... steer` behind the centre of gravity is a tailwheel, `ridePitch` is the attitude the plane then stands in. A jet with `revk 0`, `brakemed 0`, `sbl 0` and `sbd 0` has no reverser, autobrake or airbrakes; Q and E then trim. `yoke 1` flies conventionally, `yoke 0` with Airbus fly-by-wire |
 | `[start]` | speed, attitude and thrust for the flights of the menu |
 | `[lights]`, `[effects]` | landing light, wing tips, tail, beacons; exhausts, contrails, vortices, smoke |
@@ -47,11 +47,12 @@ If something is wrong in a file, the game names the line. A name that exists alr
 
 Materials: 0 propeller-plane hull, 1 white, 2 main colour, 3 black, 4 metal, 5 tyre, 12 red light, 13 green light, 14 lamp, 20 propeller disc,
 30 jet hull with windows, 31 grey, 32 wing tip, 33 engine cowling, 34 bright leading edge, 35 fin, 36 spoiler, 37 intake, 38 fan blades, 39 spinner,
-60 painted skin (hull, wings and fin alike), 61 canopy glass, 62 painted skin of engine pods, 63 varnished wood, 64 leather.
+60 painted skin (hull, wings and fin alike), 61 canopy glass, 62 painted skin of engine pods, 63 varnished wood, 64 leather, 65 flame of the reheat (only in parts called `flm...`), 66 glass of the head-up display (only in the cockpit part `hud`).
 
 Material 60 takes its look from `[paint]`: `skintop r g b gloss`, `skinlow r g b height` (lower colour and where it begins), `skincamo r g b 1` (second colour in splinters),
 `skinnose r g b z` (colour in front of z), `skinline height slope halfwidth ribs`, `skinlow2 height distance` (the same height for material 62; from which distance from the centre on a level surface counts as wing; for a biplane the height between the wings and how far back the lettering below the lower wing sits),
 `mottle strength width`, `crosshull z y size`, `crosswing x z size core` (Balkenkreuz), `reghull` and `regwing` (field for the lettering: from, to, from, to) and `letters r g b` (fourth number 1 in jets).
+`crosshull` and `crosswing` with the fourth number 2: cross of the Bundeswehr. `finflag z height width height` (black, red and gold on the fin), `joints 1 strength` (joints of the skin), `flame z length share` (where the reheat flame begins, how long it is, how much of that with the lowest stage).
 Colours are linear light, not the numbers of a colour picker: a picker value of 128 is about .22.
 
 ## Movement (`[move]`)
@@ -59,12 +60,13 @@ Colours are linear light, not the numbers of a colour picker: a picker value of 
 `move PART` followed by any of these, applied from left to right:
 
 - `T x y z CHANNEL factor` shifts, `R x y z ax ay az CHANNEL factor` turns around an axis through a point
+- `S x y z sx sy sz CHANNEL factor` changes the size around a point: at 1 by these factors
 - `H HINGE CHANNEL factor` turns around a hinge; a factor ending in `d` is in degrees
 - `? CHANNEL limit` shows the part only above, `! CHANNEL limit` only below a value
 - `curve NAME CHANNEL x y x y ...` makes a new channel from a table
 
 Channels: `one flap flapdeg flapstep ailL ailR ele rud brake ground rspL rspR rev` (surfaces, spoilers, reverser), `swing doors stay` (gear leg, bay doors, strut door),
-`pedal`, `comp0..4 wheel0..4 steer` (gear travel, wheels, nose wheel), `prop`, and for the cockpit `stickx sticky yokep yoker throttle lever trim trimi park gearlv key ndmode ndrange land nav beacon strobe wing nose dome belts smoke selspd selhdg selalt wipe tiller` and more (list `CN` in `core/models.cpp`).
+`pedal`, `comp0..4 wheel0..4 steer` (gear travel, wheels, nose wheel), `prop`, `ab abinv` (reheat, and 1 minus it), `alpha` (angle of attack in degrees), `canard elevonL elevonR`, `rev revinv` (also the brake parachute), and for the cockpit `stickx sticky yokep yoker throttle lever trim trimi park gearlv key ndmode ndrange land nav beacon strobe wing nose dome belts smoke selspd selhdg selalt wipe tiller` and more (list `CN` in `core/models.cpp`).
 
 A part that has no `move` line is not drawn.
 
@@ -109,4 +111,18 @@ Values: `ias` (km/h) `alt` (m) `vsi` (m/s) `rpm rpm1 rpm2 egt1 egt2 fuel` (kg) `
 | `ff`, `ffidle` | propeller engines: kg per kWh, and kg per hour just to keep turning |
 
 A jet without `tsfc` is an older file: it keeps the old engine formula (`ff0`, `ff1`, thrust over air density).
+### Supersonic planes and fighters
+
+| Line | Meaning |
+|---|---|
+| `mach`, `wave`, `clm`, `acm` | up to 12 Mach numbers, and for each: extra drag, factor for the lift slope, how far the lift moves back in m. Replaces the simple rise of drag of `mdd` and `mdk` |
+| `vort` | extra lift of the vortex above a delta wing |
+| `T0ab`, `abgate`, `abrate` | static thrust of one engine with full reheat in N, position of the lever where it begins, how fast it builds up per second |
+| `trdry`, `kdry`, `tr`, `kab` | thrust follows the total pressure in front of the engine until the air is hotter than this ratio to 288 K, then it falls with this factor; without and with reheat |
+| `tsfcab` | like `tsfc`, with full reheat |
+| `law 1`, `nzmax`, `nzmin` | control law of a fighter: the stick demands load factor and roll rate; `amax` is the highest angle of attack. Needs foreplanes: `xt` below 0 |
+| `elp`, `elz`, `cana` | moment and loss of lift of the elevons per radian; how far the foreplanes turn into the wind by themselves |
+| `chute` | brake parachute, drag area in m2 (key S on the ground) |
+| `vs` | usual rate of climb and descent of the autopilot in m/s |
+
 `make perf && build/perf` shows how to check numbers: `SET="cd0=.008 e=.8" build/perf a320` flies with other ones without changing the file.

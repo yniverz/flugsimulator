@@ -6,7 +6,7 @@ static std::map<const Plane *, std::unique_ptr<Panel>> PN; static World *PW;
 static GLuint canvasTex(const Canvas &c) { Tex t = mkTex(c.w, c.h, GL_RGBA8, {.mip = true, .data = c.px.data()}); genMip(t); return t.id; }
 static GLuint label(int w, int h, void (*f)(Ctx2D &, const Plane *), const Plane *p) { Canvas c(w, h); Ctx2D g(c); g.fillStyle(rgb(0)); g.fillRect(0, 0, w, h); g.fillStyle(rgb(0xffffff)); g.s.al = A_CENTER; g.s.base = B_MIDDLE; f(g, p); return canvasTex(c); }
 void Renderer::panelTex(TypeGfx &t) {
-  PW = world; const Plane &p = *t.p; auto &pn = PN[t.p]; if (p.disp == "airbus") pn = std::make_unique<GlassPanel>(*PW); else if (p.disp == "boeing") pn = std::make_unique<BoeingPanel>(*PW); else if (p.dials()) pn = std::make_unique<DialPanel>(*PW); else pn = std::make_unique<Panel>(*PW); pn->pl = &p; pn->init(); t.tex = canvasTex(pn->full); if (t.artC.w) { t.art = canvasTex(t.artC); t.artC = Canvas(); }
+  PW = world; const Plane &p = *t.p; auto &pn = PN[t.p]; if (p.disp == "airbus") pn = std::make_unique<GlassPanel>(*PW); else if (p.disp == "boeing") pn = std::make_unique<BoeingPanel>(*PW); else if (p.disp == "fighter") pn = std::make_unique<FighterPanel>(*PW); else if (p.dials()) pn = std::make_unique<DialPanel>(*PW); else pn = std::make_unique<Panel>(*PW); pn->pl = &p; pn->init(); t.tex = canvasTex(pn->full); if (t.artC.w) { t.art = canvasTex(t.artC); t.artC = Canvas(); }
   t.reg = p.jet ? label(1024, 256, [](Ctx2D &g, const Plane *p) { g.font(F_UI, 700, 118); g.fillText(p->look.title, 512, 68, 1010); g.font(F_HELV, 700, 104); g.fillText(p->look.reg, 256, 196, 490); }, &p) : label(512, 80, [](Ctx2D &g, const Plane *p) { g.font(F_HELV, 700, 78); g.fillText(p->look.reg, 256, 44, 490); }, &p);
 }
 void Renderer::initPanelTex() { PW = world;

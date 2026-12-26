@@ -8,3 +8,5 @@ server/version.json
 *.karte
 *.karte.neu
 server/map/cache/
+server/game.html
+server/game.html.new
