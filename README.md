@@ -18,7 +18,7 @@ The game's interface is in German.
 
 - **Six planes:** Cessna 172 and Airbus A320, and in the native version also the Boeing 747-8, the Bücker Bü 131 Jungmann (a biplane of 1936 with two open cockpits), the Messerschmitt Me 262 (the first jet fighter in service) and the Eurofighter Typhoon (as built today: Mach 2, reheat, head-up display), each with its own flight model, 3D cockpit, clickable controls and working displays
 - **Autopilot** with ILS approach and automatic landing in the jets; Airbus fly-by-wire or a conventional yoke
-- **Air traffic:** planes of the computer park, taxi, take off, fly and land at all three airports, airliners pass high above. Click one in an outside view (or press Tab) and the cameras follow it; the tower shows the planned order and gives you your own slot
+- **Air traffic:** planes of the computer park, taxi, take off, fly and land at all three airports, airliners pass high above, flying schools practise circuits; everybody leaves again after a while. Click one in an outside view (or press Tab) and the cameras follow it; the tower shows the planned order and gives you your own slot
 - **Multiplayer:** everybody on a server flies in the same world, with shared weather, time and air traffic; own plane files are passed on automatically. The server also hands out the game for the browser: one click on its flight radar and you can join. See [server/README.md](server/README.md)
 - **The real world**, on servers that have a map: terrain, forests, roads, buildings and airfields of Germany at their true places, streamed while flying. See [server/README.md](server/README.md#the-real-world)
 - **World** with towns, moving traffic, bridges, airports, mountains and sea, by day and night and in different weather

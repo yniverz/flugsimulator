@@ -50,7 +50,7 @@ The button **Mitfliegen** on the flight radar opens the game in the browser, han
 Good to know:
 
 - **It is open to everybody who knows the address, also when the server has a password:** the names and positions of the players can be seen without it. `--no-radar` switches it off.
-- The planes of the computer fly on the server all the time, so there is something to see without players too.
+- The planes of the computer fly on the server all the time, so there is something to see without players too. None of them stays for ever: airliners land and leave the map again, light planes fly a few times and then vanish into the hangar or leave too, flying schools fly circuits and take a break. The next one has another callsign (only flying schools keep theirs).
 - A player has a destination only after asking the tower for a landing time in the game.
 - Distances and times are estimates, usually right to within a minute. With games older than the tower the way ahead is estimated too, and planes that have to wait for the runway arrive later than shown.
 - With `--map` it shows the real world, drawn in the browser from the same tiles as in the game.
