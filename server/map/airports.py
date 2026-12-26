@@ -75,6 +75,6 @@ def build(cache, ov, bb, log=print):
 def text(ap):
     o = []
     for a in ap:
-        o.append('A\t%s\t%s\t%.1f\t%.1f\t%.2f\t%d' % (a['id'], a['name'].replace('\t', ' '), a['x'], a['z'], a['elev'], a['size']))
+        t = a.get('tower', (a['x'], a['z'])); o.append('A\t%s\t%s\t%.1f\t%.1f\t%.2f\t%d\t%.1f\t%.1f' % (a['id'], a['name'].replace('\t', ' '), a['x'], a['z'], a['elev'], a['size'], *t))
         for r in a['runways']: (x0, z0), (x1, z1) = r['p']; o.append('R\t%s\t%s\t%.2f\t%.2f\t%.2f\t%.2f\t%.1f\t%.2f\t%.2f\t%d\t%d\t%.0f\t%.0f' % (*r['n'], x0, z0, x1, z1, r['w'], *r['e'], r['surf'], r['lit'] + 2 * r['ils'], *r['disp']))
     return '\n'.join(o) + '\n'

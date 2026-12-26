@@ -8,7 +8,7 @@
 # The result is <name>.karte; start the server with: node server.js --map <name>.karte
 import argparse, gzip, hashlib, json, math, multiprocessing as mp, os, struct, sys, time, zlib
 import numpy as np, pyarrow as pa, pyarrow.compute as pc, shapely
-import airports, geo, raster, sources as S, vector
+import airports, geo, ground, raster, sources as S, vector
 from raster import CELL, FCELL, FTILE, NT, OCELL, Q, TILE
 
 REGIONS = {'muenchen': ('München und Alpen', (10.85, 47.42, 12.55, 48.52)), 'deutschland': ('Deutschland', (5.85, 47.25, 15.05, 55.10))}
@@ -69,13 +69,13 @@ def main():
     else: sys.exit('Region: ' + ', '.join(REGIONS) + ', or --box west south east north --name <name>')
     log = lambda *q: print(f'[{time.time() - t0:5.0f} s]', *q, flush=True); lo = np.linspace(bb[0], bb[2], 40); la = np.linspace(bb[1], bb[3], 40); X, Z = geo.fwd(*np.meshgrid(lo, la))
     x0, x1, z0, z1 = (int(np.floor(v / TILE)) for v in (X.min(), X.max(), Z.min(), Z.max())); ij = [(i, j) for j in range(z0, z1 + 1) for i in range(x0, x1 + 1)]
-    if key == 'deutschland': land = border(a.cache, log); ij = [q for q in ij if land.intersects(shapely.box(q[0] * TILE, q[1] * TILE, (q[0] + 1) * TILE, (q[1] + 1) * TILE))]
+    if key == 'deutschland': edge = border(a.cache, log); ij = [q for q in ij if edge.intersects(shapely.box(q[0] * TILE, q[1] * TILE, (q[0] + 1) * TILE, (q[1] + 1) * TILE))]
     want = set(ij); log(f'{title}: {len(want)} tiles of {TILE / 1000:g} km'); ov = S.Overture(a.cache, a.release, log); nb = 4; wide = box_deg((x0 - x0 % nb) * TILE, (z0 - z0 % nb) * TILE, (x1 - x1 % nb + nb) * TILE, (z1 - z1 % nb + nb) * TILE, 4000)  # the blocks that are worked on reach a little further
     for t in ('infra', 'water', 'segment', 'building'): ov.fetch(t, wide)
     deg = [box_deg(i * TILE, j * TILE, (i + 1) * TILE, (j + 1) * TILE, 3600) for i, j in want]; one = lambda s: sorted({(la, lo) for b in deg for la in range(int(math.floor(b[1] / s)) * s, int(math.floor(b[3])) + 1, s) for lo in range(int(math.floor(b[0] / s)) * s, int(math.floor(b[2])) + 1, s)})
     S.fetch_all(a.cache, 'dem', one(1), log); S.fetch_all(a.cache, 'wc', one(3), log); log('everything is here')
     ap, areas, items = airports.build(a.cache, ov, wide, log); taxi = vector.taxiways(items, ap); ap = [q for q in ap if (math.floor(q['x'] / TILE), math.floor(q['z'] / TILE)) in want]; strips = [(g if g.area < 4e7 else None) for g in areas]; strips = [g for g in strips if g] + [shapely.LineString(r['p']).buffer(r['w'] / 2 + 60) for q in ap for r in q['runways']]
-    os.makedirs(a.out, exist_ok=True); pk = Pack(os.path.join(a.out, key + '.karte')); jobs = [(a.cache, ov.rel, i, j, nb, want, [g for g in strips if g.intersects(shapely.box(i * TILE - 4000, j * TILE - 4000, (i + nb) * TILE + 4000, (j + nb) * TILE + 4000))], [q for q in taxi if q[0].intersects(shapely.box(i * TILE - 100, j * TILE - 100, (i + nb) * TILE + 100, (j + nb) * TILE + 100))]) for j in range(z0 - z0 % nb, z1 + 1, nb) for i in range(x0 - x0 % nb, x1 + 1, nb) if any((i + u, j + v) in want for u in range(nb) for v in range(nb))]
+    land = ground.build(ap, items, ov, log); os.makedirs(a.out, exist_ok=True); pk = Pack(os.path.join(a.out, key + '.karte')); jobs = [(a.cache, ov.rel, i, j, nb, want, [g for g in strips if g.intersects(shapely.box(i * TILE - 4000, j * TILE - 4000, (i + nb) * TILE + 4000, (j + nb) * TILE + 4000))], [q for q in taxi if q[0].intersects(shapely.box(i * TILE - 100, j * TILE - 100, (i + nb) * TILE + 100, (j + nb) * TILE + 100))]) for j in range(z0 - z0 % nb, z1 + 1, nb) for i in range(x0 - x0 % nb, x1 + 1, nb) if any((i + u, j + v) in want for u in range(nb) for v in range(nb))]
     jobs = [(q[0], q[1], q[2], q[3], q[4], {w for w in want if 0 <= w[0] - q[2] < nb and 0 <= w[1] - q[3] < nb}, q[6], q[7]) for q in jobs]; small = []; n = 0
     with mp.get_context('spawn').Pool(a.jobs, maxtasksperchild=8) as pool:
         for out, info, s in pool.imap_unordered(block, jobs):
@@ -96,7 +96,7 @@ def main():
             s = np.s_[v // OCELL:v // OCELL + m, u // OCELL:u // OCELL + m]; fh[s] = h
             for k in range(6): fs[k][s] = sh[k]
     pk.add('o', zlib.compress(struct.pack('<iiii', fx[0] * FTILE, fz[0] * FTILE, fh.shape[1], fh.shape[0]) + packed(fh, .5) + nibbles(fs), 9)); log(f'overview: {fh.shape[1]} x {fh.shape[0]}, {pk.i["o"][1] / 1e6:.2f} MB')
-    pk.add('airports', zlib.compress(airports.text(ap).encode(), 9))
+    pk.add('ground', zlib.compress(land.encode(), 9)); pk.add('airports', zlib.compress(airports.text(ap).encode(), 9))
     pk.close(dict(format=VERSION, key=key, name=title, credits=S.CREDITS, box=[x0 * TILE, z0 * TILE, (x1 + 1) * TILE, (z1 + 1) * TILE], overture=ov.rel, built=time.strftime('%Y-%m-%d'))); log(f'{pk.path}: {os.path.getsize(pk.path) / 1e6:.1f} MB, {len(pk.i)} tiles')
     if a.preview: preview(a.preview, fh, fs)
 def far(job):
