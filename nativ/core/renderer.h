@@ -6,6 +6,8 @@
 #include "models.h"
 #include "cockpits.h"
 #include "world.h"
+constexpr double EARTH2 = 12742e3; // twice the radius of the earth: the map is flat, the picture lowers everything by d * d / EARTH2, d along the ground from the camera (the same in the shaders)
+inline V3 bent(const V3 &p, const V3 &cam) { const double x = p.x - cam.x, z = p.z - cam.z; return {p.x, p.y - (x * x + z * z) / EARTH2, p.z}; } // where the picture shows p
 struct RealWorld; struct VecTile;
 struct Quality { const char *name; int hi, N, env, envN, envS; double trees, treeN; int tn, fl, steps, cdiv; double scale, dpr; int msaa, sh; };
 extern const Quality QUAL[3];
