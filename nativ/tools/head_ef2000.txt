@@ -239,7 +239,7 @@ reghull -2.64 -.92 .15 .47       # number on the hull, the cross stands in its m
 letters .03 .034 .038 1
 finflag 5.35 2.42 .52 .32           # black, red and gold on the fin: z, height, width, height of the flag
 panelcolour .070 .072 .040 1        # inside of the cockpit: covers of the seat cushions, plastic parts
-plasticcolour .13 .135 .14 1
+plasticcolour .165 .178 .192 1
 cabin -7.05 -3.5
 
 [crash]                 # part, hangs on, centre, half size, mass, speed in m/s at which it breaks off
