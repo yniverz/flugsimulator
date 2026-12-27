@@ -1,5 +1,5 @@
 # Cockpit of the Eurofighter, read by shape_ef2000.py. Panels are plates in millimetres (see FORMAT.md, [cockpit]), the screens come from core/glassef.cpp
-BG, INKW, LINE, BLK = '#6f787f', '#e8ebe6', '#4a5156', '#1e2022' # blue-grey paint, lettering, joints, black upper panels
+BG, INKW, LINE, BLK = '#6f787f', '#ffffff', '#4a5156', '#303336' # blue-grey paint, lettering, joints, black upper panels. The game lets everything lighter than #747474 glow at night like lettering: paint has to stay below
 def hazard(x, y, a, b, k=4.2): # yellow plate with black slanting bars
     w('fill %s #d9a61e' % nums(x, y, a, b)); q = -b
     while q < a:
@@ -11,7 +11,7 @@ class Pl:
     def __init__(s, o, u, d, W_, H_, ax, ay, sc): s.o, s.u, s.d, s.sc = o, norm(u), norm(d), sc; s.n_ = norm(cross(s.d, s.u)); s.i = Pl.n; Pl.n += 1; w('plate %d %s %s %s %s %s 0' % (s.i, nums(*o), ' '.join('%.7f' % v for v in s.u + s.d), nums(W_, H_), nums(ax, ay), f(sc)))
     def use(s): w('plate %d' % s.i); return s
     def at(s, x, y, z=0): return add(add(add(s.o, mul(s.u, x / 1000)), mul(s.d, y / 1000)), mul(s.n_, z / 1000))
-    def text(s, t, x, y, h=3, c=INKW, al=0): w('text "%s" %s %s %d .165' % (t, nums(x, y, h), c, al)); return s
+    def text(s, t, x, y, h=3, c=INKW, al=0): w('text "%s" %s %s %d %s' % (t, nums(x, y, h), c, al, '.165' if s.i else '.20')); return s
     def hot(s, id_, x, y, z=5, r=.016): w('hot %s %s %s' % (id_, nums(*s.at(x, y, z)), f(r))); return s
     def button(s, x, y, a='', b='', l='', W_=13, H_=10, ts=2.6, face='#17191a'): w('button %s 3 "%s" "%s" "%s" "" %s 2.4 #e8ebe6 #e8ebe6 #5a6063 %s 0' % (nums(x, y, W_, H_), a, b, l, f(ts), face)); return s
     def screen(s, x, y, W_, H_, u0, v0, u1, v1, z): w('screen ' + nums(x, y, W_, H_, u0, v0, u1, v1, z)); return s
@@ -24,9 +24,9 @@ X3 = (1, 0, 0); PD = (0, -.97, .243)
 # ---------------------------------------------------------------- main panel: three screens, controls of the autopilot on top, gear and warnings at the sides
 M_ = Pl((-.41, .738, -5.985), X3, PD, 820, 560, 0, 0, 2.6); w('paint 560 %s 0' % BG, 'fill 0 0 820 96 ' + BLK, 'fill 0 96 100 280 ' + BLK, 'fill 720 96 100 280 ' + BLK, 'fill 0 392 296 168 #1a1c1e', 'fill 524 392 296 168 #1a1c1e', 'face 0 0 820 560 0 42', 'block 0 0 820 560 -14 -.2 44 44', *['line #44494c .7 %d %s' % (len(q) // 2, nums(*q)) for q in ((0, 96, 820, 96), (100, 96, 100, 372, 720, 372, 720, 96), (308, 96, 308, 128, 322, 142, 322, 372), (512, 96, 512, 128, 498, 142, 498, 372))])
 def mhdd(cx, cy, i): # frame with soft keys around the screen
-    a = 159; x, y = cx - a / 2, cy - a / 2; w('shade %s 3' % nums(x - 16, y - 16, a + 32, a + 34), 'fill %s #838c93' % nums(x - 16, y - 16, a + 32, a + 34), 'block %s -1 9 44 42' % nums(x - 16, y - 16, a + 32, a + 34), *['screw %s 1.8' % nums(x + q * a, y + r * a) for q, r in ((-.07, -.07), (1.07, -.07), (-.07, 1.08), (1.07, 1.08))]); M_.screen(x, y, a, a, i * 512, 0, i * 512 + 512, 512, 9.6)
+    a = 159; x, y = cx - a / 2, cy - a / 2; w('shade %s 3' % nums(x - 16, y - 16, a + 32, a + 34), 'fill %s #707980' % nums(x - 16, y - 16, a + 32, a + 34), 'block %s -1 9 44 42' % nums(x - 16, y - 16, a + 32, a + 34), *['screw %s 1.8' % nums(x + q * a, y + r * a) for q, r in ((-.07, -.07), (1.07, -.07), (-.07, 1.08), (1.07, 1.08))]); M_.screen(x, y, a, a, i * 512, 0, i * 512 + 512, 512, 9.6)
     for k in range(6):
-        for (bx, by) in ((x + 14 + k * 26.2, y - 8), (x - 8, y + 14 + k * 26.2), (x + a + 8, y + 14 + k * 26.2)): w('fill %s #d2d6d6' % nums(bx - 5.1, by - 5.1, 10.2, 10.2), 'block %s 9 11.5 3 3' % nums(bx - 4.6, by - 4.6, 9.2, 9.2))
+        for (bx, by) in ((x + 14 + k * 26.2, y - 8), (x - 8, y + 14 + k * 26.2), (x + a + 8, y + 14 + k * 26.2)): w('fill %s #3a4044' % nums(bx - 5.3, by - 5.3, 10.6, 10.6), 'block %s 9 11.5 3 3' % nums(bx - 4.6, by - 4.6, 9.2, 9.2))
     for k in (0, 1): w('knob %s 0 46 1 1 4 45' % nums(x + 12 + k * (a - 24), y + a + 10, 5, 15))
 mhdd(196, 214, 1); mhdd(410, 238, 2); mhdd(624, 214, 3)
 M_.hot('ndrange', 410, 238, 10, .07).hot('terr', 331, 330, 10, .02).hot('mwarn', 624, 214, 10, .06)
@@ -52,7 +52,7 @@ w(c_loft([[(x, .7634, z) for x, z in HL] for HL in (rrect(-.100, .100, -6.085, -
 Z = -5.86; T0, T1, HW_ = 1.086, .7594, .19
 w(c_tube([(-.192, T1 + .006, Z), (.192, T1 + .006, Z)], .0045, 44, 12), 'mesh hud', 'quaduv %s %s %s %s 66 0 0 .25 0 .25 %.6f 0 %.6f' % (nums(-HW_, T0, Z), nums(HW_, T0, Z), nums(HW_, T1, Z), nums(-HW_, T1, Z), 440 / 1024, 440 / 1024), 'mesh cabin', c_loft([[(x * k, .93 + (y - .93) * k, -5.8635) for x, y in HG] for k in (1, .999)], 61, 2, .5)) # the plate itself: clear glass, a little behind the picture
 # pedestal between the legs: sloping panel with keys below the middle screen, body that carries the stick; all of it without function
-PE = Pl((-.092, .372, -5.900), X3, (0, -.272, .112), 184, 294, 2300, 0, 3); w('paint 294 #7b848b 0', 'face 0 0 184 294 0 42', 'line #4a5156 .8 5 6 6 178 6 178 288 6 288 6 6')
+PE = Pl((-.092, .372, -5.900), X3, (0, -.272, .112), 184, 294, 2300, 0, 3); w('paint 294 #727b82 0', 'face 0 0 184 294 0 42', 'line #4a5156 .8 5 6 6 178 6 178 288 6 288 6 6')
 for q in ((11, 11), (173, 11), (11, 283), (173, 283), (11, 147), (173, 147)): w('screw %s 2.4' % nums(*q))
 for i in range(3): w('knob %s 0 13 3 1 5 45' % nums(34 + i * 24, 34 + (i % 2) * 10, 7))
 hazard(126, 20, 38, 38); w('circle 145 39 14 #1a1c1e #1a1c1e 1', 'cylinder 145 39 12 11.5 .3 5 46 28 0 145 39', 'block 138.5 32.5 13 13 .3 4 3 3')
@@ -77,7 +77,7 @@ for s in (-1, 1):
         if guard: w('block %s 1.2 12 %s %s' % (nums(x - 6.5, y - 13, 13, 25), guard, guard), 'cylinder %s 3 3 1.2 5 3 12 1 %s' % (nums(x, y - 15), nums(x, y - 15)))
     def win(x, y, a, b): w('fill %s #08090a' % nums(x, y, a, b), 'block %s 1.2 3.2 3 5' % nums(x, y, a, b))
     for y0, h, t_ in (((60, 200, 'TRIEBWERKE'), (300, 170, 'FUNK'), (490, 170, 'KRAFTSTOFF'), (680, 170, 'BORDNETZ'), (870, 185, '')) if s < 0 else ((40, 150, 'NAVIGATION'), (210, 170, 'IFF'), (400, 170, 'KLIMA'), (590, 170, 'SAUERSTOFF'), (780, 270, ''))): # raised panels, each held by four fasteners
-        w('shade %s 2' % nums(68, y0, 174, h), 'fill %s #747d84' % nums(68, y0, 174, h), 'block %s -.2 1.3 44 42' % nums(68, y0, 174, h))
+        w('shade %s 2' % nums(68, y0, 174, h), 'fill %s #727b82' % nums(68, y0, 174, h), 'block %s -.2 1.3 44 42' % nums(68, y0, 174, h))
         for q in ((75, y0 + 7), (235, y0 + 7), (75, y0 + h - 7), (235, y0 + h - 7)): w('screw %s 2.6' % nums(*q))
         if t_: C_.text(t_, 155, y0 + 8, 4)
         if y0 in (60, 40): w('circle 200 26 17 #101112 #2a2d30 3', 'cylinder 200 26 19 19 .2 3 3 32 0 200 26', *['line #2f3336 1.1 2 %s' % nums(200 - math.sqrt(225 - q * q), 26 + q, 200 + math.sqrt(225 - q * q), 26 + q) for q in (-11, -7, -3, 1, 5, 9, 13)]) # loudspeaker
