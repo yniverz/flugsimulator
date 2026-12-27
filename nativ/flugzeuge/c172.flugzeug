@@ -139,6 +139,7 @@ debris .45
 
 [paint]
 finish 1 1 0                        # surfaces outside: new light and materials, dirt, wear
+hubs 3                              # holes of the wheel hubs
 colour .52 .035 .03
 registration D-ELNS
 propstripe .10 .055 .2 -.36         # stripe: height, slope, from z; lower colour below this height

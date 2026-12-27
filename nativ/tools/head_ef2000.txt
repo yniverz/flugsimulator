@@ -221,6 +221,7 @@ debris .8
 
 [paint]
 finish 1 1 0                        # surfaces outside: new light and materials, dirt, wear
+glasstint .80 .62 .30 .022          # canopy: a breath of gold
 heattint .8 .4 20 .10                # nozzles: colours of the heat, soot, petals; grey of the intake
 colour .265 .29 .315
 registration "34   21"

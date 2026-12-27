@@ -146,6 +146,7 @@ debris .4
 
 [paint]
 finish 1 1 0                        # surfaces outside: new light and materials, dirt, wear
+hubs 1                              # wheel hubs without holes
 fabric .278 .006 .012 .40              # cloth: distance of the ribs, how deep it sags, half width of the tapes, from here outwards
 colour .36 .022 .016
 registration D-EBUE
