@@ -62,7 +62,7 @@ void Renderer::bakeFlora(int tile) { // 8 species x 4 view heights; atlas 0: col
 }
 TypeGfx &Renderer::type(const Plane &p) {
   TypeGfx &o = types[&p]; if (o.p) return o; o.p = &p; skinOut = true; Model m = buildPlane(p, qi); o.err = m.err; o.eye = m.eye; o.hot = m.hot; o.artC = std::move(m.art);
-  for (auto &[k, mb] : m.parts) { o.m[k] = mesh(mb.v); if (k != "disc" && !seeThrough(k) && std::find(m.skip.begin(), m.skip.end(), k) == m.skip.end()) o.cpu[k] = std::move(mb.v); } panelTex(o); return o;
+  for (auto &[k, mb] : m.parts) { o.m[k] = mesh(mb.v); if (k != "disc" && !seeThrough(k) && std::find(m.skip.begin(), m.skip.end(), k) == m.skip.end()) o.cpu[k] = std::move(mb.v); } cabinParts(o, m); panelTex(o); return o;
 }
 void Renderer::initAircraft() { // the first two planes are also parked at the airports
   TypeGfx &c = type(builtin(0)); type(builtin(1)); Parts q; for (auto &[k, v] : c.cpu) q[k].v = v; Parts p = buildProps(q); for (auto &[k, mb] : p) prM[k] = mesh(mb.v); initCrash();
@@ -71,7 +71,7 @@ void Renderer::initAircraft() { // the first two planes are also parked at the a
 void Renderer::initShadow() {
   for (auto &e : eye) { Tex t = mkTex(1, 1, GL_RGBA16F, {.filt = GL_NEAREST}); e = {t.id, mkFbo({t.id}), 1, 1}; } const int S = q.sh; auto cmp = [](GLenum t) { glTexParameteri(t, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE); glTexParameteri(t, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL); };
   { Tex t = mkTex(S, S, GL_DEPTH_COMPONENT24); cmp(GL_TEXTURE_2D); tSA = t.id; bindTex(7, tSA); fSA = mkFbo({}, tSA); }
-  glGenTextures(1, &tCas); bindTex(8, tCas, GL_TEXTURE_2D_ARRAY); const GLenum A = GL_TEXTURE_2D_ARRAY; glTexImage3D(A, 0, GL_DEPTH_COMPONENT24, S, S, 3, 0, GL_DEPTH_COMPONENT, GL_UNSIGNED_INT, nullptr); glTexParameteri(A, GL_TEXTURE_MAX_LEVEL, 0); for (GLenum k : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(A, k, GL_LINEAR); for (GLenum k : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(A, k, GL_CLAMP_TO_EDGE); cmp(A);
+  glGenTextures(1, &tCas); bindTex(8, tCas, GL_TEXTURE_2D_ARRAY); const GLenum A = GL_TEXTURE_2D_ARRAY; glTexImage3D(A, 0, GL_DEPTH_COMPONENT24, S, S, 4, 0, GL_DEPTH_COMPONENT, GL_UNSIGNED_INT, nullptr); glTexParameteri(A, GL_TEXTURE_MAX_LEVEL, 0); for (GLenum k : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(A, k, GL_LINEAR); for (GLenum k : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(A, k, GL_CLAMP_TO_EDGE); cmp(A);
   for (int k = 0; k < 3; k++) { glGenFramebuffers(1, &cas[k].f); glBindFramebuffer(GL_FRAMEBUFFER, cas[k].f); glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, tCas, 0, k); glDrawBuffer(GL_NONE); glReadBuffer(GL_NONE); }
 }
 void Renderer::initEnv() { // cube map around the aircraft for the reflections
