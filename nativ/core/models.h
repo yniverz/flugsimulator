@@ -6,6 +6,7 @@
 #include <map>
 using Ring = std::vector<V3>;
 struct LoftOpt { bool cap0 = false, cap1 = false, closed = true; double crease = 0.45; };
+inline bool fewSides = false; // set by the renderer: knobs and cushions of the cockpits with half as many sides. Only bodies that are closed by themselves, so no gap can open
 inline bool skinOut = false; // set by the renderer: normals of the outer skins point outwards and are marked with u = -9 (the original has them either way round, the self test compares that)
 struct MB { // mesh builder: position, normal, uv, material = 9 floats per vertex
   std::vector<float> v;
@@ -15,7 +16,7 @@ struct MB { // mesh builder: position, normal, uv, material = 9 floats per verte
   MB &loft(const std::vector<Ring> &rings, double m, const LoftOpt &o = {});
   MB &tube(const std::vector<V3> &pts, const std::vector<double> &rad, double m, int seg = 8, double asp = 1, bool caps = true);
   MB &tube(const std::vector<V3> &pts, double rad, double m, int seg = 8, double asp = 1, bool caps = true) { return tube(pts, std::vector<double>(pts.size(), rad), m, seg, asp, caps); }
-  MB &box(const V3 &c, const V3 &s, double m, const Quat *rot = nullptr); MB &wheel(const V3 &c, double r, double w, double m = 5); MB &rbox(const V3 &c, const V3 &s, double m, double r = .3, const Quat *rot = nullptr); MB &sq(const V3 *p, double m, const V2 *uv, const V3 &n0, const V3 &n1);
+  MB &box(const V3 &c, const V3 &s, double m, const Quat *rot = nullptr); MB &wheel(const V3 &c, double r, double w, double m = 5); MB &rbox(const V3 &c, const V3 &s, double m, double r = .3, const Quat *rot = nullptr, int N = 36); MB &sq(const V3 *p, double m, const V2 *uv, const V3 &n0, const V3 &n1);
   template <class F> MB &add(const MB &o, F f) { for (size_t i = 0; i < o.v.size(); i += 9) { const float *q = &o.v[i]; V3 a{q[0], q[1], q[2]}, n{q[3], q[4], q[5]}, p = f(a), e = f(a + n * .01); vtx(p, V::norm(e - p), q[6], q[7], q[8]); } return *this; }
 };
 struct Sec { V3 p; double c, t, m = 0, tw = 0; };

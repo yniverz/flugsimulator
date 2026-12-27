@@ -3,8 +3,8 @@
 #include <algorithm>
 #include <cstring>
 const Quality QUAL[3] = {{"niedrig", 640, 2048, 192, 1, 1, 2400, 700, 20, 256, 30, 3, .7, 1, 2, 1024}, {"mittel", 1408, 4096, 384, 1, 4, 6000, 1500, 30, 512, 42, 2, .85, 1.5, 4, 2048}, {"hoch", 1792, 4096, 512, 1, 4, 9000, 2100, 32, 512, 60, 2, 1, 2, 4, 2048}};
-void Renderer::init(int quality, void (*tick)(const char *, double)) {
-  qi = quality; q = QUAL[quality]; tick("Shader werden übersetzt …", .05); progsStart();
+void Renderer::init(int quality, void (*tick)(const char *, double), bool detail) {
+  full = detail; qi = quality; q = QUAL[quality]; tick("Shader werden übersetzt …", .05); progsStart();
 #ifndef __EMSCRIPTEN__ // always on in WebGL 2
   glEnable(GL_PROGRAM_POINT_SIZE); glEnable(GL_TEXTURE_CUBE_MAP_SEAMLESS);
 #endif
@@ -61,7 +61,7 @@ void Renderer::bakeFlora(int tile) { // 8 species x 4 view heights; atlas 0: col
   bindTex(13, 0); bindTex(14, 0); for (auto &t : {a, b}) { genMip(t); glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_LOD, float(std::log2(tile) - 4)); } delTex(t0); delTex(t1); delTex(d); glDeleteFramebuffers(1, &ft); glDeleteFramebuffers(1, &fa); bindTex(18, a.id); bindTex(19, b.id);
 }
 TypeGfx &Renderer::type(const Plane &p) {
-  TypeGfx &o = types[&p]; if (o.p) return o; o.p = &p; skinOut = true; Model m = buildPlane(p, qi); o.err = m.err; o.eye = m.eye; o.hot = m.hot; o.artC = std::move(m.art);
+  TypeGfx &o = types[&p]; if (o.p) return o; o.p = &p; skinOut = true; fewSides = !full; Model m = buildPlane(p, qi); o.err = m.err; o.eye = m.eye; o.hot = m.hot; o.artC = std::move(m.art);
   for (auto &[k, mb] : m.parts) { o.m[k] = mesh(mb.v); if (k != "disc" && !seeThrough(k) && std::find(m.skip.begin(), m.skip.end(), k) == m.skip.end()) o.cpu[k] = std::move(mb.v); } cabinParts(o, m); panelTex(o); return o;
 }
 void Renderer::initAircraft() { // the first two planes are also parked at the airports
