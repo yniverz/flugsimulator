@@ -39,7 +39,7 @@ static const Field PN[] = {{"windows", 0}, {"windowrow", 1}, {"upperwindows", 2}
   {"propstripe", 46}, {"propreg", 47}, {"window1a", 48}, {"window1b", 49}, {"window2a", 50}, {"window2b", 51}, {"panelcolour", 52}, {"soot", 53}, {"plasticcolour", 55}, {"frontpane", 56}, {"rearpane", 57}, {"wingband", 58}, {"cabin", 59},
   {"skintop", 60}, {"skincamo", 61}, {"skinlow", 62}, {"skinnose", 63}, {"skinline", 64}, {"crosshull", 65}, {"crosswing", 66}, {"reghull", 67}, {"regwing", 68}, {"letters", 69}, {"mottle", 70}, {"skinlow2", 71}, {"finflag", 72}, {"joints", 73}, {"flame", 74},
   {"finish", 75}, {"heattint", 76}, {"liner", 77}, {"well", 78}, {"hubs", 79}, {"fabric", 80}, {"glasstint", 81},
-  {"interior1", 82}, {"interior2", 83}, {"interior3", 84}, {"carpet", 85}, {"seatcloth", 86}}; // place in the shader's list uG
+  {"interior1", 82}, {"interior2", 83}, {"interior3", 84}, {"carpet", 85}, {"seatcloth", 86}, {"knobcolour", 87}}; // place in the shader's list uG
 template <int N> static bool put(const Field (&f)[N], void *base, const Stmt &s) { for (auto &q : f) if (s.k == q.n) { *(double *)((char *)base + q.off) = s.n(0); return true; } return false; }
 static bool list(const Stmt &s, const char *k, double *o, int max, double scale = 1) { if (s.k != k) return false; for (int i = 0; i < max && i < int(s.a.size()); i++) o[i] = s.n(i) * scale; return true; }
 bool Plane::load(const std::string &t) {

@@ -122,5 +122,5 @@ float bnd(float x,float a,float b){`);
   P('c+=ry/16.*uSC.rgb*mix(1.,.45,ck);', 'c+=ry/16.*uSC.rgb*mix(1.,.04,ck);'); P('*exp(-th*14.5)*mix(1.,.50,ck)', '*exp(-th*14.5)*mix(1.,.22,ck)'); P('*exp(-th*2.))*mix(1.,.30,ck);', '*exp(-th*2.))*mix(1.,.12,ck);'); P('*1.9*mix(1.,.40,ck);', '*1.9*mix(1.,.20,ck);');
   // interior colours a plane brings along: 53 to 55 plain lining, posts, plastic (fourth number: roughness), carpet and seat cloth instead of the fixed ones
   P('else if(m==52){', 'else if(m>=53&&m<=55){ vec4 q=uG[m+29]; a=q.rgb*(.95+.10*texture(uNoise,vL.zy*6.+vL.x*5.).r); ro=q.w>0.?q.w:.7; } else if(m==52){'); P('(m>=40&&m<=52)||m==64', '(m>=40&&m<=55)||m==64');
-  P('a=vec3(.055,.060,.070)*(.5+', 'a=(uG[85].w>0.?uG[85].rgb:vec3(.055,.060,.070))*(.5+'); P('a=vec3(.22,.20,.175)*(.60+.75*w)', 'a=(uG[86].w>0.?uG[86].rgb:vec3(.22,.20,.175))*(.60+.75*w)');
+  P('a=vec3(.055,.060,.070)*(.5+', 'a=(uG[85].w>0.?uG[85].rgb:vec3(.055,.060,.070))*(.5+'); P('a=vec3(.60,.61,.59); ro=.34;', 'a=uG[87].w>0.?uG[87].rgb:vec3(.60,.61,.59); ro=.34;'); P('a=vec3(.22,.20,.175)*(.60+.75*w)', 'a=(uG[86].w>0.?uG[86].rgb:vec3(.22,.20,.175))*(.60+.75*w)');
 }

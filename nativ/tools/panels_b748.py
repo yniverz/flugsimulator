@@ -161,7 +161,7 @@ def mcp():
     for q, X0, s in ((-1, 0, 'L'), (1, 693, 'R')):
         f = lambda v: X0 + v
         for x, l, a, b, c in ((22, 'MINS', 'RADIO', 'BARO', 'RST'), (107, 'BARO', 'IN', 'HPA', 'STD')):
-            p.t(l, f(x), 5, 2.4).t(a, f(x - 11), 9, 2).t(b, f(x + 11), 9, 2); p.rot(f(x), 20, 8.2, 8).rot(f(x), 20, 5.8, 13).cyl(f(x), 20, 3.6, 3.4, 13, 14.2, BLACK, 20); p.t(c, f(x), 32, 1.9)
+            p.t(l, f(x), 5, 2.4).t(a, f(x - 11), 9, 2).t(b, f(x + 11), 9, 2); p.rot(f(x), 20, 8.2, 8).rot(f(x), 20, 5.8, 13).cyl(f(x), 20, 2.9, 2.7, 13, 14.2, BLACK, 20); p.t(c, f(x), 32, 1.9)
         for x, l in ((49, 'FPV'), (85, 'MTRS')): p.t(l, f(x), 7, 2.3).circ(f(x), 14.5, 4.8, '#0c0b0a', '#3b342b', .5).cyl(f(x), 14.5, 3.9, 3.5, 0, 3, BLACK, 18)
         for name, x, hot, L, a0, da in (('kMode', 46, 'ndmode', ('APP', 'VOR', 'MAP', 'PLN'), -58, 39), ('kRng', 83, 'ndrange', ('10', '20', '40', '80', '160', '320', '640'), -85, 34)):
             for i, l in enumerate(L): d = a0 + i * da; p.ln(f(x) + sin(R_(d)) * 9.4, 44 - cos(R_(d)) * 9.4, f(x) + sin(R_(d)) * 11.4, 44 - cos(R_(d)) * 11.4); p.t(l, f(x) + sin(R_(d)) * (14 + len(l) * .5), 44 - cos(R_(d)) * 13.6, 2.0)
