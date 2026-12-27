@@ -205,8 +205,9 @@ def shell(q):
     n = len(CH); M = 28; loft([[ceil(j, k / M) for j in range(n)] for k in range(M + 1)], LIN, open_=True); loft([[add(ceil(j, k / 5), cn(ceil, j, k / 5), -.05 - .07 * smooth(0, .5, k / 5) * (1 if k < 5 else .3)) for j in list(range(0, n, 3)) + [n - 1]] for k in range(6)], DARK, open_=True)
     n = len(LB); M = 8; w0 = len(FR) - 1; loft([[lowp(j, k / M) for j in range(n)] for k in range(M + 1)], SIDE, open_=True); loft([LF, [add(p, (0, -.25, 0)) for p in LF], [(p[0], -.02, p[2]) for p in LF]], SIDE, open_=True); loft([[add(add(lowp(j, k / 4), cn(lowp, j, k / 4), -.05 - .09 * k / 4), (0, .0, 0)) for j in list(range(0, n, 3)) + [n - 1]] for k in range(5)] + [[add((p[0], -.05, p[2]), norm((p[0], 0, p[2] + 13.5)), .14) for p in LF[::3] + [LF[-1]]]], DARK, open_=True)
 def middle():  # ceiling between the sides behind the overhead panel, floor, rear wall
-    zs = [z for z in [ZA - .012 + k * .02 for k in range(9)]] + [lerp(ZA + .19, BACK, k / 6) for k in range(1, 7)]; xs = [XP * k / 8 for k in range(-8, 9)]; cy = lambda x, z: py(z) + .012 * (1 - (x / XP) ** 2) * smooth(ZA, ZA + .2, z)
+    zs = [z for z in [ZA - .012 + k * .02 for k in range(9)]] + [lerp(ZA + .19, BACK, k / 6) for k in range(1, 7)]; xs = [-XP - .012] + [XP * k / 8 for k in range(-8, 9)] + [XP + .012]; cy = lambda x, z: py(z) + (.003 if abs(x) > XP + .001 else .012 * (1 - (x / XP) ** 2) * smooth(ZA, ZA + .2, z))
     loft([[(x, cy(x, z), z) for x in xs] for z in zs], LIN, open_=True); quad((-.55, 2.15, ZA), (.55, 2.15, ZA), (.55, 2.17, BACK + .02), (-.55, 2.17, BACK + .02), DARK)
+    for e in (-1, 1): sweep([(e * (XP + .0015), py(z) + .0010, z) for z in zs], flat4(.007, .0038), SEAL, up=(0, -1, 0), crease=.8)  # joint to the sides
     quad((-1.9, 0, -15.32), (1.9, 0, -15.32), (1.9, 0, BACK), (-1.9, 0, BACK), CARP)
 # ---------------------------------------------------------------- side wall behind the windows, rear wall with door, crew rest door and breaker panel
 def aft(q):
@@ -395,7 +396,7 @@ def seat(cx, zs, pilot, side):  # side: +1 folding armrest lies to the right (le
             rs.append(r)
         loft(rs, m, 3)
     # rails, pedestal, pan
-    for e in (-1, 1): cbox(at(e * .155, .012, -13.72), (.040, .024, 1.05 if pilot else .70), 4, .004); cbox(at(e * .155, .0245, -13.72), (.016, .002, 1.02 if pilot else .68), 3, .0008, n=1)
+    for e in (-1, 1): cbox(at(e * .155, .012, -13.72), (.040, .024, 1.05 if pilot else .70), 7, .004); cbox(at(e * .155, .0245, -13.72), (.016, .002, 1.02 if pilot else .68), 3, .0008, n=1)
     cbox(at(0, .055, -13.78), (.400, .060, .46), 19, .012); loft([[at(a, y, -13.78 + b) for a, b in rrect(w, l, .05, 5, .003)] for y, w, l in ((.08, .30, .36), (.09, .285, .345), (.20, .25, .31), (.34, .26, .33), (.385, .34, .40), (.395, .36, .42))], DARK, 3); cbox(at(0, .405, -13.79), (.500, .035, .50), TRIM, .012); cbox(at(0, .300, -13.605), (.18, .16, .05), 19, .01)
     # seat cushion with thigh bolsters, sheepskin over it
     pc = lambda x, v, h: at(x, .478 + h + .012 * v, -13.80 + v); wf = lambda u: .258 - .010 * u * u; dip = lambda x, u: .080 + .016 * abs(x) ** 3 - .012 * smooth(.2, -1, u) * (1 - x * x) - .010 * smooth(-.6, -1, u)
@@ -421,10 +422,10 @@ def seat(cx, zs, pilot, side):  # side: +1 folding armrest lies to the right (le
     for e in (-1, 1):
         p = [W3f(e * .068, v) for v in (.361, .355, .340, .32, .30, .25, .15, .05, -.05, -.15, -.21)]; v0 = -.21; p += [mix(p[-1], at(e * .030, seatY(.03, -13.655) + .010, -13.655), .55), at(e * .026, seatY(.02, -13.675) + .012, -13.675)]; pp = resample(spline(p, 6), [i / NB for i in range(NB + 1)]); up = []
         for i, a in enumerate(pp): d = norm(sub(pp[min(i + 1, NB)], pp[max(i - 1, 0)])); up.append(cross(X, d) if dot(cross(X, d), (0, .4, -1)) > 0 else mul(cross(X, d), -1))
-        sweep(pp, belt, 10, up=up); i = int(NB * .43); a = pp[i]; d = norm(sub(pp[i + 1], pp[i - 1])); cbox(add(a, up[i], .003), (.056, .040, .008), 4, .003, (X, norm(mul(d, -1)), up[i]), 2); cbox(add(a, up[i], .0065), (.040, .012, .004), 3, .0015, (X, norm(mul(d, -1)), up[i]), 2)
+        sweep(pp, belt, 10, up=up); i = int(NB * .43); a = pp[i]; d = norm(sub(pp[i + 1], pp[i - 1])); cbox(add(a, up[i], .003), (.056, .040, .008), 41, .003, (X, norm(mul(d, -1)), up[i]), 2); cbox(add(a, up[i], .0065), (.040, .012, .004), 3, .0015, (X, norm(mul(d, -1)), up[i]), 2)
         lp = [at(e * .262, .47, -13.62), at(e * .258, .535, -13.625), at(e * .235, seatY(.235, -13.63) + .008, -13.635), at(e * .17, seatY(.17, -13.65) + .004, -13.65), at(e * .10, seatY(.10, -13.68) + .003, -13.685), at(e * .034, seatY(.03, -13.70) + .010, -13.70)]; pp = resample(spline(lp, 8), [i / 20 for i in range(21)]); up = [norm(cross(cross(norm(sub(pp[min(i + 1, 20)], pp[max(i - 1, 0)])), norm((e * (1 - smooth(1, 6, i)), smooth(0, 5, i) + .01, 0))), norm(sub(pp[min(i + 1, 20)], pp[max(i - 1, 0)])))) for i in range(21)]; sweep(pp, belt, 10, up=up)
     cp = [at(0, seatY(0, z) + (.001 if z > -14.03 else 0), z) for z in (-13.725, -13.78, -13.86, -13.94)]; sweep(resample(spline(cp, 6), [i / 10 for i in range(11)]), belt, 10)
-    tube([add(bk, (0, y, 0)) for y in (-.012, -.010, .004, .008, .010)], [.028, .031, .031, .028, .022], 4, 36); tube([add(bk, (0, y, 0)) for y in (.009, .015, .017)], [.021, .020, .016], 3, 32); cbox(add(bk, (0, .018, 0)), (.034, .005, .007), 18, .002)
+    tube([add(bk, (0, y, 0)) for y in (-.012, -.010, .004, .008, .010)], [.028, .031, .031, .028, .022], 41, 36); tube([add(bk, (0, y, 0)) for y in (.009, .015, .017)], [.021, .020, .016], 3, 32); cbox(add(bk, (0, .018, 0)), (.034, .005, .007), 18, .002)
     if not pilot: cbox(at(0, .845, -13.42), (.30, .40, .02), TRIM, .008, frame((X, .20)))
 def seats():
     seat(-.575, -13.80, True, 1); seat(.575, -13.80, True, -1); seat(.0, -12.72, False, 1); seat(-1.16, -12.46, False, 1)

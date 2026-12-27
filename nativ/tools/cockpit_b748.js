@@ -1,5 +1,6 @@
 // Cockpit of the Boeing 747-8, built with the panel kit of the original (cockpit320.js, only read) and written as text lines. Usage: node cockpit_b748.js <workspace root> <out.txt>
 // Own coordinates: like the A320 cockpit, eye at (-.55, 1.24, -14.02); the plane file gets everything moved to the upper deck of the 747.
+// Written once. The shell, windows, glareshield, columns, pedals, consoles, seats and rear wall now come from flightdeck_b748.py, which replaces them in the plane file; what is below for these parts is out of date.
 const patches = require('./patches.js'), fs = require('fs'), vm = require('vm'), Q0 = process.argv[2] + '/quellcode/', out = process.argv[3];
 const html = fs.readFileSync(Q0 + 'index.html', 'utf8'), files = [...html.matchAll(/<script src="([^"]+)">/g)].map(m => m[1]).filter(f => !/main\.js|audio\.js/.test(f)), g2d = () => new Proxy({ canvas: {} }, { get: (t, k) => k in t ? t[k] : () => ({ addColorStop() { } }), set: (t, k, v) => (t[k] = v, true) });
 const ctx = { console, performance, window: {}, navigator: {}, document: { createElement: () => ({ getContext: g2d, style: {} }), getElementById: () => null }, Math, setTimeout }; ctx.globalThis = ctx; vm.createContext(ctx);
