@@ -87,17 +87,41 @@ def pylon(n, AT):
     loft(76, [rail(z, w, 1.52, b) for z, w, b in ((-6.86, .015, .84), (-6.75, .07, .85), (-6.4, .13, .90), (-5.7, .22, .98), (-4.9, .285, 1.00), (-4.3, .300, .93), (-3.99, .29, .87))], caps=1, crease=.5, at=AT)
     loft(76, [rail(z, w, -.80, -1.47 if z < -5.4 else -1.36) for z, w in ((-6.86, .015), (-6.75, .055), (-6.2, .095), (-5.6, .10), (-5.1, .09), (-4.60, .085), (-4.35, .08))], caps=3, crease=.5, at=AT)
 block('pylons'); [pylon(n, a) for n, a in ENG.items()]
-def track(x, z0, z1, wd, h, mat=31, n=17):  # fairing of a flap track: pointed in front, hangs from the lower side of the wing, ends in a point behind it
+TR = ((6.1, -1.45, 5.35, .36, .74), (9.0, .30, 6.60, .35, .70), (15.1, 4.25, 9.90, .31, .60), (18.5, 6.65, 11.95, .29, .55)); SPLIT = .42
+def track(x, z0, z1, wd, h, a, b, n=10, mat=31):  # fairing of a flap track between the shares a and b of its length: pointed in front, hangs from the lower side of the wing, ends in a point behind it
     te = WING.z(x, .97); R = []; f = lambda t: math.sin(min(t / .50, 1) * TAU / 4) ** .82 if t < .50 else 1 - ((t - .50) / .50) ** 2.1
     for k in range(n):
-        t = (k / (n - 1)) ** 1.15; z = z0 + (z1 - z0) * t; g = max(f(t), .012); u = WING.under(x, min(z, te)); over = max(z - te, 0); top = u + min(h * .3, .16) * min(1, t * 6) - over * .16
-        R.append([(x + a, y, z) for a, y, _ in rail(z, wd * g, top, u - h * g - over * .05, 16, .8)])
+        t = a + (b - a) * (k / (n - 1)) ** (1.4 if a == 0 else 1); z = z0 + (z1 - z0) * t; g = max(f(t), .012); u = WING.under(x, min(z, te)); over = max(z - te, 0); top = u + min(h * .3, .16) * min(1, t * 6) * (1 if a == 0 else max(0, 1 - (t - a) * 6)) - over * .10
+        R.append([(x + p, y, z) for p, y, _ in rail(z, wd * g, top, min(u - h * g - over * .10, top - .006), 16, .8)])
     loft(mat, R, caps=3, crease=.35)
-note('fairings of the flap tracks')
-for q in ((6.1, -1.45, 5.35, .36, .74), (9.0, .30, 6.60, .35, .70), (15.1, 4.25, 9.90, .31, .60), (18.5, 6.65, 11.95, .29, .55)): track(*q)
+note('front parts of the fairings of the flap tracks'); [track(*q, 0, SPLIT, 11) for q in TR]
+for k, q in enumerate(TR): block('track %d' % (k + 1)); note('rear part, turns down with the flap'); track(*q, SPLIT + .001, 1, 13)
+block('flap shells'); note('upper skin of the wing above the front of the flaps, thin at its rear edge: the flaps slide out from below it')
+for x0, x1, a, b, n in ((3.40, 10.90, .765, .842, 14), (13.30, 22.90, .705, .800, 14)):
+    R = []
+    for x in np.linspace(x0, x1, n + 1): c = np.linspace(a, b, 5); R.append([(x, WING.y(x, q, 1), WING.z(x, q)) for q in c] + [(x, WING.y(x, q, 1) - .012 - .022 * (b - q) / (b - a), WING.z(x, q)) for q in c[::-1]])
+    loft(31, R, caps=3, crease=.7)
+block('pylons 2')
 note('strakes on the side of the hull'); [strake(33, a, 145, cowl, -8.7, -7.35, .26, .028) for a in ENG.values()]
 note('probes on the nose')
 for y, z in ((.15, -33.6), (-.20, -33.4)): x = HULL.side(y, z); bar(85, (x - .03, y, z), (x + .15, y - .02, z - .05), .085, .018, .045, .012); tube(85, [(x + .15, y - .02, z + .01, .012), (x + .15, y - .02, z - .20, .009)], 8)
+
+block('details'); note('landing lights in the front edge of the wing root: lens, reflector, clear cover that follows the wing')
+def nosepatch(mat, x0, x1, s0, s1, off, caps=0, n=6, k=9):  # piece of the front edge of the wing between x0 and x1, from s0 below to s1 above (shares of the chord, square root spread)
+    R = []
+    for i in range(n + 1):
+        a = TAU / 2 * i / n; x = (x0 + x1) / 2 - (x1 - x0) / 2 * math.cos(a); h = max(math.sin(a), .04); o = []
+        for j in range(k + 1): q = -s0 + (s1 + s0) * (.5 + (j / k - .5) * h); t = math.copysign(q * q, q); y, z = WING.y(x, abs(t), 1 if t > 0 else -1), WING.z(x, abs(t)); d = np.array((y - WING.y(x, .02, 0), (z - WING.z(x, .02)))); d = d / np.linalg.norm(d) * off; o.append((x, y + d[0], z + d[1]))
+        R.append(o)
+    loft(mat, R, open=1)
+for x in (4.22, 4.86):
+    nosepatch(3, x - .20, x + .20, .055, .085, .010); nosepatch(84, x - .19, x + .19, .052, .082, .020); nosepatch(85, x - .105, x + .085, .024, .054, .014); nosepatch(14, x - .085, x + .065, .016, .046, .017)
+note('air inlets of the air conditioning in the front of the belly fairing: sunk triangles with a lip at the wide end'); SK = lambda x, z: min(BELLY(x, z), HULL.under(x, z))
+for x, z in ((.95, -12.35), (1.95, -12.15)):
+    q = [(k / 6, .035 + .235 * (k / 6) ** 1.6) for k in range(7)]; loft(3, [[(x + w * u, SK(x + w * u, z + .85 * t) - .006, z + .85 * t) for u in np.linspace(-1, 1, 7)] for t, w in q], open=1)
+    bar(31, (x - .29, SK(x - .29, z + .87) - .012, z + .87), (x + .29, SK(x + .29, z + .87) - .012, z + .87), .06, .045)
+note('masts for waste water and small aerials below')
+for x, z, h in ((.62, -21.5, .26), (.55, 12.6, .24)): y = HULL.under(x, z); loft(31, [[(x + a * w, y + .02 - h * t, z + l * t + b) for a, b in ((0, -.13 * k), (1, 0), (0, .13 * k), (-1, 0))] for t, w, k, l in ((0, .022, 1, 0), (.8, .016, .75, .10), (1, .008, .55, .13))], caps=3, crease=.6)
 
 # ---------------------------------------------------------------- landing gear
 def shaft(mat, rows, x, z, seg=24, caps=None): tube(mat, [(x, y, z(y), r) for y, r in rows], seg, caps)
@@ -276,6 +300,7 @@ block('door nose rear'); note('doors beside the leg, open as long as it is out')
 
 # ---------------------------------------------------------------- [move] of all this: everything between the same marks there
 Rl = lambda o, a: 'R ' + ' '.join(num(v) for v in (*o, *a)); WG = Rl(WO, WA) + ' swing -80d'; BG = Rl(BO, BA) + ' swing 98d'; dn = ' ! swing .999'
+block('track moves'); raw(*['move tr%d%% T 0 -.32 0 flap R %s 1 0 0 flap 1.02' % (k + 1, ' '.join(num(v) for v in (0, WING.under(q[0], q[1] + (q[2] - q[1]) * SPLIT) - .05, q[1] + (q[2] - q[1]) * SPLIT))) for k, q in enumerate(TR)])
 block('gear moves', ); raw(*FOLD['wst'], *FOLD['bst'], 'both', 'move gw%' + dn + ' T 0 1 0 comp% ' + WG, 'move gww%' + dn + ' T 0 1 0 comp% ' + WG,
   'move gwa%' + dn + ' T 0 1 0 comp% ' + WG + ' ' + Rl(WP, WA) + ' wst_a 1', 'move gwb%' + dn + ' T 0 1 0 comp% ' + Rl(WTOP, WA) + ' wst_b 1', 'move gwc% ! swing .004 T 0 1 0 comp%',
   'move gb%' + dn + ' T 0 1 0 bodycomp% ' + BG, 'move gbw%' + dn + ' T 0 1 0 bodycomp% ' + BG, 'move gba%' + dn + ' T 0 1 0 bodycomp% ' + BG + ' ' + Rl(BP, BA) + ' bst_a 1', 'move gbb%' + dn + ' T 0 1 0 bodycomp% ' + Rl(BT, BA) + ' bst_b 1',
