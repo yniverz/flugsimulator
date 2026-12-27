@@ -66,8 +66,10 @@ for z in (-5.62, -5.22, -4.80, -4.42): # hooks that lock the canopy
     hw = glass(z)[0] - .046; y = surf(z, hw); both(sheet3([[(hw + a, y + b, z + c) for a, b in rrect(-.006, .006, -.01, h, .003, 2)] for c, h in ((-.032, .004), (-.031, .008), (-.020, .010), (-.012, .013), (-.006, .024), (0, .028), (.014, .028), (.018, .025), (.020, .004))], 46, .4, True, 3, 4))
 # mirrors and handles on the bow
 def tilt(c, X, Y, Z): return lambda a, b, e: tuple(c[i] + X[i] * a + Y[i] * b + Z[i] * e for i in range(3))
-mc = (.318, 1.040, ZB + .105); mz = norm(sub((-.05, 1.02, -5.15), mc)); mx = norm(cross((0, 1, 0), mz)); my = cross(mz, mx); mx = add(mul(mx, math.cos(-.35)), mul(my, math.sin(-.35))); my = cross(mz, mx); P_ = tilt(mc, mx, my, mz)
-both(sheet3([[P_(a * k, b * k, e) for a, b in rrect(-.052, .052, -.021, .021, .014, 3)] for k, e in ((.55, -.020), (.85, -.017), (1, -.006), (1.03, .003), (1, .006), (.95, .0045))], 3, .35, True, 1, 4), sheet3([[P_(a, b, .005) for a, b in rrect(-.0495, .0495, -.019, .019, .0125, 3)], [P_(a * .3, b * .3, .005) for a, b in rrect(-.0495, .0495, -.019, .019, .0125, 3)]], 4, .3, True, 2, 4), pipe([P_(0, .004, -.012), P_(-.004, .03, -.035), (.334, 1.066, ZB + .030)], .0055, 4, 10))
+gm = bow(ZB + .03, 60, 0, 0)
+for k_, hw_ in ((.60, .052), (.84, .056)): # flat mirrors in black shells, close to the front arch of the canopy
+    i_ = int(k_ * 60); mt = norm(sub(gm[i_ + 2], gm[i_ - 2])); mo = (mt[1], -mt[0], 0); mo = mo if mo[0] + mo[1] > 0 else mul(mo, -1); mc = add(gm[i_], add(mul(mo, -.046), (0, 0, .046))); mz = norm(sub((-.04, 1.0, -5.0), mc)); mx = norm(sub(mt, mul(mz, sum(a * b for a, b in zip(mt, mz))))); my = cross(mz, mx); P_ = tilt(mc, mx, my, mz)
+    both(sheet3([[P_(a * k, b * k, e) for a, b in rrect(-hw_, hw_, -.019, .019, .012, 4)] for k, e in ((.60, -.016), (.88, -.013), (1, -.004), (1.02, .002), (1, .0045), (.96, .0035))], 3, .35, True, 1, 4), sheet3([[P_(a * k, b * k, .0036) for a, b in rrect(-hw_ * .96, hw_ * .96, -.0178, .0178, .011, 4)] for k in (1, .99)], 4, .3, True, 2, 4), *[pipe([P_(q, .012, -.010), add(P_(q, .012, -.020), mul(mo, .022))], .006, 44, 10) for q in (-.02, .02)])
 ga = bow(ZB, 60, 0, 0); gh = lambda k, g: (lambda i: (lambda a, b, t: (lerp(a[0], b[0], t) - g * .92, lerp(a[1], b[1], t) - g * .12, ZB + .024 + g * .25))(ga[int(i)], ga[int(i) + 1], i - int(i)))(k * 60)
 both(pipe([gh(lerp(.235, .455, t), .020 + .042 * min(1, (1 - abs(2 * t - 1) ** 6))) for t in (0, .008, .02, .04, .07, .11, .17, .25, .35, .5, .65, .75, .83, .89, .93, .96, .98, .992, 1)], .0072, 44, 12))
 # ---------------------------------------------------------------- sill: one skin from the foot of the glass over the edge of the hull into the tub; in front and behind it is the dark deck below the glass
@@ -124,9 +126,9 @@ def back(x, t, up=0.0): # front side of the cushion behind the back, t from the 
     for g in (.40, .62, .82): d -= .007 * math.exp(-((t - g) / .011) ** 2)
     e = min(1, math.hypot(1 - clamp(min(t, 1 - t) / .035, 0, 1), clamp((a - .86) / .14, 0, 1))); d -= .034 * (1 - math.sqrt(1 - e * e)); # rounded edge all round
     y, z = lerp(.150, .805, t), lerp(-4.925, -4.700, t); return (x, y - .325 * (d + up), z - .946 * (d + up))
-both(sheet3([[(x, pan(x, z), z) for x in (0, .03, .06, .09, .12, .15, .175, .188, .197, .2025, .2045)] + [(.2045, pan(.2045, z) - .035, z)] for z in (-5.452, -5.449, -5.441, -5.425, -5.40, -5.36, -5.30, -5.22, -5.13, -5.04, -4.95)], 52, .3, d=4))
+both(sheet3([[(x, pan(x, z), z) for x in (0, .03, .06, .09, .12, .15, .175, .188, .197, .2025, .2045)] + [(.2045, pan(.2045, z) - .035, z)] for z in (-5.452, -5.449, -5.441, -5.425, -5.40, -5.36, -5.30, -5.22, -5.13, -5.04, -4.95)], 40, .3, d=4))
 TS = sorted({0, .004, .012, .022, .035, .08, .14, .20, .27, .34, .47, .55, .70, .76, .90, .965, .978, .988, .996, 1} | {g + e for g in (.40, .62, .82) for e in (-.024, -.010, 0, .010, .024)})
-both(sheet3([[(lambda p: p)(back(k * lerp(.205, .172, clamp((t - .35) / .65, 0, 1) ** 1.5), t)) for k in (0, .16, .32, .47, .60, .72, .82, .88, .93, .97, 1)] for t in TS], 52, .3))
+both(sheet3([[(lambda p: p)(back(k * lerp(.205, .172, clamp((t - .35) / .65, 0, 1) ** 1.5), t)) for k in (0, .16, .32, .47, .60, .72, .82, .88, .93, .97, 1)] for t in TS], 40, .3))
 BK = curve([(-5.445, .045), (-5.440, .150), (-5.395, .188), (-5.25, .196), (-5.10, .205), (-4.985, .240), (-4.915, .330), (-4.865, .470), (-4.810, .640), (-4.765, .775), (-4.715, .835)], 3) # side of the bucket: arm rest, then the edge beside the back
 def rim_(xc, dp): # rounded beam along BK
     rs = []
@@ -137,11 +139,12 @@ both(rim_(.2215, .075))
 w(sheet3([[(p[0], y, p[1]) for p in rrect(-.222, .222, a, b, .02, 3)] for y, a, b in ((YF, -5.33, -4.86), (-.10, -5.38, -4.84), (.03, -5.425, -4.84), (.075, -5.446, -4.84), (.10, -5.444, -4.84))], 44, .35, True, 2)) # box below
 w(sheet3([[(p[0], y, p[1]) for p in rrect(-.213, .213, a, b, .015, 3)] for y, a, b in ((.05, -4.98, -4.83), (.30, -4.88, -4.76), (.84, -4.700, -4.60))], 44, .35, True, 2)) # shell of the back
 hb = lambda hw, y0, y1, r, rows, mat, cr=.3: sheet3([[(x * k, lerp((y0 + y1) / 2, y, k), z) for x, y in rrect(-hw, hw, y0, y1, r, 6)] for z, k in rows], mat, cr, True, 3)
-w(hb(.150, .835, 1.082, .035, [(-4.708, .86), (-4.716, .92), (-4.712, .97), (-4.700, 1), (-4.50, 1), (-4.486, .97), (-4.480, .90)], 44), # head box
-  hb(.118, .868, 1.050, .035, [(-4.70, 1), (-4.726, 1), (-4.740, .985), (-4.750, .95), (-4.7545, .90), (-4.7555, .86), (-4.7520, .835), (-4.7520, .825), (-4.7560, .80), (-4.7580, .75), (-4.7590, .66), (-4.7592, .04)], 52)) # head rest, slightly hollow
-both(pipe([(.196, y, lerp(-4.640, -4.585, (y - .74) / .36)) for y in (.735, .737, .743, .753, .765, .90, .904, .916, .920, 1.050, 1.054, 1.062, 1.066, 1.077, 1.087, 1.096, 1.103, 1.107, 1.1085)], [.018, .028, .037, .043, .045, .045, .047, .047, .045, .045, .047, .047, .0445, .0415, .0365, .0295, .0205, .011, .002], 52, 32), # containers of drogue and parachute
-     sheet3([[(.130 + a, y, -4.615 + b) for a, b in rrect(-r * .6, r * .6, -r, r, r * .3, 2)] for y, r in ((1.06, .022), (1.088, .021), (1.112, .013), (1.128, .004))], 46, .5, True, 2, 4), # canopy breakers
-     pipe([(.150, .97, -4.60), (.205, .97, -4.602)], .014, 44, 12))
+w(sheet3([[(x, y + .10 * (z + 4.71) * (1 if y > .95 else .4), z) for x, y in rrect(-hw, hw, y0, y1, .014, 3)] for z, hw, y0, y1 in ((-4.722, .150, .812, 1.078), (-4.716, .156, .806, 1.086), (-4.60, .160, .800, 1.092), (-4.44, .154, .790, 1.092), (-4.432, .148, .798, 1.084))], 44, .5, True, 3), # head box: large, square, black
+  hb(.112, .862, 1.056, .022, [(-4.70, 1), (-4.726, 1), (-4.740, .985), (-4.750, .95), (-4.7545, .90), (-4.7555, .86), (-4.7520, .835), (-4.7520, .825), (-4.7560, .80), (-4.7580, .75), (-4.7590, .66), (-4.7592, .04)], 52)) # head rest, slightly hollow
+both(sheet3([[(x, y, z) for y, z in ((.835, -4.70), (1.05, -4.70), (1.06, -4.62), (1.06, -4.50), (.99, -4.46), (.83, -4.47))] for x in (.158, .170, .173)], 44, .9, True, 2, 4), # side plates, tubes for the drogue and the gas of the catapult
+     pipe(curve([(.176, 1.02, -4.60), (.192, 1.03, -4.60), (.204, .99, -4.615), (.206, .88, -4.64), (.206, .74, -4.675), (.202, .60, -4.72), (.205, .46, -4.77)], 5), .0145, 19, 14), *[pipe([(.206, y, -4.64 - (.88 - y) * .25), (.206, y - .012, -4.643 - (.88 - y) * .25)], .0175, 44, 14) for y in (.94, .80, .66)],
+     pipe([(.177, .93, -4.52), (.186, .93, -4.52)], .024, 44, 22), pipe([(.183, .93, -4.52), (.189, .93, -4.52)], .015, 47, 18),
+     sheet3([[(.130 + a, y, -4.600 + b) for a, b in rrect(-r * .6, r * .6, -r, r, r * .3, 2)] for y, r in ((1.08, .022), (1.106, .020), (1.128, .010))], 46, .5, True, 2, 4)) # canopy breakers
 def belt(P, N, hw, mat=51, th=.0016, X=(1, 0, 0)): # webbing along points with normals
     rs = []
     for i, (p, n) in enumerate(zip(P, N)):
@@ -171,10 +174,16 @@ both(pipe(curve([(.12, .72, -4.31), (.15, .775, -4.26), (.23, .765, -4.12), (.26
 # ---------------------------------------------------------------- glareshield in one sweep with a rolled edge, housing of the head-up display
 HN = [norm((HP[min(i + 1, 22)][1] - HP[max(i - 1, 0)][1], -(HP[min(i + 1, 22)][0] - HP[max(i - 1, 0)][0]) if i else -1, 0)) for i in range(23)] # inwards
 def hood(z, k, y, g=0.0): r = [(px_ * k + n[0] * g, py_ + y + n[1] * g, z) for (px_, py_), n in zip(HP, HN)]; return [(p[0], max(p[1], surf(z, p[0]) - .02) if i < 20 else lerp(p[1], surf(z, p[0]) - .015, (i - 19) / 3), p[2]) for i, p in enumerate(r)]
-HR = [(-6.86, .42, -.255, .03), (-6.84, .46, -.235), (-6.78, .54, -.180), (-6.70, .63, -.125), (-6.58, .745, -.070), (-6.44, .85, -.032), (-6.28, .925, -.010), (-6.12, .97, -.002), (-5.99, 1, 0), (-5.955, 1, 0), (-5.943, 1, 0, .001), (-5.934, 1, 0, .004), (-5.928, 1, 0, .009), (-5.926, 1, 0, .013), (-5.930, 1, 0, .018), (-5.940, 1, 0, .021), (-5.999, 1, 0, .022)]
+HR = [(-6.86, .42, -.255, .03), (-6.84, .46, -.235), (-6.78, .54, -.184), (-6.70, .63, -.137), (-6.58, .745, -.107), (-6.44, .85, -.074), (-6.28, .925, -.037), (-6.12, .97, -.008), (-5.99, 1, 0), (-5.955, 1, 0), (-5.943, 1, 0, .001), (-5.934, 1, 0, .004), (-5.928, 1, 0, .009), (-5.926, 1, 0, .013), (-5.930, 1, 0, .018), (-5.940, 1, 0, .021), (-5.999, 1, 0, .022)]
 HR = [r + (0,) * (4 - len(r)) for r in HR]; HR = HR[:1] + curve(HR[1:9], 2)[:-1] + HR[8:]; both(sheet3([hood(*r) for r in HR], 9, .3))
-w(sheet3([[(x, y, z) for x, y in rrect(-a, a, .73, t, .018, 4)] for z, a, t in ((-6.18, .055, .770), (-6.165, .075, .782), (-6.10, .092, .796), (-6.02, .098, .8022), (-5.955, .098, .8022), (-5.945, .095, .799), (-5.942, .088, .792))], 3, .3, True, 3, 4))
-both(sheet3([[(.192 * (z - e) / (-5.86 - e) + a, y, z) for a, z in ((.0008, zb), (.0055, zb + .003), (.0062, zb + (zf - zb) * .5), (.0055, zf - .003), (.0008, zf), (-.0002, zf - .004), (-.0002, zb + .004))] for e in (-5.15,) for y, zb, zf in ((.756, -5.968, -5.932), (.7605, -5.966, -5.905), (.765, -5.962, -5.848), (.780, -5.950, -5.842), (.80, -5.932, -5.842), (.84, -5.908, -5.846), (.90, -5.890, -5.850), (.97, -5.880, -5.852), (1.04, -5.874, -5.854), (1.084, -5.870, -5.855), (1.092, -5.866, -5.857))], 44, .35, True, 3, 4)) # arms of the glass
+# Head-up display. The picture (part hud) stands at z -5.86 and reaches from y .7594 to 1.086 and to x .19 on both sides. Seen from the eye its lines may only have sky, land, the nose or the plain black deck behind them:
+# the deck above lies in one line with the nose, no housing stands behind the glass, everything solid keeps outside the straight lines from the eye past the edge of the picture
+HE = lambda z: .19 / .71 * (-5.15 - z) + .007 # half width at z that is clear of the picture
+HG = rrect(-.2005, .2005, .7600, 1.0985, .030, 8) # outline of the glass plate, a little larger than the picture
+w(pipe([(x, y, -5.8635) for x, y in HG + HG[:2]], .0021, 46, 8, caps=0)) # ground edge of the plate
+RD = curve([(.2045, .985, -5.864), (.2055, .955, -5.866), (.2125, .912, -5.876), (.2180, .865, -5.894), (.2215, .815, -5.915), (.2235, .780, -5.935), (.2245, .745, -5.950)], 5)
+both(pipe(RD, .0050, 44, 12), sheet3([[(x, y, z) for x, y in rrect(.1985, .2080, .966, 1.000, .003, 2)] for z in (-5.8700, -5.8690, -5.8580, -5.8570)], 44, .4, True, 3, 4), # bent rods with clamps
+     sheet3([[(x, y, z) for x, y in ((HE(z) + .003, .735), (HE(z), .735 + .6 * (t - .735)), (HE(z) + .003, t - .003), (HE(z) + .008, t), (HE(z) + .034 * k, t), (HE(z) + .042 * k, t - .006), (HE(z) + .044 * k, .735))] for z, t, k in ((-5.925, .770, .8), (-5.930, .786, .95), (-5.945, .792, 1), (-6.06, .790, 1), (-6.12, .776, .9), (-6.17, .755, .7))], 3, .5, True, 3, 4)) # cheeks of the projector at both sides of the picture
 # ---------------------------------------------------------------- walls: equipment boxes, line with clamps, eyeball air outlets beside the instrument panel
 def inward(y, z, h): a, b = wall(y + .01, z), wall(y - .01, z); n = norm((-.02, -(b - a), 0)); return (wall(y, z) + n[0] * h, y + n[1] * h * -1, z)
 both(sheet3([[inward(y, z, h * k) for y, h in ((.318, -.004), (.318, .020), (.3205, .0245), (.325, .026), (.397, .026), (.4015, .0245), (.404, .020), (.404, -.004))] for z, k in ((-5.585, .0), (-5.585, .80), (-5.583, .95), (-5.578, 1), (-5.05, 1), (-5.045, .95), (-5.043, .80), (-5.043, 0))], 44, .3, d=4),
