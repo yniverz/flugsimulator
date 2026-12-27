@@ -40,6 +40,8 @@ void main(){ int m=int(vM+.5),dk=m/10; m-=dk*10; mat3 M=mat3(uModel); vec3 N=nor
   // daylight: each row of windows is a bright band along the wall
   vec3 E=vec3(0); float duty=2.*W.x/uG[0].x; if(m==8) E=amb(M*vec3(side,.0,0.))*vUV.y; else for(int i=0;i<2;i++){ vec2 v=vec2((i==0?-1.:1.)*vUV.x-p.x,wy-p.y); float r=length(v)+1e-4; v/=r; E+=amb(M*vec3(v,0.))*(duty*W.y*abs(v.x)*max(dot(n.xy,v)*.85+.15,0.)/max(r,W.y)); }
   float lo=mix(.30,1.,smoothstep(fl-.05,fl+1.05,p.y)); vec3 B=(uAmbUp.rgb+uAmbDn.rgb)*.036+sE*abs(L.x)*.006, lamp=vec3(1.,.80,.52)*(uNight*uCb[0].z+.008)*mix(.45,1.35,n.y*.5+.5)*mix(.45,1.1,smoothstep(fl+.2,fl+2.,p.y));
+  if(uNight>0.){ float lt=wy+W.y+.26, dw=max(lt-p.y,0.), wl=smoothstep(.55,.0,vUV.x-abs(p.x)); // the light in the evening: strips under the lockers shine down along the wall, others from the lockers up to the ceiling; seats and floor only get what comes back from there, the less the deeper they are between the rows
+    float g=m==2?(p.y>lt+.25?1.15:.42)*(.55+.45*abs(n.y)):.10+.30*smoothstep(fl+.35,fl+1.5,p.y)*(.35+.65*max(n.y,0.)); if(m!=2&&m!=1) g+=wl*(m==3||m==9?.25+.45*max(n.y,0.):1.)*.30/(.16+dw); if(m==1) g=.12; lamp=mix(lamp,vec3(1.,.80,.54)*uCb[0].z*g*1.2,uNight); }
   if(m==8||m==4){ float pl=pull(cell,side); if(pl>0.&&p.y>wy+W.y*(1.06-2.12*pl)) lamp*=mix(.03,1.,smoothstep(.048,.056,vUV.x+sl*(p.y-wy)-abs(p.x))); } // between the glass and a shade it is dark
   c=a*(sE*max(dot(n,L),0.)*sun/PI+E+(B+lamp)*lo); if(m==7) c+=vec3(1.,.86,.66)*(uNight*.12+.02);
   if(m==5){ vec3 out_=sE*max(dot(no,L),0.)*(.2+.8*sun)/PI+amb(M*no); c=back>0.?a*(out_*.16+(B+lamp)):a*(out_+lamp*.012); }
