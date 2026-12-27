@@ -89,6 +89,8 @@ node server.js --map muenchen.karte
 - With `--photon` players can search for towns, mountains and streets and start there. What they type goes from this server to the Photon server, the games themselves never contact it.
 - Data: heights © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; ESA WorldCover 2021 (CC BY 4.0); Overture Maps Foundation and © OpenStreetMap contributors (ODbL); OurAirports. The game and the radar page show this. Whoever passes on a map file has to keep these notes, and the parts from OpenStreetMap stay under the ODbL.
 
+Airports are as busy as in reality, compared with each other: `busy.js` has the movements in a year for each ICAO code, Frankfurt the most. Change a number there and restart the server; the map does not have to be built again. Airfields around players get more.
+
 `node tools/test_flights.js <file>.karte` tries out the planes of the computer in fast motion.
 
 ## Behind a web server
