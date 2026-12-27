@@ -27,7 +27,7 @@ def tip(y, z): # rounded tip
 w('part body', hull.skin(60, .09, z0=-1.80), loft([[hull.point(-1.80, i / 44 * 2 * math.pi) for i in range(44)], [mix(hull.point(-1.80, i / 44 * 2 * math.pi), (0, -.03, -1.80), .28) for i in range(44)]], 60, crease=.2), loft([[mix(hull.point(-1.80, i / 44 * 2 * math.pi), (0, -.03, -1.80), .28) for i in range(44)], [mix(hull.point(-1.80, i / 44 * 2 * math.pi), (0, -.03, -1.79), .9) for i in range(44)]], 3))
 # engine: air inlets, exhaust stubs of the four hanging cylinders on the right, louvres, filler cap
 w('box 3 -.105 -.17 -1.806 .075 .15 .012', 'box 3 .105 -.17 -1.806 .075 .15 .012')
-for i in range(4): z = -1.52 + i * .155; p = hull.point(z, 118 * D); w(tube([add(p, (-.03, 0, 0)), add(p, (.045, -.02, .01)), add(p, (.075, -.06, .04))], [.022, .021, .020], 4, 10))
+for i in range(4): z = -1.52 + i * .155; p = hull.point(z, 118 * D); w(tube([add(p, (-.03, 0, 0)), add(p, (.045, -.02, .01)), add(p, (.075, -.06, .04))], [.022, .021, .020], 87, 10))
 for i in range(5):
     for s in (-1, 1): z = -1.42 + i * .085; p = hull.point(z, s * 62 * D); w(tube([add(p, (0, .035, 0)), add(p, (.012 * s, -.045, .02))], .009, 60, 6))
 w(tube([(0, .29, -.80), (0, .335, -.80)], .032, 4, 14))

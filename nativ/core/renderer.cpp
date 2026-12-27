@@ -86,6 +86,7 @@ GLuint Renderer::drawHi(const HiBox &B, const Scene &S, const Mat4 &VP, const st
 void Renderer::beginAc(const Mat4 &model, int pass, double inside, const V3 &base, double ambIn, double curv, double sunV) {
   const Program &u = useProg(pass ? P_acD : P_ac); uPart = u["uPart"]; uM(u["uModel"], model); glUniform1i(u["uPass"], pass); if (pass == 2) glUniform4fv(u["uCasV"], 1, casV); glUniform1f(u["uCurv"], float(curv)); if (pass) { glUniform1f(u["uIn"], inside > .5 ? 1 : 0); return; }
   u4(u["uAcP"], inside, sunV, panelLight, ambIn); u3(u["uBase"], base); glUniform4fv(u["uG[0]"], NUG, ty->p->look.u); u4(u["uEnvM"], envOn, envU.g, env3.n, q.envS); if (envOn) { glUniform3fv(u["uEnvP[0]"], 6, envU.P); glUniform4fv(u["uOLp[0]"], 8, envU.l); glUniform3fv(u["uOLc[0]"], 8, envU.c); glUniform4fv(u["uOLd[0]"], 8, envU.d); glUniform1fv(u["uOLe[0]"], 8, envU.e); }
+  glUniform1f(u["uAoK"], float(surfaceKnown(ty->p))); glUniform1f(u["uAb"], inside > -.5 ? float(abNow) : 0); // surface.cpp
   static const double DM[] = {0, .22, .75}; const double n = lt.night, k = 1 / jsMax(exp, .05); u4(u["uCk"], cpS.integ * lerp(.03, 1.0, n) * k, cpS.flood * n * .26 * k, DM[cpS.dome] * lerp(.25, 1, n) * k, 0); glUniform1f(u["uAerial"], float(curv));
   if (inside > .5) cabinU(u, false);
 }
@@ -110,7 +111,9 @@ int Renderer::drawOthers(const Scene &S, int pass, const V3 &from) {
     const V3 rel = o.pos - from; const double L = V::len(rel), sz = o.ac->pl->look.size, px = sz / jsMax(L, 1) / tf * h * .5; if (o.ac->hidden) continue; ty = &type(*o.ac->pl); rpm = o.ac->rpm(); const Mat3 Ra = Q::mat(o.q); const Mat4 m = M4::fromR(Ra, rel);
     if (pass < 0) { if (px > 3 && L < 9000) { drawDisc(m, *o.ac, o.sun); drawGlow(m, *o.ac, false, o.sun); } if (nl < MAXOTH) { Scene q; q.cam = S.cam; q.pos = o.pos; q.ac = o.ac; q.ll = o.ll; const CockpitState c0 = cpS; cpS.nav = o.cp->nav; cpS.beacon = o.cp->beacon; cpS.strobe = o.cp->strobe; const double t1 = time; time += (double(nl) * .37); const auto lp = ownLights(q, Ra, false); time = t1; cpS = c0; float d[72]; for (int i = 0; i < 9; i++) { const Lamp &l = lp[i]; fset(d, i * 8, {l.w.x - world->org.x, l.w.y, l.w.z - world->org.y, 0, l.c.x, l.c.y, l.c.z, l.I}); } glBindBuffer(GL_ARRAY_BUFFER, bL); glBufferSubData(GL_ARRAY_BUFFER, (oDyn + 9 + nl * 9) * 32, sizeof d, d); nl++; } continue; }
     if (pass == 2 ? L > 2600 : px < .7 || !vis(rel.x - sz * .6, rel.y - sz * .6, rel.z - sz * .6, rel.x + sz * .6, rel.y + sz * .6, rel.z + sz * .6)) continue; auto ps = planeParts(*o.ac->pl, *o.ac, false); if (px < 70 || pass) ps.erase(std::remove_if(ps.begin(), ps.end(), [&](const PartDraw &p) { return (pass && p.k == "prop" && rpm > 300) || (px < 70 && (!p.k.compare(0, 4, "hole") || !p.k.compare(0, 3, "fan") || (p.k.size() > 2 && p.k[p.k.size() - 2] == 'w'))); }), ps.end());
-    if (!pass) bindTex(12, ty->reg); drawAc(ps, m, pass, -1, colourOf(*o.ac), 1, L > 400 ? 1 : 0, o.sun); }
+    const bool far_ = pass == 2 || px < 160; if (far_) surfaceFar(true);
+    if (!pass) bindTex(12, ty->reg); drawAc(ps, m, pass, -1, colourOf(*o.ac), 1, L > 400 ? 1 : 0, o.sun);
+    if (far_) surfaceFar(false); }
   ty = t0; rpm = rpm0; if (!pass) bindTex(12, ty->reg); return nl;
 }
 static void sub3(float *G, int o, const V3 &d) { G[o] -= float(d.x); G[o + 1] -= float(d.y); G[o + 2] -= float(d.z); }
@@ -132,6 +135,7 @@ void Renderer::drawEnv(const Scene &S) { // reflection cube map around the aircr
 void Renderer::render(const Scene &S, double dt) {
   if (world->real) realTick(), paintRoads(S.cam);
   const SkyEnv &e = env; const V3 &cam = S.cam; const Mat3 &R = S.R; Aircraft &ac = *S.ac; const bool inside = S.inside; World &W = *world; time += dt; frame++; rpm = ac.rpm(); ty = &type(*ac.pl); const PlaneLook &lk = ac.pl->look; const double inV = inside ? (ac.jet() && !ac.pl->small() ? 2 : 1) : 0; bindTex(11, ty->tex); bindTex(12, ty->reg); if (ty->art) bindTex(17, ty->art); cpS = S.cp ? *S.cp : CockpitState{}; if (outW != view_w() || outH != view_h() || scNow != autoScale) resize(); light(clamp(cam.y, 2, 12000)); exp += (expT - exp) * (reset ? 1 : clamp(dt * 1.5, 0, 1));
+  surfaceTick(dt); abNow = ac.ab;
   const double ground = jsMax(W.height(cam.x, cam.z), 0), agl = cam.y - ground, near = nearFor(cam, S, S.tele ? clamp(.3 * S.zoomK, .3, jsMax(S.camDist * .2, .3)) : inside ? clamp(agl * .25, .8, 25) : clamp(jsMin(jsMin(S.camDist ? S.camDist : 10, 10), agl * 4) * .12, .2, 1.2)), far = world->real ? 700000 : 320000, asp = double(w) / h; const Mat4 view = M4::viewR(R), VP = M4::mul(M4::persp(S.fov, asp, near, far), view); setFrustum(VP); const bool foc = S.hasFocus && S.zoomK > 2.2; const V3 F0 = foc ? S.focus - cam : V3{}; updateCars(cam, lt.night, dt, S);
   lightning(dt, cam); const V3 wind = W.weather.mean(300); cx += wind.x * dt * 1.6; cz += wind.z * dt * 1.6; Wreck *wk = S.wreck;
   const V3 aRel = S.pos - cam; const Mat3 Ra = Q::mat(S.q); const Mat4 model = M4::fromR(Ra, aRel); const double agA = wk ? 0 : jsMax(ac.agl, 0); shE = wk ? clamp(wk->spread(), lk.sh, 110) : lk.sh; const Mat4 shA = shadowMat(lt.dir, aRel, shE, shE * 1.7); const bool son = (agl < 4200 || foc) && lt.dir.y > .02; Mat4 shS; shS[15] = 0;
@@ -156,7 +160,7 @@ void Renderer::render(const Scene &S, double dt) {
   for (int z = 0; z < nt; z++) { const int k = todo[z]; Cas &K = cas[k]; glBindFramebuffer(GL_FRAMEBUFFER, K.f); glViewport(0, 0, q.sh, q.sh); glClear(GL_DEPTH_BUFFER_BIT); for (int j = 0; j < 4; j++) casV[j] = float(cv3[k][j]); treeSel(K.p, K.ext * 1.42, k + 1, &cam); drawTrees(1, casV); drawBld(1, K.p, K.ext * 1.4, casV); if (k < 2) { drawCars(1, casV); props(2, cam); drawOthers(S, 2, cam); } } glDisable(GL_POLYGON_OFFSET_FILL);
   mark("1 shadows");
   // reflections on the Airbus
-  shB = jsMax(.0012, agA / jsMax(lt.dir.y, .1) * .0094 / 2 / (2 * shE)); envOn = 0; const auto lamps = ownLights(S, Ra, inside); double refl = 0; if (!inside && !ac.hidden && ac.jet()) { drawEnv(S); if (env3.age == 0) refl = wk ? 1 : 2; } if (env3.age < 1e8) env3.age++;
+  shB = jsMax(.0012, agA / jsMax(lt.dir.y, .1) * .0094 / 2 / (2 * shE)); envOn = 0; const auto lamps = ownLights(S, Ra, inside); double refl = 0; if (!inside && !ac.hidden && (ac.jet() || lk.u[75 * 4] > .5f)) { drawEnv(S); if (env3.age == 0) refl = wk ? 1 : 2; } if (env3.age < 1e8) env3.age++;
   envU.g = float(jsMax(W.height(S.pos.x, S.pos.z), 0) - cam.y); for (int i = 0; i < 6; i++) { const V3 p = env3.P[i] - cam; fset(envU.P, i * 3, {p.x, p.y, p.z}); } for (int i = 0; i < 8; i++) { const Lamp &l = lamps[i]; const V3 p = l.w - cam; fset(envU.l, i * 4, {p.x, p.y, p.z, l.E}); fset(envU.c, i * 3, {l.c.x, l.c.y, l.c.z}); fset(envU.d, i * 4, {l.d.x, l.d.y, l.d.z, l.a}); envU.e[i] = float(l.b); }
   mark("2 env map"); winOn = true; winT = std::tan(S.fov / 2); winH = h; glassQ.clear();
   // world

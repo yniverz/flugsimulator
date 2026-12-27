@@ -205,6 +205,8 @@ size 12.6
 debris .6
 
 [paint]
+finish 1 1 .12                      # surfaces outside: new light and materials, dirt, wear
+heattint .55 .7
 colour .034 .052 .021
 registration 8
 skintop .034 .052 .021 .16          # painted skin: main colour and gloss, second colour in splinters, lower colour and its height, engines

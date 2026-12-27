@@ -205,6 +205,8 @@ size 12.6
 debris .6
 
 [paint]
+finish 1 1 .12                      # surfaces outside: new light and materials, dirt, wear
+heattint .55 .7
 colour .034 .052 .021
 registration 8
 skintop .034 .052 .021 .16          # painted skin: main colour and gloss, second colour in splinters, lower colour and its height, engines
@@ -709,14 +711,14 @@ rings 62 seg=44 crease=.2
 0.85 2.05 -0.62 0.3745 0.3855
 1.3 2.05 -0.62 0.322 0.322
 1.62 2.05 -0.62 0.272 0.272
-lathe 37 seg=36 at=2.05,-0.62,0
+lathe 76 seg=36 at=2.05,-0.62,0
 -2.17 0.232
 -1.95 0.238
 -1.62 0.245
 lathe 3 seg=36 caps=2 at=2.05,-0.62,0
 -1.63 0.245
 -1.62 0.1
-lathe 4 seg=28 caps=1 at=2.05,-0.62,0
+lathe 73 seg=28 caps=1 at=2.05,-0.62,0
 -2.21 0.045
 -2.2 0.075
 -2.12 0.108
@@ -725,14 +727,14 @@ lathe 4 seg=28 caps=1 at=2.05,-0.62,0
 lathe 5 seg=16 caps=2 at=2.05,-0.62,0
 -2.212 0.034
 -2.205 0.03
-lathe 37 seg=36 at=2.05,-0.62,0
+lathe 72 seg=36 at=2.05,-0.62,0
 1.62 0.272
 1.6 0.258
 1.1 0.275
 lathe 3 seg=36 caps=2 at=2.05,-0.62,0
 1.11 0.275
 1.1 0.08
-lathe 37 seg=28 caps=2 at=2.05,-0.62,0
+lathe 73 seg=28 caps=2 at=2.05,-0.62,0
 1.1 0.15
 1.4 0.158
 1.62 0.125
@@ -748,7 +750,7 @@ loft 62 caps=3 crease=0.7
 end
 both
 part fan%
-fan 38 17
+fan 74 17
 0.125 0 -1.7 0.3 -1.64
 0.24 0.1 -1.69 0.28 -1.65
 end
@@ -780,19 +782,19 @@ foils 60 .645 1 upright=1
 0 1.885 4.8 0.22 0.05
 both
 part mg%
-tube 4 seg=14
+tube 82 seg=14
 1.27 -0.42 0.42 0.055
 1.27 -0.86 0.42 0.055
-tube 34 seg=14
+tube 80 seg=14
 1.27 -0.84 0.42 0.04
 1.27 -1.33 0.42 0.04
-tube 4 seg=12
+tube 82 seg=12
 1.27 -1.33 0.42 0.035
 1.13 -1.33 0.42 0.035
-tube 4 seg=8
+tube 82 seg=8
 1.27 -0.62 0.42 0.025
 1.27 -0.5 0.02 0.025
-tube 4 seg=8
+tube 82 seg=8
 1.25 -0.86 0.5 0.014
 1.22 -1.05 0.56 0.014
 1.25 -1.27 0.48 0.014
@@ -821,17 +823,17 @@ quad 3
 0.5 -0.616 0.76
 end
 part ng
-tube 4 seg=14
+tube 82 seg=14
 0 -0.24 -3.42 0.05
 0 -0.9 -3.48 0.05
-tube 34 seg=14
+tube 80 seg=14
 0 -0.88 -3.48 0.036
 0 -1.1 -3.5 0.036
-tube 4 seg=10
+tube 82 seg=10
 0 -1.08 -3.5 0.024
 -0.105 -1.12 -3.5 0.024
 -0.105 -1.42 -3.5 0.024
-tube 4 seg=10
+tube 82 seg=10
 0 -1.08 -3.5 0.024
 0.105 -1.12 -3.5 0.024
 0.105 -1.42 -3.5 0.024
