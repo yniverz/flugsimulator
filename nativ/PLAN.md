@@ -348,7 +348,7 @@ Checked on 2026-12-25 on Linux (software renderer): numbers against the original
 
 ## 14. Flight physics checked against documents (user's wish, 2026-12-25)
 
-`make perf && build/perf` flies all planes over flat ground and compares 76 figures with documents; GitHub runs it with every change. `build/perf --top` climbs to the highest altitude on the autopilot.
+`make perf && build/perf` flies all planes over flat ground and compares its figures with documents (and since section 21 checks how each plane stalls); GitHub runs it with every change. `build/perf --top` climbs to the highest altitude on the autopilot.
 
 | Plane | Sources |
 |---|---|
@@ -433,6 +433,8 @@ Offline and on servers without a map nothing changes: the invented world, made b
 
 **Planes of the computer:** `server/flights.js`, not `airtraffic.cpp`: that one knows only three airports and their fixed taxiways. Stand, push-back, taxi, take-off, route, approach, back to a stand; one plane at a time on a runway, 85 s or more between two landings. Nobody stays for ever here either (`job`): jets leave the map after one or two landings, light planes go into the hangar after a few flights or leave the map when its edge is closer than 60 km, flying schools fly circuits at the smaller airfields, one school at each. After the start of the server new jets come from outside, light planes from a stand with no player within 3 km. There is no tower for slots over the real world yet.
 
+**Who gets how much traffic (user's wish, 2026-12-26):** `server/busy.js`, real movements by ICAO code; `pull` and `choose` in `flights.js` share the planes out by it. Before, only small, medium and large counted: Frankfurt had 1 jet movement in 1.5 hours, Ramstein 7. Now about 20 an hour at Frankfurt with traffic 2 or 3 (in reality 52 on average), a fifth to a quarter of all. The 747 goes by the square of the number, so mostly to the hubs. Military airfields get no airliners. Within 25 km of a player four times as much and a little extra, within 70 km twice. Nobody flies to an airfield without a free stand of the right size; before, such planes vanished on the runway. Jets stay 20 to 70 minutes and are not counted while they are parked, so there are more planes in all (about 210 instead of 155 with traffic 3). `RULES`: Frankfurt never lands on 18/36 and only starts on 18. Runways are not used from both ends at once. In a queue only those who wait for each other in a circle may pass, as in `airtraffic.cpp`.
+
 **In the browser:** the same code, no variants of the shaders.
 
 - WebGL 2 promises 32 texture units, 16 of them for each kind of shader. One unit holds one texture of each kind (plain, array, 3D, cube) at the same time, so the seven of the real world share units whose other user has a different kind and is never read by the same program (`program.h`); nothing is bound again in between. The ground needs 15 in the fragment shader, the trees 7 in the vertex shader: **one more texture for the ground is possible, not two.**
@@ -449,7 +451,7 @@ Offline and on servers without a map nothing changes: the invented world, made b
 - Buildings are boxes with the real outline, size and, where known, height; roofs and fronts are invented. That includes airport terminals.
 - An ILS is assumed at medium and large airfields with a hard runway longer than 1,700 m, whether or not there is one in reality.
 - Runways, taxiways and stands are as complete as OpenStreetMap; small fields often have no taxiways, there planes park next to the runway.
-- Planes of the computer sometimes pass each other closer on the ground than real ones would (about 5 close calls per hour of full traffic around Munich, 1 in the hour tried over all of Germany).
+- Planes of the computer sometimes pass each other closer on the ground than real ones would (about 5 close calls per hour of full traffic around Munich, 4 to 8 over all of Germany, most at the hubs, 1 with traffic 2).
 - Land below sea level is raised to 0.8 m by the builder, because the game takes height 0 for the sea in about 30 places (`jsMax(height, 0)`) and some shaders. Open-cast mines such as Hambach are therefore much too shallow. The file format could hold down to -512 m.
 - The sun stands as in the invented world, not by date and latitude.
 - The version for the browser does not keep tiles on the disk: `platLoad` and `platSave` know only text and have to answer at once, which IndexedDB cannot do with this much data.
@@ -457,7 +459,7 @@ Offline and on servers without a map nothing changes: the invented world, made b
 
 ## 18. Menu with a map, planned flights (user's wish, 2026-12-26)
 
-The user wants a menu that does not have the world loaded behind it, with a detailed choice of the start on a map and a full flight plan; in flight only a settings window. Planes that fly a plan by themselves followed as a change of its own, section 21.
+The user wants a menu that does not have the world loaded behind it, with a detailed choice of the start on a map and a full flight plan; in flight only a settings window. Planes that fly a plan by themselves followed as a change of its own, section 22.
 
 | Where | What |
 |---|---|
@@ -473,7 +475,7 @@ The user wants a menu that does not have the world loaded behind it, with a deta
 - Starts in the air: `settle` flies the plane alone for a minute of simulated time (about 0.1 s) to find attitude, power and trim. The ready flights (`SCEN`) still use their old numbers, the tests depend on them.
 - `fluege.txt` in the settings folder: the plans of both worlds and the stored ones, readable.
 - Painting pictures for the map during a flight must give texture units back (`KeepTex`): many are bound only once.
-- Heights, speeds and times of a route: see section 21.
+- Heights, speeds and times of a route: see section 22.
 - Not there: taxiways on the map, names of towns (the tiles have none; the search finds them when the server has Photon), moving a stored flight between the worlds.
 
 Tests: `--starts` (all planes, all kinds of start, plans), `--menu <out.bmp> do=...` (the page without a window, see `app.cpp`; prints how busy it is at rest).
@@ -510,7 +512,22 @@ Estimates: outline between the published stations (no drawing was reachable from
 Not modelled: engine intakes (ramps are drawn, do not move), heating and the growing hull, reverse thrust in flight, failed engines, fuel in single tanks, inertial navigation. Panels with keys at the flight engineer's place are only for looking.
 Tests: `--regplane 6`, `--shot x.bmp jet=6 flaps=19.5 ab=1 n1=100 rev=1`.
 
-## 21. Flight computer (user's wish, 2026-12-26)
+## 21. Stall, spin and buffet (user's wish, 2026-12-26)
+
+Before, the speed of the stall was right, but not what followed: the Cessna rolled past 120 degrees within 4 s without any rudder, the Me 262 and the 747 warned about 1 kt before the stall, nothing shook, and the ailerons of the jets worked as if nothing had happened.
+
+- **Lift** (`liftCurve`, `Jet::forces`): `tear`, `hold`, `drop`, `warn` in the plane files, see `FORMAT.md`. Where the flow tears off, the lift moves back (`CPS`), so the nose drops. Turning around its own axis (20 to 60 degrees per second) takes `hold` away and keeps the wing torn off: that is the spin. The fin works in air from below as well and hull and wings brake the turning (`CNF`), otherwise the Bücker went into a flat spin that nothing could stop.
+- **Ailerons of the jets** lose up to three quarters of their effect in torn-off flow and pull the nose to the wrong side.
+- **Warning**: one place, `Aircraft::aWarn()`, for horn, text and the pitch limit marks of the 747.
+- **Buffet**: `Aircraft::buffet` shakes the cameras attached to the plane (`Game::tick`) and rumbles (`Sound::source`). The other cameras do not shake.
+- **Me 262**: stalled at 191 instead of 202 km/h when flown by hand. The old test had not noticed, because it slowed down on the autopilot, which keeps away from the stall. Planes with a yoke are now flown by hand there. `astall` and `amax` lowered.
+- **Tests**: `stalls()` in `tests/perf.cpp`: warning and buffet before the stall, bank after 4 s with the stick held back (mean of 8 tries at different times: single tries differ a lot), recovery, spin to both sides. The A320 and the Eurofighter must not stall with the stick fully back. The Concorde must be kept below 24 degrees by its stick pusher.
+
+Limits of these tests are judgement, not documents: no measured spin data was found. The Cessna is meant to be tame and to need the rudder for a spin, the Bücker a little less tame, the Me 262 to warn by shaking and to drop a wing only mildly.
+Not modelled: full rudder held at the highest angle of attack still throws the A320 out of control; the fly-by-wire does not stop it. No stick shaker of its own for the 747, it uses the horn.
+`traffic.wasm` contains `physics.cpp` and was built again.
+
+## 22. Flight computer (user's wish, 2026-12-26)
 
 The user wants to plan a route over radio beacons and the autopilot to fly it as in a real airliner, with everything the cockpit needs for it, on servers and on the flight radar. Planning itself may stay in the menu.
 
