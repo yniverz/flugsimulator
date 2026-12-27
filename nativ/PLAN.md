@@ -322,7 +322,7 @@ Other sources (EASA TCDS IM.A.196, Boeing approach-speed list 2026, Boeing AERO 
 | `core/glass747.cpp` | Boeing displays; `TerrMap` is shared with `glass320.cpp` |
 | `tools/patches_planes.js` | hull shader reads places and colours from `uG[60]`; names in `core/plane.cpp` (`PN`) |
 | `tools/make_planes.js`, `record_cockpit.js`, `head_*.txt` | wrote the Cessna and A320 files once from the original |
-| `tools/cockpit_a320.py` | writes only the lines between `# lining` and `# lining end` in the cockpit of the A320 (window frames, walls, ceiling, consoles, seats, glareshield, trim): `python3 tools/cockpit_a320.py flugzeuge/a320.flugzeug`. The rest of that file is edited by hand |
+| `tools/cockpit_a320.py` | writes only the lines between `# lining` and `# lining end` in the cockpit of the A320 (window frames and their glass (material 61), walls, ceiling, consoles, seats, glareshield, trim): `python3 tools/cockpit_a320.py flugzeuge/a320.flugzeug`. The rest of that file is edited by hand |
 | `tools/cockpit_b748.js`, `shape_b748.py` | wrote the 747 file: `node tools/cockpit_b748.js .. ck.txt; python3 tools/shape_b748.py flugzeuge/b748.flugzeug ck.txt` |
 | `tools/flightdeck_b748.py` | writes the flight deck of the 747 (lining, window frames, glareshield, consoles, columns, pedals, seats, rear wall) between the marks `# deck begin` and `# deck end` of the plane file, nothing else: `python3 tools/flightdeck_b748.py flugzeuge/b748.flugzeug` |
 | `tools/cabin_c172.py` | writes the cabin of the Cessna (lining, windows with glass, doors, glareshield, floor, pedals, seats, baggage area) between the marks `# cabin` and `# cabin end` of the plane file, nothing else: `python3 tools/cabin_c172.py flugzeuge/c172.flugzeug` |
