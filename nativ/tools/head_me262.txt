@@ -219,6 +219,7 @@ crosswing 4.45 .72 .92 1
 reghull -4.55 -2.55 -.24 .26        # number on the hull: z from, to, height from, to
 letters .80 .42 .01 1
 panelcolour .040 .043 .046 1        # inside of the cockpit
+plasticcolour .020 .042 .032 1      # glass of the gunsight, seen from inside
 cabin -2 9
 
 [crash]                 # part, hangs on, centre, half size, mass, speed in m/s at which it breaks off
