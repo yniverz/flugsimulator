@@ -282,16 +282,17 @@ float ciN(vec2 p,vec2 s,vec2 k,vec2 o){ return textureLod(uNoise,p*k+o,log2(max(
 // colour and what still comes through, along d up to the distance tm; px: size of a pixel at the distance 1
 vec4 cirrus(vec3 d,float tm,float px){ vec4 no=vec4(0,0,0,1); if(uHaze.w<.01) return no; float hz=length(d.xz),y=uCam.y,t0=0.,t1; vec2 b=ciSh(d.y,hz,CB),c=ciSh(d.y,hz,CT); if(y<CB){ t0=b.y; t1=c.y; } else { if(y>CT){ if(c.y<=0.) return no; t0=c.x; } t1=b.x>0.?b.x:c.y; }
   t1=min(t1,min(tm,t0+160000.)); if(t1-t0<20.) return no;
-  // in and near the layer it is looked through in steps that grow with the distance; from far away one look at its middle is enough and shows the finest streaks. The number of steps is no whole one: the last step is cut off, so nothing jumps while climbing
-  float fa=smoothstep(50.,1500.,max(CB-y,y-CT)), n=mix(11.,1.,fa), x=log(t0+150.), dx=(log(t1+150.)-x)/n, T=1., ta=0., tw=0.; vec2 dh=d.xz/max(hz,1e-4), w0=uCam.xz-uCloudP.zw*1.5-vec2(uMisc.z,uLLDir.w)*.5; const mat2 M=mat2(.83,.55,-.55,.83);
+  // in and near the layer it is looked through in 11 steps that grow with the distance; from more than 700 m away one look at its middle is enough and shows the finest streaks (fa: 0 steps, 1 one look). In between both are drawn and faded: with fewer steps instead the horizon got ripples
+  float fd=smoothstep(20.,700.,max(CB-y,y-CT)); vec4 res=vec4(0.); float x=log(t0+150.); vec2 dh=d.xz/max(hz,1e-4), w0=uCam.xz-uCloudP.zw*1.5-vec2(uMisc.z,uLLDir.w)*.5; const mat2 M=mat2(.83,.55,-.55,.83);
+  for(int o=0;o<2;o++){ float fa=float(o), n=o==0?11.:1., wt=o==0?1.-fd:fd, dx=(log(t1+150.)-x)/n, T=1., ta=0., tw=0.; if(wt<=0.) continue;
   for(int i=0;i<11;i++){ float f=float(i); if(f>=n) break; float a=exp(x+dx*f)-150., e=min(exp(x+dx*min(f+1.,n))-150.,t1), t=.5*(a+e), ds=e-a, h=(y+d.y*t+hz*hz*t*t/12742e3-CB)/(CT-CB);
-    vec2 p=w0+d.xz*t, s=dh*max(ds*hz*.5*(1.-fa),t*px/max(abs(d.y),.03)); float w=ciN(p,s,vec2(1./90000.),vec2(0)); vec2 q=M*p, u=M*s; q.y+=h*2600.; q.x+=h*500.; // the crystals fall into slower air: every streak hangs back below
+    vec2 p=w0+d.xz*t, s=dh*max(ds*hz*(1.-fa),t*px/max(abs(d.y),.03)); float w=ciN(p,s,vec2(1./90000.),vec2(0)); vec2 q=M*p, u=M*s; q.y+=h*2600.; q.x+=h*500.; // the crystals fall into slower air: every streak hangs back below
     float m=ciN(q,u,vec2(1./26000.,1./95000.),vec2(w*.25))*.6+ciN(q,u,vec2(1./7000.,1./30000.),vec2(w*.6))*.4; m=m*(.55+.65*w)+.13; if(m<.45) continue;
     m+=(ciN(q,u,vec2(1./2300.,1./13000.),vec2(w))-.5)*.16; float k=smoothstep(.53,.88,m)*smoothstep(170000.,50000.,t); if(k<=0.) continue;
     float hc=clamp(.5+(ciN(p,s,vec2(1./31000.),vec2(.37))-.5)*1.6,.3,.7), v=(h-hc)/.3; k*=mix(max(1.-v*v,0.),.4,fa); // a streaky sheet of about 900 m, higher in one place and lower in another
     v=exp(-k*uHaze.w*.0021*ds); ta+=t*T*(1.-v); tw+=T*(1.-v); T*=v; }
-  if(tw<.0005) return no; float cs=max(dot(d,uLight.xyz),0.); vec3 r=d*(ta/tw), A=aerialT(r), S=uLightCol.rgb*(.06+.35*pow(cs,12.)+.05*cs*cs)+uAmbUp.rgb*.75;
-  return vec4((S*A+hzc(skyCol(normalize(vec3(d.x,max(d.y,0.)+.01,d.z)))*(1.-A),r+vec3(0.,dot(r.xz,r.xz)/12742e3,0.),A))*(1.-T),T); }
+  if(tw<.0005){ res+=wt*no; continue; } float cs=max(dot(d,uLight.xyz),0.); vec3 r=d*(ta/tw), A=aerialT(r), S=uLightCol.rgb*(.06+.35*pow(cs,12.)+.05*cs*cs)+uAmbUp.rgb*.75;
+  res+=wt*vec4((S*A+hzc(skyCol(normalize(vec3(d.x,max(d.y,0.)+.01,d.z)))*(1.-A),r+vec3(0.,dot(r.xz,r.xz)/12742e3,0.),A))*(1.-T),T); } return res; }
 \`;
 const FS_SKY = L =>`],
   [t => { const f = t.indexOf('const FS_SKY = L =>'), a = t.indexOf('  if(uHaze.w>.01&&d.y>.01){ float t=max(9000.', f), b = t.indexOf('\n', a), e = t.indexOf('o=vec4(min(c,vec3(400.)),1.); }`;', b); if (f < 0 || a < 0 || e < 0) throw new Error('cirrus not found'); // sun, moon and stars shine through it, so it comes last
