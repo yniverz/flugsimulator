@@ -205,8 +205,9 @@ size 12.6
 debris .6
 
 [paint]
-finish 1 1 .12                      # surfaces outside: new light and materials, dirt, wear
+finish 1 .5 .42                      # surfaces outside: new light and materials, dirt, wear
 heattint .55 .7
+well .220 .235 .180 1                # wells and inner side of the doors: grey-green primer
 colour .034 .052 .021
 registration 8
 skintop .034 .052 .021 .16          # painted skin: main colour and gloss, second colour in splinters, lower colour and its height, engines

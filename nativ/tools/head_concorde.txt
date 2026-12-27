@@ -231,7 +231,7 @@ size 61.7
 debris 1.7
 
 [paint]
-finish 1 1 0                        # surfaces outside: new light and materials, dirt, wear
+finish 1 .5 0                        # surfaces outside: new light and materials, dirt, wear
 joints 1 .11 .003                   # joints of the skin: on, strength, half width
 heattint .6 .5 24 .20                # nozzles: colours of the heat, soot, petals; grey of the intake
 colour .012 .045 .14
