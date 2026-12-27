@@ -184,7 +184,7 @@ vr 120
 
 [lights]
 landing 0 -1.25 -4.45
-wingtip 5.55 -.37 3.62
+wingtip 5.64 -.35 3.60
 tail 0 2.98 6.36
 beacon 0 .99 -.5
 beacon 0 -1.02 1.4
@@ -222,22 +222,23 @@ debris .8
 [paint]
 finish 1 .4 0                        # surfaces outside: new light and materials, dirt, wear
 glasstint .80 .62 .30 .022          # canopy: a breath of gold
-heattint .8 .4 20 .10                # nozzles: colours of the heat, soot, petals; grey of the intake
+heattint .35 .7 24 .22                # nozzles: colours of the heat, soot, petals; grey of the intake
+liner .25 .275 .30 1                 # fields of small holes in the ramp of the intake
 colour .265 .29 .315
 registration "34   21"
 skintop .265 .29 .315 .10            # painted skin: main colour and gloss, second colour, lower colour and its height
 skinlow .265 .29 .315 -9
 skinlow2 -9 1.12                    # ; from this distance on a level surface is wing
-skinnose .225 .245 .265 -8.05         # radome
+skinnose .245 .268 .285 -7.66         # radome
 skinline 0 0 0 0
 flame 5.0 5.2 .45                   # reheat: z where it begins, length, share of it with the lowest stage
 joints 1 .55                        # joints of the skin: on, strength
-crosshull -2.72 -.64 .36 2          # cross of the Bundeswehr: z, height, size, kind; on the wings: x, z, size, kind
+crosshull -1.78 .31 .42 2          # cross of the Bundeswehr: z, height, size, kind; on the wings: x, z, size, kind
 crosswing 3.30 2.55 1.15 2
-reghull -3.60 -1.84 -.80 -.48       # number on the hull, the cross stands in its middle
+reghull -2.64 -.92 .15 .47       # number on the hull, the cross stands in its middle
 letters .03 .034 .038 1
 finflag 5.35 2.42 .52 .32           # black, red and gold on the fin: z, height, width, height of the flag
-panelcolour .055 .058 .062 1        # inside of the cockpit
+panelcolour .070 .072 .040 1        # inside of the cockpit: covers of the seat cushions, plastic parts
 plasticcolour .13 .135 .14 1
 cabin -7.05 -3.5
 

@@ -172,7 +172,7 @@ vr 100
 landing -.9 -.45 -1.1
 wingtip 6.27 .19 1.2
 tail 0 .20 5.42
-beacon 0 1.88 4.9
+strobe none             # a wartime Me 262 carried no beacon and no flashing lights
 power .8
 
 [effects]
