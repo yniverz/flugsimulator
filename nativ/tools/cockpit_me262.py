@@ -37,7 +37,6 @@ def side(z, y, g): # half width of the hull at a height
 sm = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(clamp((x - a) / (b - a), 0, 1))
 L40, L44 = 40, 44
 # ---------------------------------------------------------------- canopy: frames around the bars of the outside. AR: half width, foot, top of the glass at z
-AT = [(-1.10, .305, .385, .985), (-.60, .312, .385, 1.005), (-.02, .305, .39, .985), (.40, .262, .40, .885), (.98, .115, .50, .615)]
 def AR(z): i = max(0, min(3, sum(z > r[0] for r in AT) - 1)); a, b = AT[i], AT[i + 1]; return mix(a[1:], b[1:], clamp((z - a[0]) / (b[0] - a[0]), 0, 1)) # straight in between, like the glass
 def bow(z, n=26): # right half of the arch from the top to the foot with its normals: denser where it bends
     hw, yb, yt = AR(z); C_ = lambda a: (abs(math.sin(a)) ** .80 * hw, yb + (yt - yb) * abs(math.cos(a)) ** .72, z); F_ = [C_(i / 600 * math.pi / 2) for i in range(600)] + [(hw, yb, z)]
@@ -56,11 +55,11 @@ def rivets(z, dz, r, m, every=.055, skip=.05): # heads along the inside of a fra
         if s >= nx: nx += every; bolt(SIDE, (q[0] + r * qn[0], q[1] + r * qn[1], bend(z, q[1]) + dz), mul(qn, -1), .0027, .0016, m)
 hoop(-1.10, -1.137, -1.0815, -.0215, .017, .005, L40); hoop(-1.10, -1.0785, -1.036, -.0245, .018, .006, L40); hoop(-1.10, -1.090, -1.070, -.0165, .010, .003, 3, 22, 1)
 rivets(-1.10, .038, -.0245, 52)
-hoop(-.02, -.054, -.0215, -.0245, .018, .006, L40); hoop(-.02, -.0185, .022, -.0215, .018, .006, L40); hoop(-.02, -.030, -.010, -.0165, .010, .003, 3, 22, 1); rivets(-.02, -.018, -.0245, 52)
-hoop(.40, .382, .418, -.0155, .014, .005, L40, 20); hoop(.98, .960, .996, -.0145, .014, .005, L40, 12, 1)
-rg = [(0, AR(z)[2], z) for z in (-1.07, -.84, -.60, -.31, -.02, .05, .12, .19, .26, .33, .40, .50, .60, .70, .80, .90, .98)]; lo(D, sweep(rg, rrect(-.017, .017, -.0175, .012, .005), (0, 1, 0)), L40, 1, crease=.6)
+hoop(CR, CR - .036, CR - .0035, -.0245, .018, .006, L40); hoop(CR, CR - .0005, CR + .040, -.0215, .018, .006, L40); hoop(CR, CR - .012, CR + .008, -.0165, .010, .003, 3, 22, 1); rivets(CR, -.012, -.0245, 52)
+hoop(CT, CT - .020, CT + .016, -.0145, .014, .005, L40, 12, 1)
+rg = [(0, AR(z)[2], z) for z in (-1.07, -.84, -.60, -.37, -.15, -.05, .05, .15, CR, .40, .50, .60, CT)]; lo(D, sweep(rg, rrect(-.017, .017, -.0175, .012, .005), (0, 1, 0)), L40, 1, crease=.6)
 # rail: padded edge of the cockpit, on it the lower frame of the canopy
-SZ_ = [-1.16, -1.10, -1.0, -.9, -.8, -.7, -.6, -.5, -.4, -.3, -.2, -.1, 0, .08, .16, .24, .32, .40, .48, .56, .64, .72, .80, .88, .97]
+SZ_ = [-1.16, -1.10, -1.0, -.9, -.8, -.7, -.6, -.5, -.4, -.3, -.2, -.1, 0, .08, .16, .24, CR, .37, .44, .51, .58, .65, CT - .01]
 def rail_(prof, zs, out=0): return [[(AR(z)[0] + (dx), AR(z)[1] + dy, z) for dx, dy in prof] for z in zs]
 PAD = -.70 # behind this the edge is padded, in front of it bare metal
 lo(SIDE, rail_([(.003, .0100), (.003, .0174), (-.003, .0176), (-.0080, .0168), (-.0128, .0137), (-.0160, .0088), (-.0174, .003), (-.0170, -.003), (-.0140, -.0100), (-.0085, -.0170), (.002, -.0305), (.024, -.062)], [z for z in SZ_ if z <= PAD]), L40, crease=.3, k=4)
@@ -99,7 +98,7 @@ for i in (4, 12):
     p, q = lip(-1.0250, -.0055)[i], lip(-1.0250, -.0055)[i + 1]; tu(SIDE, [p, mix(p, q, .5), q], .0200, L40, 18) # clips
 lo(SIDE, [[pane(x, Q0 - .012, .050) for x in (0, .05, .10, .16)], [add(pane(x, Q0 - .012, .050), (0, -.055, -.004)) for x in (0, .05, .10, .16)]], L40)
 # ---------------------------------------------------------------- board beside the instruments, floor, bulkheads
-pw = [(322, 110), (331, 190), (339, 260), (345, 330), (350, 400), (352, 470), (352, 560)]
+pw = [(258, 66), (262, 140), (266, 200), (266, 260), (262, 322), (324, 324), (324, 420), (324, 560)]
 lo(SIDE, [[P.at(370 + x - 7, y, -8), P.at(370 + x + 25, y, -8), (lambda q: (side(q[2], q[1], -.018), q[1], q[2]))(P.at(370 + x, y, -8))] for x, y in pw], L40)
 FY = -.247; flo = lambda z: FY if z > -.86 else FY - (-.86 - z) ** 1.35 * .245
 FZ_ = [.33, -.86, -.92, -.98, -1.05, -1.12, -1.20, -1.27, -1.335]; lo(SIDE, [[(0, flo(z), z), (.16, flo(z), z), (.34 if z > -1.0 else .52, flo(z), z)] for z in FZ_], L40)
@@ -117,16 +116,12 @@ def rear(z):
     k = sm(.11, .33, z); hw, yb, _ = AR(z); X_ = hw + .004; lo_, hi = 0, 1.5
     for _ in range(40): m = (lo_ + hi) / 2; lo_, hi = (m, hi) if hull.point(z, m, .016)[0] < X_ else (lo_, m)
     return [(lerp(X_ * i / 8, h[0], k), lerp(.384, h[1], k), z) for i in range(9) for h in [hull.point(z, lo_ * i / 8, .016)]]
-lo(SIDE, [rear(z) for z in (.096, .12, .15, .18, .21, .24, .27, .30, .34, .42, .55, .70, .85, 1.0)], L40)
-for i in (2, 5): lo(SIDE, sweep([add(rear(z)[i], (0, -.001, 0)) for z in (.30, .36, .45, .6, .75, .95)], [(-.009, 0), (-.007, .007), (.007, .007), (.009, 0)], (0, 1, 0)), 52, crease=.8)
+lo(SIDE, [rear(z) for z in (.096, .12, .15, .18, .21, .24, .27, .30, .34, .40, .48, .56, .64, .74)], L40)
+for i in (2, 5): lo(SIDE, sweep([add(rear(z)[i], (0, -.001, 0)) for z in (.30, .36, .43, .5, .58, .68)], [(-.009, 0), (-.007, .007), (.007, .007), (.009, 0)], (0, 1, 0)), 52, crease=.8)
 # ---------------------------------------------------------------- consoles
 CS = [(.327, -.36), (.327, -.10), (.327, .055), (.3278, .0605), (.3302, .0655), (.334, .0692), (.339, .0705), (.36, .0705), (.42, .0705)]
 cons = lambda zs_, cs=CS: [[(x, y, z) for x, y in cs] + [(side(z, .0705, -.018), .0705, z)] for z in zs_]
-ZT = (-.4465, -.2735); mir = lambda rs: [[(-p[0], p[1], p[2]) for p in r] for r in rs]; lo(D, cons((-1.04, -.70, -.35, 0, .105)), L40, crease=.75, k=4)
-for q in ((-1.04, -.70, ZT[0]), (ZT[1], 0, .105)): lo(D, mir(cons(q)), L40, crease=.75, k=4) # on the left there is a notch for the trim wheel
-lo(D, mir([[(x, y, z) for x, y in ((.327, -.36), (.327, -.10), (.327, .026), (.3285, .028))] for z in ZT]), L40, crease=.75, k=4)
-lo(D, mir([[(x, y, z) for x, y in ((.3285, .028), (.3560, .028), (.3560, .0705))] for z in ZT]), 3, crease=.9, k=4); lo(D, mir([[(x, .0705, z) for x in (.3560, .40)] + [(side(z, .0705, -.018), .0705, z)] for z in ZT]), L40, k=4)
-for z in ZT: lo(D, mir([[(x, y, z) for y in (.026, .0540, .0690)] for x in (.3275, .3560)]), 3)
+mir = lambda rs: [[(-p[0], p[1], p[2]) for p in r] for r in rs]; lo(SIDE, cons((-1.04, -.70, -.35, 0, .105)), L40, crease=.75, k=4)
 for z in (-.905, -.585, -.235): lo(SIDE, [[(.3262, y, z + d) for y in (-.235, .045)] for d in (-.0014, .0014)], 3) # joints of the side panels
 for z in (-.98, -.83, -.66, -.51, -.31, -.16, -.02):
     for y in (.035, -.225): bolt(SIDE, (.327, y, z), (-1, 0, 0), .0032, .0018, 52)
@@ -211,21 +206,30 @@ def board(o, z, holes, plates, th): # sheet with round holes and rectangular ope
 def slot_(x, y, z, r=2.2, m=4, a=.6): # slotted screw
     n = 9; cl([[P.at(x + q * math.cos(i / n * 2 * math.pi), y + q * math.sin(i / n * 2 * math.pi), z + h) for i in range(n)] for q, h in ((r, 0), (r * .95, .7), (r * .55, 1.15))], m, 1, 2, .5); c, s = math.cos(a), math.sin(a)
     w('quad ' + ' '.join(rn(v, 4) for u, v_ in ((-.9, -.17), (.9, -.17), (.9, .17), (-.9, .17)) for v in P.at(x + (u * c - v_ * s) * r, y + (u * s + v_ * c) * r, z + 1.3)) + ' 3')
-def flange(x, y, r, z, wave=0): # black flange of an instrument with its four lugs
+def flange(x, y, r, z, wave=0, wide=0): # black flange of an instrument with its four lugs
     a = r + .5; O_ = [(a + max(0, -math.cos(4 * t)) ** 1.3 * a * .235, t) for t in [i / 48 * 2 * math.pi for i in range(48)]]; ro = lambda k, zz: [P.at(x + (q - k) * math.cos(t), y + (q - k) * math.sin(t), zz) for q, t in O_]
     cl([ro(0, z), ro(0, z + 1.5), ro(.7, z + 2.1), [P.at(x + (r - 1.2) * math.cos(t), y + (r - 1.2) * math.sin(t), z + 2.1) for _, t in O_]], 3, 1, crease=.7)
     for i in range(4): t = math.pi / 4 + i * math.pi / 2; slot_(x + a * 1.115 * math.cos(t), y + a * 1.115 * math.sin(t), z + 2, 2.3, 4, .5 + i * 1.9 + x)
+    if wide: cl([[P.at(x + (R_ + k * math.cos(18 * t)) * math.cos(t), y + (R_ + k * math.cos(18 * t)) * math.sin(t), h) for t in [i / 144 * 2 * math.pi for i in range(144)]] for R_, k, h in ((a + wide - .4, 1.3, z + 1), (a + wide, 1.3, 5), (a + wide - 1.2, 1.1, 6), (a + 2, 0, 6), (r - 1.6, 0, 5.4))], 3, 1, crease=.75) # wide ring of the horizon
     if wave: cl([[P.at(x + (R_ + k * math.cos(wave * t)) * math.cos(t), y + (R_ + k * math.cos(wave * t)) * math.sin(t), h) for t in [i / 120 * 2 * math.pi for i in range(120)]] for R_, k, h in ((a + 2.6, .9, z + 2), (a + 2.6, .9, 5.2), (a + 1.6, .7, 5.9), (r - 1.6, 0, 5.9))], 3, 1, crease=.75) # knurled ring to turn
-G1 = [(145, 112, 36), (229, 112, 36), (313, 112, 36), (145, 214, 36), (229, 214, 36), (313, 214, 36)]; G2 = [(437, 98, 33), (517, 98, 33), (437, 177, 28), (517, 177, 28), (437, 244, 22), (517, 244, 22), (591, 214, 31), (598, 138, 24), (229, 332, 34), (145, 332, 28), (313, 332, 28)]; hl = lambda g_: [(x, y, r + 3.1) for x, y, r in g_]
-BF = [(128, 61), (350, 61), (362, 74), (362, 268), (348, 286), (112, 286), (97, 270), (90, 112), (112, 74)]
-LB = [(421, 54, 453, 61.3), (499, 54, 535, 61.3), (578, 249.8, 604, 270), (422, 302, 618, 382), (334, 11.5, 406, 20.5), (278, 402, 462, 435), (633, 302, 677, 310.5)]
-ins = [(370 + (x - 370) * .993, clamp(y, 1.5, 496)) for x, y in O]; board(ins, 1.3, hl(G1 + G2), LB, 1.3); board(BF, 3.0, hl(G1), [], 1.7)
-for x, y, r in G1: flange(x, y, r + 3.4, 3.0, 20 if (x, y) in ((229, 112), (229, 214)) else 0)
+G1 = [(*SPD, RS), (*HOR, RH), (*VSI, RM), (*ALT, RM), (*CMP, RM), (*AFN, 23)]; G2 = [(*q, 33) for q in (RP1, RP2)] + [(*q, RK) for q in (GT1, GT2, IP1, IP2, OL1, OL2, FU1, FU2, CLK)]; hl = lambda g_: [(x, y, r + 3.1) for x, y, r in g_]
+BF = [mm(*q) for q in ((640, 32), (985, 36), (1200, 92), (1395, 185), (1428, 225), (1440, 300), (1336, 890), (1322, 920), (1295, 935), (395, 931), (362, 918), (345, 885), (192, 330), (196, 270), (238, 160), (300, 118))]
+LB = [(x - 19, y + 26.4, x + 19, y + 32.4) for x, y in (GT1, GT2, IP1, IP2)] + [((FU1[0] + FU2[0]) / 2 - 22, FU1[1] + 26, (FU1[0] + FU2[0]) / 2 + 22, FU1[1] + 32)]
+bc = mm(1150, 700); ins = [(bc[0] + (x - bc[0]) * .993, bc[1] + (y - bc[1]) * .993) for x, y in O]; board(ins, 1.3, hl(G1 + G2) + [(*LFU, 4.6)], LB, 1.3); board(BF, 3.0, hl(G1), [], 1.7)
+for x, y, r in G1: flange(x, y, r + 3.4, 3.0, 20 if (x, y) == CMP else 0, 11 if (x, y) == HOR else 0)
 for x, y, r in G2: flange(x, y, r + 3.4, 1.3)
-for i, (x, y) in enumerate(((186, 68), (272, 68), (352, 164), (103, 164), (120, 276), (340, 276))): slot_(x, y, 3.0, 3, 40, .4 + i)
-for x, y, a, b in ((46, 206, 40, 54), (34, 268, 46, 50), (34, 326, 62, 62), (640, 190, 46, 48), (642, 246, 46, 46)): # blank covers where other marks had their instruments
-    cl([[P.at(x + px, y + py, z) for px, py in rrect(i, a - i, i, b - i, 1.6, 1)] for z, i in ((1.3, 0), (2.4, 0), (2.8, .4))], 44, 1, 2, .7)
-    for i, (px, py) in enumerate(((5, 5), (a - 5, 5), (a - 5, b - 5), (5, b - 5))): slot_(x + px, y + py, 2.7, 2, 4, x + i)
+for i, q in enumerate(((560, 108), (1064, 108), (1275, 890), (400, 885))): slot_(*mm(*q), 3.0, 3, 40, .4 + i)
+def pturn(x, y, rows, m, n=20, cap=2): cl([[P.at(x + r * math.cos(i / n * 2 * math.pi), y + r * math.sin(i / n * 2 * math.pi), z) for i in range(n)] for z, r in rows], m, 1, cap, .5) # turned part on the board
+def pbox(x, y, a, b, z0, z1, m, r=1.6): cl([[P.at(x + px, y + py, z) for px, py in rrect(-a / 2 + i, a / 2 - i, -b / 2 + i, b / 2 - i, r, 1)] for z, i in ((z0, 0), (z1 - .4, 0), (z1, .4))], m, 1, 2, .7)
+for (x, y), a, b in ((mm(1473, 722), 48, 50), (mm(2165, 722), 46, 50), (mm(228, 955), 56, 48), (mm(565, 1155), 74, 68)): # blank covers
+    pbox(x, y, a, b, 1.3, 2.8, 44)
+    for i, (px, py) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1))): slot_(x + px * (a / 2 - 5), y + py * (b / 2 - 5), 2.7, 2, 4, x + i)
+x, y = mm(865, 1085); pbox(x, y, 62, 66, 1.3, 9, 3); pbox(x, y, 17, 64, 9, 11, 44) # counters of the ammunition, not connected
+for q in (-20.5, 20.5): pbox(x + q, y + 3, 7, 44, 9, 9.6, 44, 1); pbox(x + q, y + 14, 3.2, 20, 9.6, 10, 7, .8); pturn(x + q, y - 25, [(9, 4), (11, 3.6)], 3, 14); pturn(x + q, y + 28.5, [(9, 3), (13, 2.7)], 3, 12)
+pbox(x, y - 22, 11, 4, 11, 11.6, 7, 1); pbox(x, y + 24, 11, 4, 11, 11.6, 7, 1); pbox(x, y, 6, 14, 11, 13, 3, 1)
+for q in (748, 830, 912, 993): pturn(*mm(q, 1262), [(1.3, 5), (5, 5), (6, 4.2), (6.2, 3.4)], 3); pturn(*mm(q, 1262), [(5.6, 3.6), (7.2, 2.4), (7.6, 1)], 44)
+pturn(*LFU, [(1.3, 6.2), (5, 6), (5.6, 5), (1.2, 4.4)], 3, 24, 0)
+x, y = mm(2010, 1228); pturn(x, y, [(1.3, 7), (3, 6.4), (3.1, 3.2), (16, 3.2)], 3); cl([[P.at(x + 6 + q * u, y + 7 + b, 15 + h) for q, h, b in [(1, 6 * math.cos(t), 5 * math.sin(t)) for t in [i / 14 * 2 * math.pi for i in range(14)]]] for u in (-24, -23, 0, 23, 24)], 3, 1, 3, .5) # pull handle
 INK, PLT = '#c9c8bc', '#4d5156'
 class Pl: # plate on a console: x0 its left edge, z0 its front edge, millimetres from there to the right and to the back; black: a box let into the console
     n = 0
@@ -243,7 +247,7 @@ def turn_(c, n, rows, mat, seg=20, cap=2, lobes=0, depth=0, crease=.5): # turned
 W0 = -.474
 # left, in front: the console rises to the instrument panel. On the slope the handles of the two fuel cocks, oxygen gauge, switch box, oxygen valve
 WY, WZ = (.0705, .305), (-.914, -1.032); wz = lambda y: lerp(WZ[0], WZ[1], (y - WY[0]) / (WY[1] - WY[0])); ED = norm((0, WY[0] - WY[1], WZ[0] - WZ[1])); EN = norm((0, -ED[2], ED[1])); EN = EN if EN[2] > 0 else mul(EN, -1)
-def edge_(y): h = (.485 - y) * 1000 / .995; return (span(O, clamp(h, 0, 498))[1] - 370) / 1000 + .001 # where the instrument panel ends
+def edge_(y): return lerp(.327, .296, clamp((y - WY[0]) / (WY[1] - WY[0]), 0, 1)) # inner edge of the slope beside the instrument panel
 YS_ = [WY[0] + (WY[1] - WY[0]) * i / 7 for i in range(8)]
 cl([[(-lerp(edge_(y), side(wz(y), y, -.016), k), y, wz(y)) for k in (0, .5, 1)] for y in YS_], 40); cl([[(-edge_(y), y, wz(y)) for y in YS_], [(-edge_(y), y, wz(y) - .004 if i else -.99) for i, y in enumerate(YS_)], [(-edge_(y) - .001, y, -1.05) for y in YS_]], 40, crease=.8)
 on = lambda x, y, h=0: add((x, y, wz(y)), mul(EN, h))
@@ -255,15 +259,34 @@ w('line #b9b38f .9 2 22 22 9.5 19', *['cylinder 22 22 %s %s %s %s 3 28 0 22 22' 
 p = Pl(0, 0, 44, 48, 400, 16, '#17181a', on(-.4030, .1600), ED, 5, (1, 0, 0)); p.scr(4.5); cyl(14, 22, 7, 6, 0, 2.5, 3, 18); w('cylinder 14 22 1.7 1.5 2 15 4 8 0 12 27', 'cylinder 12 27 2.6 3.4 14 20 3 12 1 11 29'); cyl(31, 14, 5.4, 5, 0, 5, 3, 18); w('circle 31 14 3 #38220c #5a5a55 .5'); cyl(30, 31, 8.4, 8.4, 0, 1.6, 4, 22); cyl(30, 31, 7.4, 6.6, 1.6, 6, 3, 22)
 turn_(on(-.4120, .0930), EN, [(0, .0105), (.016, .0105)], 40, 18, 0); turn_(on(-.4120, .0930, .016), EN, [(0, .013), (.002, .0165), (.0105, .0165), (.013, .014)], 52, 40, 2, 5, .16); turn_(on(-.4120, .0930, .029), EN, [(0, .0085), (.0008, .008)], 4, 18); turn_(on(-.3680, .0935, .0006), EN, [(0, .0135), (.0002, .0130)], 3, 24)
 # in front of the levers: pressure of the hydraulics, four knurled buttons (gear and flaps), three position lights in black holders
-p = Pl(-.44, -1.02, 20, 10, 16, 780, '#a8901a', (-.44, .02, -1.02)); YEL = 'sq %s 42 ' + '%s %s ' * 4 % ((96 / 4096, 820 / 4096) * 4) # a patch of yellow in the picture, for the bands of the throttles
-p = Pl(W0, -.912, 132, 43, 16, 420); cyl(24, 21.5, 20.5, 20, 0, 3, 52, 28); w('circle 24 21.5 16.5 #0c0d0e', *['line %s .8 2 %s' % (INK, ' '.join(rn(v, 1) for v in (24 + 15.5 * math.sin(a), 21.5 - 15.5 * math.cos(a), 24 + 12.5 * math.sin(a), 21.5 - 12.5 * math.cos(a)))) for a in [-2.2 + i * .55 for i in range(9)]], 'line #b9b38f .9 2 24 21.5 14 28'); p.t('KG/CM2', 24, 31.5, 2.2).t('80', 24, 11.5, 2.6).t('40', 15.5, 15, 2.6).t('120', 32.5, 15, 2.6)
-w('face 6 3.5 36 36 3.2 61', *['cylinder 24 21.5 %s %s %s %s 52 28 0 24 21.5' % q for q in ((18.5, 18.5, 0, 4.6), (18.5, 17, 4.6, 4.6), (17, 16.6, 4.6, .3))])
-for i, (x, y) in enumerate(((60, 11), (60, 32), (79, 11), (79, 32))): cyl(x, y, 3, 3, 0, 9, 4, 12, 0); cyl(x, y, 5.4, 5.4, 9, 18, 52, 18); cyl(x, y, 4.7, 4.5, 18, 18.7, 18 if y < 20 else 47, 18)
-for i in range(3):
-    x = 95 + i * 12; w('block %s 3 11.4 37 0 4 3 3' % rn(x - 5.7, 1), 'block %s 11 5 21 4 4.2 44 44' % rn(x - 2.5, 1)); [w('block %s %s 4.4 4.2 4.2 4.5 15 15' % (rn(x - 2.2, 1), y)) for y in (12, 27)]; [cyl(x, y, 1.6, 1.4, 4, 4.8, 4, 8) for y in (6.5, 36.5)]
-p = Pl(W0, -.868, 132, 137, 1088, 16); p.t('KLAPPEN', 27, 14, 4.4).t('FAHRWERK', 93, 14, 4.4).t('0°', 40, 48, 3.6).t('20°', 40, 68, 3.6).t('55°', 40, 88, 3.6).t('EIN', 110, 48, 3.6).t('AUS', 110, 92, 3.6)
-for x in (22, 89): w('fill %s 30 8 78 #0a0b0c' % rn(x - 4, 1)); [w('block %s 28 2 82 0 1.6 40 40' % rn(x + d, 1)) for d in (-6.5, 4.5)]
-p = Pl(W0, -.730, 132, 226, 2160, 16); p.t('VOLL', 24, 60, 3.6).t('LEER', 24, 166, 3.6).line(38, 60, 44, 60).line(38, 166, 44, 166)
+p = Pl(-.44, -1.02, 20, 10, 16, 780, '#a8901a', (-.44, .02, -1.02)); w('fill 0 0 6 10 #a8901a', 'fill 7 0 6 10 #b41c14', 'fill 14 0 6 10 #d6d4c8'); COL = lambda i: 'sq %s 42 ' + '%s %s ' * 4 % (((16 + (3 + 7 * i) * 8) / 4096, 820 / 4096) * 4); YEL = COL(0) # patches of yellow, red and white in the picture, for painted bands
+def band(x, y, r, a0, a1, c): # painted mark on the ring of an instrument, degrees from the top
+    n = max(2, round((a1 - a0) / 9)); q = lambda a, r_: P.at(x + r_ * math.sin(a * D_), y - r_ * math.cos(a * D_), 6.1)
+    for i in range(n): a, b = lerp(a0, a1, i / n), lerp(a0, a1, (i + 1) / n); w(COL(c) % nums(*q(a, r + .7), *q(a, r + 2.7), *q(b, r + 2.7), *q(b, r + .7)) + nums(*P.n, *P.n))
+D_ = math.pi / 180
+for q in (RP1, RP2): band(*q, 33, -150, -11, 2); band(*q, 33, -11, 128, 1)
+for q in (GT1, GT2): band(*q, RK, -70, -4, 2); band(*q, RK, -4, 70, 1)
+for q in (IP1, IP2): band(*q, RK, -100, 48, 2); band(*q, RK, 48, 260, 1)
+for q in (FU1, FU2): band(*q, RK, -62, -30, 1); band(*q, RK, -30, 62, 2); band(*q, RK, 62, 298, 0)
+# needle and ball in the horizon, cut out of the picture of the panel
+def cut_(at, src, pts_, k=1): w('quaduv ' + ' '.join(nums(*P.at(at[0] + x * k, at[1] + y * k, z)) for x, y, z in pts_) + ' 8 ' + ' '.join('%.5f %.5f' % P.uv(src[0] + x, src[1] + y) for x, y, _ in pts_))
+for i in range(10): a, b = [-.46 + .92 * (i + q) / 10 for q in (0, 1)]; cut_(HOR, TB, [(RH * R_ * math.sin(t), RH * (-.55 + R_ * math.cos(t)), 1.2) for R_, t in ((1.075, a), (1.265, a), (1.265, b), (1.075, b))])
+cut_((HOR[0], HOR[1] - RH * .56), TB, [(RH * x, RH * y, 1.2) for x, y in ((-.40, -.70), (.40, -.70), (.40, -.42), (-.40, -.42))], .5)
+p = Pl(W0, -.912, 132, 182, 1088, 16, px=6); gx, gy = 34, 27; cyl(gx, gy, 20.5, 20, 0, 3, 52, 28); w('circle %d %d 16.5 #0c0d0e' % (gx, gy), *['line %s .8 2 %s' % (INK, ' '.join(rn(v, 1) for v in (gx + 15.5 * math.sin(a), gy - 15.5 * math.cos(a), gx + 12.5 * math.sin(a), gy - 12.5 * math.cos(a)))) for a in [-2.2 + i * .55 for i in range(9)]], 'line #b9b38f .9 2 %d %d %d %d' % (gx, gy, gx - 2, gy - 13)); p.t('KG/CM2', gx, gy + 10, 2.2).t('80', gx, gy - 10, 2.6).t('40', gx - 8.5, gy - 6.5, 2.6).t('120', gx + 8.5, gy - 6.5, 2.6)
+w('face %d %d 36 36 3.2 61' % (gx - 18, gy - 18), *['cylinder %d %d %s %s %s %s 52 28 0 %d %d' % (gx, gy, *q, gx, gy) for q in ((18.5, 18.5, 0, 4.6), (18.5, 17, 4.6, 4.6), (17, 16.6, 4.6, .3))])
+tex = lambda x0, z0, h, src, k: lambda x, y: ((x0 + x * k / 1000, h, z0 + y * k / 1000), P.uv(src[0] + x, src[1] + y)) # a piece of the picture of the panel lying on a console
+def lay(T_, *q): w('quaduv ' + ' '.join(nums(*T_(*c)[0]) for c in q) + ' 8 ' + ' '.join('%.5f %.5f' % T_(*c)[1] for c in q))
+for i in range(3): # position lights of the three wheels: red when up, green when down
+    x = 87 + i * 14; w('block %s 5 13 54 0 4 3 3' % rn(x - 6.5, 1)); [cyl(x, y, 1.7, 1.5, 4, 4.8, 4, 8) for y in (9.5, 54.5)]; w('block %s 16 6 32 4 4.2 44 44' % rn(x - 3, 1))
+    for y, q in ((21, -12), (43, 12)): lay(tex(W0 + x / 1000, -.912 + y / 1000, .0742 + .0046, (WL_[i][0], WL_[i][1] + q), .9), (-2.6, -2.6), (2.6, -2.6), (2.6, 2.6), (-2.6, 2.6))
+w('block 82 72 3 24 0 20 40 40', 'block 70 82 27 3 0 1.5 40 40') # guard between the two pairs of buttons
+TX_, TY_ = 104, 146; T_ = tex(W0 + TX_ / 1000, -.912 + TY_ / 1000, .0742 + .0022, TRM, 1); n = 24
+for i in range(0, n, 2): lay(T_, (0, 0), *[(19.6 * math.cos((i + q) / n * 2 * math.pi), 19.6 * math.sin((i + q) / n * 2 * math.pi)) for q in (0, 1, 2)])
+def flp_(x, y, r, z0, z1, m=3): cl([[(W0 + (x + q * math.cos(t)) / 1000, .0742 + h, -.912 + (y + q * math.sin(t)) / 1000) for q, t in [((r + max(0, -math.cos(4 * t)) ** 1.3 * r * .25) * k, t) for t in [i / 48 * 2 * math.pi for i in range(48)]]] for h, k in ((z0, 1), (z1, 1), (z1 + .0006, .97))], m, 1, 2, .6)
+flp_(TX_, TY_, 23, 0, .0014); w(*['cylinder %d %d %s %s %s %s 3 30 0 %d %d' % (TX_, TY_, *q, TX_, TY_) for q in ((22.4, 22.4, 0, 5), (22.4, 21, 5, 5.8), (21, 19.6, 5.8, 2.2))]); [cyl(TX_ + 20.6 * a, TY_ + 20.6 * b, 2.4, 2, 2, 3.2, 4, 10) for a in (-1, 1) for b in (-1, 1)]
+flp_(54, 150, 14, 0, .003, 52); cyl(54, 150, 11, 10.5, 3, 5, 52, 24); cyl(54, 150, 7.5, 7, 5, 6.5, 4, 20)
+p = Pl(0, 0, 66, 7, 16, 880, '#0c0d0e', (-.3415, .0752, -.732), (1, 0, 0), 1, (0, 0, -1), 8); w('frame .5 .5 65 6 %s .4' % INK); p.t('SCHWANZLASTIG←→KOPFLASTIG', 33, 3.6, 2.9)
+p = Pl(W0, -.728, 132, 224, 2160, 16); w('fill 121 40 5.4 124 #08090a', 'block 118.6 38 2 128 0 1.2 40 40'); p.t('VOLL', 24, 60, 3.6).t('LEER', 24, 166, 3.6).line(38, 60, 44, 60).line(38, 166, 44, 166)
 for x in (59.5, 99.5): w('fill %s 52 11 122 #08090a' % rn(x - 5.5, 1)); [w('block %s 50 2.4 126 0 1.8 40 40' % rn(x + d, 1)) for d in (-8, 5.6)]
 w('block 48 40 63 9 0 2.4 40 40', 'block 48 177 63 12 0 2.6 40 40'); [cyl(x, y, 4, 3.6, 2.6, 3.6, 40, 14) for x, y in ((54, 183), (105, 183), (54, 44.5), (105, 44.5))]
 for i in range(4): cyl(12 + i % 2 * 108, 24 + i // 2 * 190, 3.6, 3.2, 0, 1.2, 40, 12)
@@ -271,10 +294,10 @@ for i in range(4): cyl(12 + i % 2 * 108, 24 + i // 2 * 190, 3.6, 3.2, 0, 1.2, 40
 TQ = [(-.62 + math.sin(a) * r, .040 + math.cos(a) * r) for i in range(61) for a, r in [(-1.0 + i / 60 * 2, .058 - .011 * (.5 + .5 * clamp(3 * math.sin(i / 60 * 2 * math.pi * 7), -1, 1)))]]; cl([[(-.4000, y, z) for z, y in TQ], [(-.3895, y, z) for z, y in TQ]], 40, 0, crease=.6)
 for x in (-.4000, -.3895): cl([[(x, y, z) for z, y in TQ], [(x, .060, clamp(z, -.655, -.585)) for z, y in TQ]], 40, 0, crease=.9)
 # behind the throttles a bare board: crank wheel and red handwheel. No labels are known for them
-p = Pl(W0, -.501, 104, 262, 16, 1120, px=4); p.t('KOPFLASTIG ↑', 56, 34, 3.4).t('SCHWANZLASTIG ↓', 56, 42, 3.4); w('fill 30 160 26 60 #08090a'); [cyl(x, y, 3.8, 3.2, 0, 2.4, 52, 10) for x, y in ((12, 154), (12, 226), (72, 226), (72, 154), (90, 12), (12, 12))]
+p = Pl(W0, -.501, 132, 262, 16, 1120, px=4); w('fill 30 160 26 60 #08090a'); [cyl(x, y, 3.8, 3.2, 0, 2.4, 52, 10) for x, y in ((12, 154), (12, 226), (72, 226), (72, 154), (120, 12), (12, 12), (120, 250))]
 turn_((-.430, .0742, -.315), (.10, 1, .16), [(0, .0075), (.030, .0075), (.0301, .010), (.034, .010), (.0345, .033), (.0335, .0355), (.0335, .0375), (.0475, .0375), (.0480, .0360), (.037, .0345), (.0365, .004)], 52, 40, 2, 0, 0, .6)
 HN_ = norm((.10, 1, .16)); hp_ = add((-.430, .0742, -.315), mul(HN_, .037)); tu(D, [add(add(hp_, (.004, 0, .022)), mul(HN_, h)) for h in (0, .012, .0125, .034, .036)], [.0035, .0035, .0055, .0068, .005], 4, 14)
-p = Pl(W0, -.236, 132, 226, 460, 1120, px=4); [cyl(x, y, 3.6, 3.2, 0, 1.2, 40, 12) for x, y in ((10, 10), (122, 10), (10, 214), (122, 214), (122, 112))]
+p = Pl(W0, -.236, 132, 226, 560, 1120, px=4); [cyl(x, y, 3.6, 3.2, 0, 1.2, 40, 12) for x, y in ((10, 10), (122, 10), (10, 214), (122, 214), (122, 112))]
 turn_((-.425, .0742, -.155), (.06, 1, .22), [(0, .021), (.004, .021), (.0045, .017), (.017, .015)], 40, 6, 0, crease=.9); turn_((-.425, .0742, -.155), (.06, 1, .22), [(.016, .011), (.020, .017), (.0205, .032), (.022, .0385), (.0255, .0400), (.0290, .0385), (.0305, .034), (.0295, .017), (.0240, .013), (.0240, .008)], 18, 40, 0, 0, 0, .3); turn_((-.425, .0742, -.155), (.06, 1, .22), [(.0235, .013), (.0285, .008), (.029, .006)], 44, 20)
 # red placard on the wall and the seams of rivets beside it
 WL = lambda z, y, g_=-.0232: (-side(z, y, g_), y, z); wd_ = norm(sub(WL(-.72, .165), WL(-.72, .240))); p = Pl(0, 0, 118, 62, 16, 2200, '#8e1512', add(WL(-.655, .238), (.002, 0, 0)), wd_, .6, (0, 0, -1), 6); w('frame 4 4 110 54 #d8d2c4 1'); p.t('BEI FAHRWERKS-', 59, 15, 6.5, 0, '#d8d2c4').t('FUNKTIONSUNTERBRECHUNG', 59, 30, 5.6, 0, '#d8d2c4').t('ERST AUS', 59, 45, 7, 0, '#d8d2c4')
@@ -292,7 +315,7 @@ for y0, x0, n0 in ((.092, .396, 10), (.171, .376, 11)):
         z = -.955 + i * .0235 + (.006 if i > 5 else 0); w('rbox %s .016 .019 .019 44 .08 0' % nums(x0 - .004, y0 - .001, z)); turn_((x0 - .012, y0 - .004, z + .003), (-1, .12, 0), [(0, .0052), (.011 if (i * 7 + n0) % 5 else .016, .0052), (.012 if (i * 7 + n0) % 5 else .017, .0044)], 15, 14); turn_((x0 - .012, y0 + .0055, z - .0055), (-1, .12, 0), [(0, .0028), (.005, .0028), (.0055, .0022)], 15, 10)
 p = Pl(.330, -.985, 30, 270, 1968, 1920); w('fill 5 118 16 52 #17120b', 'frame 5 118 16 52 #6b5a35 1.4', 'fill 10 123 6 42 #a9a593'); w('block 6 40 16 26 0 1.6 3 3', 'cylinder 14 53 1.8 1.6 1.6 11 4 8 1 14 57')
 # radio: two black boxes let into the board; outside of them two brown knobs, behind them two switches with metal wings and two red buttons
-p = Pl(.330, -.700, 142, 340, 1000, 1920, px=6); [cyl(x, y, 3.6, 3.2, 0, 1.2, 40, 12) for x, y in ((8, 12), (134, 12), (8, 118), (84, 118), (8, 326), (134, 326), (8, 250), (134, 176))]
+p = Pl(.330, -.700, 142, 340, 1100, 1920, px=6); [cyl(x, y, 3.6, 3.2, 0, 1.2, 40, 12) for x, y in ((8, 12), (134, 12), (8, 118), (84, 118), (8, 326), (134, 326), (8, 250), (134, 176))]
 for y, ln in ((38, 72), (140, 104)): w('block 13 %d 66 2 0 1.4 40 40' % (y - 2), 'block 13 %d 66 2 0 1.4 40 40' % (y + ln), 'block 11 %d 2 %d 0 1.4 40 40' % (y - 2, ln + 4), 'block 79 %d 2 %d 0 1.4 40 40' % (y - 2, ln + 4), 'fill 13 %d 66 %d #141414' % (y, ln))
 p.t('KNOPF', 28, 100, 4.4).t('ZIEHEN', 28, 106.5, 4.4); cyl(24, 52, 7.5, 7.5, 0, 1.2, 4, 20); cyl(24, 52, 6, 6, 1.2, 1.4, 3, 20); cyl(52, 50, 5, 4.4, 0, 9, 45, 14); cyl(70, 96, 3.4, 3, 0, 1.4, 4, 12); cyl(20, 74, 3.4, 3, 0, 1.4, 4, 12)
 cyl(46, 80, 12, 11, 0, 3, 3, 24); w('knob 46 80 11 21 35 64 0 13 34 4')
@@ -326,13 +349,14 @@ for n, x in (('thrL', -.415), ('thrR', -.375)):
     ct(spline([(x + s * .008, .070, -.612), (x + s * .008, .110, -.606), (x + s * .007, .140, -.605), (x + s * .007, .158, -.610)], 3), .0055, 40, 12); ct([(x + s * .007, .156, -.610), (x + s * .008, .172, -.614)], .0022, 3, 8)
     w('pivot %s %s .02 -.62 1 0 0' % (n, f(x)))
 w('hot thr -.395 .18 -.62 .055', 'mesh trimW')
-def torus(c, R, r, seg, m, mat): cl([[(c[0] + math.cos(j / m * 2 * math.pi) * r, c[1] + math.cos(i / seg * 2 * math.pi) * (R + math.sin(j / m * 2 * math.pi) * r), c[2] + math.sin(i / seg * 2 * math.pi) * (R + math.sin(j / m * 2 * math.pi) * r)) for j in range(m)] for i in range(seg + 1)], mat, 1, crease=.2)
-torus((-.341, .035, -.36), .0775, .0078, 44, 10, 3); w(c_tube([(-.3455, .035, -.36), (-.3365, .035, -.36)], .0765, 44, 40), c_tube([(-.349, .035, -.36), (-.333, .035, -.36)], .014, 4, 18))
-for a in range(8): q = (.035 + math.cos(a / 8 * 2 * math.pi) * .062, -.36 + math.sin(a / 8 * 2 * math.pi) * .062); w(c_tube([(-.3375, *q), (-.3335, *q)], .0075, 4 if a else 18, 12))
-w('pivot trimW -.34 .035 -.36 1 0 0', 'hot trimw -.33 .06 -.36 .06')
-w('mesh flapLv'); cl(sweep(spline([(-.452, .050, -.80), (-.452, .085, -.80), (-.447, .112, -.80), (-.4405, .126, -.80), (-.4395, .142, -.80)], 3), rrect(-.0070, .0070, -.0016, .0016, .0007, 1), (1, 0, 0)), 40, 1, 3, .7); ct([(-.4480, .143, -.80), (-.4465, .143, -.80), (-.4315, .143, -.80), (-.4300, .143, -.80)], [.0105, .0125, .0125, .0105], 45, 24); ct([(-.4300, .143, -.80), (-.4294, .143, -.80)], .0048, 4, 14); w('pivot flapLv -.455 .04 -.80 1 0 0', 'hot flaps -.455 .13 -.80 .04')
-w('mesh gearLv'); cl(sweep(spline([(-.385, .050, -.80), (-.385, .100, -.80), (-.3875, .118, -.80), (-.3935, .130, -.80), (-.3940, .147, -.80)], 3), rrect(-.0080, .0080, -.0016, .0016, .0007, 1), (1, 0, 0)), 40, 1, 3, .7); ct([(-.3925, .147, -.80), (-.391, .147, -.80), (-.379, .147, -.80), (-.3775, .147, -.80)], [.0145, .0168, .0168, .0145], 18, 30); ct([(-.3775, .147, -.80), (-.3769, .147, -.80)], .0052, 4, 16); w('pivot gearLv -.385 .04 -.80 1 0 0', 'hot gear -.385 .13 -.80 .035')
-sx = P.at(655, 330); w('mesh cabin', c_loft([[P.at(655 + math.cos(i / 32 * 2 * math.pi) * r, 330 + math.sin(i / 32 * 2 * math.pi) * r, z) for i in range(32)] for r, z in ((17, 0), (17, 4), (16, 5))], 3, 2, .4), 'mesh mag', c_loft([[P.at(655 + x, 330 + y, z) for x, y in rrect(-4 + i, 4 - i, -14 + i, 14 - i, 3 - i)] for z, i in ((4, 0), (14.5, 0), (16, 1.2))], 4, 2, .6), 'pivot mag ' + nums(*sx) + ' ' + nums(*P.n), 'hot eng ' + nums(*P.at(655, 330, 8)) + ' .024'); g.append('text "ANLASSER" 655 306 4.4')
+al = spline([(-.3505, .050, -.640), (-.3505, .078, -.655), (-.3505, .083, -.690), (-.3508, .088, -.722), (-.3515, .098, -.743), (-.3545, .115, -.752), (-.3570, .132, -.753)], 3); up_ = [norm(cross((1, 0, 0), sub(al[min(i + 1, len(al) - 1)], al[max(i - 1, 0)]))) for i in range(len(al))]
+cl(sweep(al, rrect(-.0016, .0016, -.0085, .0085, .0007, 1), up_), 40, 1, 3, .7); ct([(-.3645, .135, -.753), (-.363, .135, -.753), (-.349, .135, -.753), (-.3475, .135, -.753)], [.0145, .0168, .0168, .0145], 18, 30); ct([(-.3475, .135, -.753), (-.3469, .135, -.753)], .0052, 4, 16) # lever of the tailplane: slides in its slot
+w('hot trimw -.356 .135 -.753 .024')
+# gear (outer pair) and flaps (inner pair): the red button is up, the blue one down; the one that was pressed last stays in
+for nm, x, y, m in (('gearU', 58, 74, 18), ('gearD', 56, 97, 47), ('flapU', 107, 76, 18), ('flapD', 105, 99, 47)):
+    x, z = W0 + x / 1000, -.912 + y / 1000; w('mesh ' + nm); ct([(x, .062, z), (x, .0835, z)], .0036, 4, 12, 0); ct([(x, .0835, z), (x, .0842, z), (x, .0958, z), (x, .0965, z)], [.0056, .0063, .0063, .0056], 52, 20); ct([(x, .0964, z), (x, .0970, z)], .0054, m, 20); w('hot %s %s .015' % (nm[:4] if nm[0] == 'g' else 'flaps', nums(x, .092, z)))
+w('mesh cabin'); x, y = SWI; pbox(x, y, 19, 52, 1.3, 7, 3, 2.5); pbox(x, y + 5, 11, 22, 7, 7.5, 44, 1.2); [slot_(x, y + q, 6.8, 2.6, 4, q) for q in (-20, 21)]; pturn(x, y - 11, [(7, 1.8), (8, 1.5)], 44, 10)
+w('mesh mag'); cl([[P.at(x + px, y + 5 - 3 - h * .30 + py, 4 + h) for px, py in rrect(-3.4 * k, 3.4 * k, -3 * k, 3 * k, .8, 1)] for h, k in ((0, 1), (11, 1), (12, .8))], 3, 1, 2, .7); w('pivot mag ' + nums(*P.at(x, y + 5, 4)) + ' ' + nums(*P.u), 'hot eng ' + nums(*P.at(x, y + 4, 9)) + ' .022') # engines on and off
 # stick: tube in a boot (a cap around its hinge, so that it never leaves the ring in the floor), grip KG 13 with trigger and buttons
 w('mesh stick'); rv = lambda R_, h, n=28: [(R_ * math.cos(i / n * 2 * math.pi), h, -.72 + R_ * math.sin(i / n * 2 * math.pi)) for i in range(n)]
 bp = [(.200 * math.sin(a * D_), -.42 + .200 * math.cos(a * D_)) for D_ in (math.pi / 180,) for a in (50, 40, 32, 25)] + [(.068, -.226), (.062, -.214), (.056, -.214), (.050, -.202), (.044, -.2015), (.039, -.189), (.034, -.188), (.029, -.174), (.0225, -.170), (.0215, -.160), (.0185, -.158)]; cl([rv(*q) for q in bp], 44, 1, crease=.2, k=3); ct([(0, -.166, -.72), (0, -.162, -.72)], .0232, 4, 20)
