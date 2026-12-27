@@ -92,4 +92,7 @@ void main(){ COVER(uMsk>0?uMsk:-1,1.); vec3 N=normalize(vN);`);
   P('float sh=uAcP.y; if(uAcP.x>-.5)', 'float od_k=1.; float sh=uAcP.y; if(uAcP.x>-.5)');
   // canopy from outside: sky and ground in it, more of it at flat angles, and the tint of the glass
   P('float F=.04+.75*pow(1.-abs(dot(N,vd)),3.5); o=vec4(env(', 'if(uG[75].x>.5){ if(dot(N,vd)>0.) N=-N; float c5=.04+.96*pow(1.-abs(dot(N,vd)),5.); c5=2.*c5/(1.+c5); int k=c5<.28?1:c5<.55?2:c5<.80?3:4; vec3 q=blurred(N,reflect(vd,N),vd,.05,61,1.,vec3(0.))*c5+uLightCol.rgb*uAcP.y*ggx(N,-vd,uLight.xyz,.06)*c5*(uAcP.x<-.5?1.:shA(vRel+N*.03,.0014))+(uG[81].w>0.?uG[81].rgb*uG[81].w:vec3(.010))*(uAmbUp.rgb+uAmbDn.rgb); o=vec4(min(q*4./float(k),vec3(60.)),1.); COVER((1<<k)-1,float(k)*.25); return; } float F=.04+.75*pow(1.-abs(dot(N,vd)),3.5); o=vec4(env(');
+  // Where a surface faces the camera exactly, the product of the two directions can be a hair above 1. The power of a negative number is no number, and that ends as one white pixel with a glow. So none of the bases may be below 0, in all shaders
+  S.push([text => { let n = 0; const t = text.replace(/pow\(1\.-(max\(dot\((?:[^()]|\([^()]*\))*\),0\.\)|abs\(dot\([^()]*\)\)|nv|c),/g, (a, b) => (n++, `pow(max(1.-${b},0.),`)); if (n < 15) throw new Error('patches_surface: powers not found, ' + n); return t; }]);
+  (R['traffic.js'] ||= []).push(['pow(1.-max(dot(N,V),0.),5.)', 'pow(max(1.-max(dot(N,V),0.),0.),5.)']);
 };
