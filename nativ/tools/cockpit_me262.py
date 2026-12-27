@@ -144,8 +144,9 @@ sgn = lambda a: (a > 0) - (a < 0); ef = lambda u, e=7, q=.40: max(1 - abs(u) ** 
 ct_ = lambda x, z: -.104 + .073 * ef(x / .218) * ef((z + .410) / .216) + .012 * abs(x / .2) ** 3 * ef(x / .218) # top of the parachute pack
 US = [0, .3, .55, .72, .83, .90, .95, .98, 1]; lo(SIDE, [[(u * .218, ct_(u * .218, -.410 + v * .216), -.410 + v * .216) for u in US] for v in [-u for u in US[:0:-1]] + US], 52, crease=.15)
 bf0 = lambda y: smooth_table([(-.06, -.240), (.02, -.237), (.10, -.208), (.18, -.172), (.26, -.133), (.34, -.103), (.42, -.079), (.50, -.050), (.56, -.028)], y)[0]
-bf = lambda x, y: lerp(zs(y) - .004, bf0(y), ef(x / (.196 - .03 * sm(.2, .56, y))) * ef((y - .255) / .302)) # front of the back pad
-lo(SIDE, [[((.196 - .03 * sm(.2, .56, y)) * u, y, bf((.196 - .03 * sm(.2, .56, y)) * u, y)) for u in US] for y in [.255 + .302 * v for v in [-u for u in US[:0:-1]] + [.15] + US[1:]]], 64, crease=.15)
+bw = lambda y: (.196 - .03 * sm(.2, .56, y)) * (1 - .16 * min(1, abs((y - .255) / .302)) ** 9) # half its width, corners rounded
+bf = lambda x, y: lerp(zs(y) - .004, bf0(y), ef(x / bw(y)) * ef((y - .255) / .302)) # front of the back pad
+lo(SIDE, [[(bw(y) * u, y, bf(bw(y) * u, y)) for u in US] for y in [.255 + .302 * v for v in [-u for u in US[:0:-1]] + [.15] + US[1:]]], 64, crease=.15)
 for y in (.12, .20, .28, .36, .44): tu(SIDE, [(x, y, bf(x, y) - .0002) for x in (0, .05, .10, .14, .162)], .0016, 3, 5, 0) # seams
 for x in (.075, .150): tu(SIDE, [(x, ct_(x, z) - .0002, z) for z in (-.612, -.59, -.55, -.48, -.41, -.34, -.27, -.23, -.208)], .0016, 3, 5, 0)
 tu(SIDE, [(.2145, -.072, z) for z in (-.60, -.22)], .0022, 3, 5)
