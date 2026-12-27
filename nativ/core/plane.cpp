@@ -38,7 +38,8 @@ static const Field PN[] = {{"windows", 0}, {"windowrow", 1}, {"upperwindows", 2}
   {"hull1", 20}, {"hull2", 21}, {"hull3", 22}, {"hull4", 23}, {"hull5", 24}, {"hull6", 25}, {"hump1", 26}, {"hump2", 27}, {"hump3", 28}, {"belly1", 29}, {"belly2", 30}, {"wing1", 31}, {"wing2", 32}, {"wing3", 33}, {"wing4", 34}, {"tail1", 35}, {"tail2", 36}, {"tail3", 37}, {"fin1", 38}, {"fin2", 39}, {"sharklet", 40}, {"cowlz", 41}, {"cowlr", 42}, {"core", 43}, {"pylon", 44}, {"engfar", 45},
   {"propstripe", 46}, {"propreg", 47}, {"window1a", 48}, {"window1b", 49}, {"window2a", 50}, {"window2b", 51}, {"panelcolour", 52}, {"soot", 53}, {"plasticcolour", 55}, {"frontpane", 56}, {"rearpane", 57}, {"wingband", 58}, {"cabin", 59},
   {"skintop", 60}, {"skincamo", 61}, {"skinlow", 62}, {"skinnose", 63}, {"skinline", 64}, {"crosshull", 65}, {"crosswing", 66}, {"reghull", 67}, {"regwing", 68}, {"letters", 69}, {"mottle", 70}, {"skinlow2", 71}, {"finflag", 72}, {"joints", 73}, {"flame", 74},
-  {"finish", 75}, {"heattint", 76}, {"liner", 77}, {"well", 78}, {"hubs", 79}, {"fabric", 80}, {"glasstint", 81}}; // place in the shader's list uG
+  {"finish", 75}, {"heattint", 76}, {"liner", 77}, {"well", 78}, {"hubs", 79}, {"fabric", 80}, {"glasstint", 81},
+  {"inside1", 82}, {"inside2", 83}, {"inside3", 84}, {"inside4", 85}, {"inside5", 86}, {"inside6", 87}}; // place in the shader's list uG
 template <int N> static bool put(const Field (&f)[N], void *base, const Stmt &s) { for (auto &q : f) if (s.k == q.n) { *(double *)((char *)base + q.off) = s.n(0); return true; } return false; }
 static bool list(const Stmt &s, const char *k, double *o, int max, double scale = 1) { if (s.k != k) return false; for (int i = 0; i < max && i < int(s.a.size()); i++) o[i] = s.n(i) * scale; return true; }
 bool Plane::load(const std::string &t) {

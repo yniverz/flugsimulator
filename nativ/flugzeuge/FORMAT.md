@@ -126,6 +126,8 @@ Light inside. The game works out once per plane, by sending rays through the fin
 - material 61 anywhere (also in `[cockpit]`) is glass. From inside it shows faint reflections and a little dust and lets light through. If the cockpit has none, the `pane` lines are used. One layer is enough, inside the frame.
 - parts of the shell have to overlap: a slit shows as a line of sun.
 
+Colours inside. `panelcolour r g b 1` and `plasticcolour r g b 1` in `[paint]` set materials 40 and 46. `inside1 r g b SURFACE` to `inside6 r g b SURFACE` set the materials 53 to 58, which are free for the cockpit of the plane: SURFACE is 1 painted plastic, 2 grained leather, 3 cloth, 4 cloth with light pinstripes from front to back (every 12.5 mm across), 5 carpet. Without such a line the material is plain grey.
+
 ## Round gauges (`[gauges]`)
 
 With `displays dials` or `liner` the panel is drawn from this section, in millimetres from its top left corner. It lies in the panel texture, which the cockpit shows with material 8 (`quaduv`: u = x * scale / 2048, v = y * scale / 1024).
