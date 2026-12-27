@@ -13,8 +13,9 @@ float ln(float d,float w,float f){ return (1.-smoothstep(w,w+f,d))*min(1.,2.*w/m
 float fad(float f,float p){ return 1.-smoothstep(.25,.6,f/p); } // a pattern of period p is only drawn while a pixel is smaller than it
 vec2 ebr(float r,float nv){ vec4 a=r*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04); float k=min(a.x*a.x,exp2(-9.28*nv))*a.x+a.y; return vec2(-1.04,1.04)*k+a.zw; }
 // what comes from direction R, blurred as a surface of roughness r blurs it
+float envR=0.; // paint is not as flat as glass: seen straight on, sky and ground run into each other in it more than its gloss alone would do
 vec3 blurred(vec3 N,vec3 R,vec3 vd,float r,int m,float occ,vec3 fill){ bool cu=uEnvM.x>.5&&uAcP.x<.5; vec3 c,am=amb(R); if(!cu){ float b=smoothstep(.10,.55,r); c=b<1.?mix(uAcP.x>.5||r>.3?env(R):envG(R,vRel+uCam.xyz),am,b):am; return mix(fill,c,occ); }
-  vec3 w=fwidth(R); float l=log2(max(uEnvM.z*max(r*r*1.27,max(w.x,max(w.y,w.z))*.5),1.)); c=mix(envC(vRel,R,min(l,7.)),am,smoothstep(4.8,7.2,l)); c=mix(fill,c,occ); if(uEnvM.x<1.5||r>.40) return c;
+  vec3 w=fwidth(R); float re=max(r,envR), l=log2(max(uEnvM.z*max(re*re*1.27,max(w.x,max(w.y,w.z))*.5),1.)); c=mix(envC(vRel,R,min(l,7.)),am,smoothstep(4.8,7.2,l)); c=mix(fill,c,occ); if(uEnvM.x<1.5||r>.40) return c;
   // the plane itself: a sharp picture, so it fades out where a surface is too rough to show one
   mat3 M=transpose(mat3(uModel)); float eq=smoothstep(.06,.24,-dot(N,vd)); vec3 o0=vL+M*N*.02,d0=M*R,ox=dFdx(vL)*eq,oy=dFdy(vL)*eq,dx=dFdx(d0)*eq,dy=dFdy(d0)*eq; int n=r>.24?1:int(uEnvM.w); vec4 s=vec4(0.);
   for(int i=0;i<n;i++){ vec2 j=n==1?vec2(0.):vec2(i==0?-.375:i==1?.125:i==2?.375:-.125,i==0?-.125:i==1?-.375:i==2?.125:.375); vec4 h=selfR(o0+ox*j.x+oy*j.y,normalize(d0+dx*j.x+dy*j.y),m); s+=vec4(min(h.rgb,vec3(60.))*h.a,h.a); }
@@ -84,7 +85,7 @@ void main(){ COVER(uMsk>0?uMsk:-1,1.); vec3 N=normalize(vN);`);
     a*=1.-.17*g*(1.-me)*smoothstep(.25,.65,dot(a,vec3(.33))); if(gls>.5) a+=vec3(.009,.011,.013); vec3 F0=mix(vec3(gls>.5?.11:.042),a,me); vec2 ab=ebr(max(r2,.05),nv); vec3 R2=reflect(vd,G); R2=normalize(mix(R2,N,r2*r2*.6)); float op=1.; if(w<.97){ float c0=acos(sqrt(clamp(1.-w,0.,1.))), ph=acos(clamp(dot(R2,B),-1.,1.)), lo=.10+r2*.55; op=mix(1.-smoothstep(c0-lo,c0+lo,ph),1.,smoothstep(.80,.97,w)); }
     vec3 Fr=F0*ab.x+ab.y; dif=a*(1.-me)*(1.-min(Fr.g,.6)*(me>.5?0.:1.))*(uLightCol.rgb*0.+sun*nl2/PI+sky*w+fill)*(1.-.18*wet*(1.-g));
     vec3 H=normalize(V+uLight.xyz); vec3 Fs=F0+(1.-F0)*pow(1.-max(dot(H,V),0.),5.); sp=sun*Fs*(ggx(G,V,uLight.xyz,max(r2,.055))*(g>.3&&me<.5?.8:1.)+(g>.3&&me<.5?.2*ggx(N,V,uLight.xyz,.28):0.));
-    re=blurred(G,R2,vd,r2,m>=70&&m<=77?4:m,op,fill)*Fr; od_k=smoothstep(0.,.5,w); if(in0&&(m==60||m==62)){ float k=smoothstep(1.,1.7,abs(vL.x)); dif=mix(d0,dif,k); sp=mix(s0,sp,k); re=mix(r0,re,k); } } // from the cockpit the painted skin close to it keeps the light of the cockpit
+    if(g>.3&&me<.5&&gls<.5) envR=mix(.34,.10,(1.-nv)*(1.-nv)); re=blurred(G,R2,vd,r2,m>=70&&m<=77?4:m,op,fill)*Fr; od_k=smoothstep(0.,.5,w); if(in0&&(m==60||m==62)){ float k=smoothstep(1.,1.7,abs(vL.x)); dif=mix(d0,dif,k); sp=mix(s0,sp,k); re=mix(r0,re,k); } } // from the cockpit the painted skin close to it keeps the light of the cockpit
   if(cu){ vec3 od=vec3(0),os=vec3(0);`);
   P('dif+=a*od*(1.-me); sp+=os; }', 'dif+=a*od*(1.-me)*od_k; sp+=os*od_k; }');
   P('float ch=abs(uAcP.x)<.25?1.-uAcP.w:0.; if(ch>.001)', 'if(uThin>0.){ float k=-dot(normalize(vOm.xyz),vd); if(k<0.) discard; k=min(k/max(-dot(normalize(vN),vd),.02),1.); float q=smoothstep(.6,1.,vTh); al*=mix(min(vTh*1.5*k*k,1.),1.,q); ro=mix(max(ro,.6),ro,q); } float ch=abs(uAcP.x)<.25?1.-uAcP.w:0.; if(ch>.001)');
