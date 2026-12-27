@@ -1,5 +1,5 @@
 # Cockpit of the Concorde, read by shape_concorde.py. Round gauges come from the list g ([gauges], one picture that several panels show parts of), everything else is written on plates in millimetres (see FORMAT.md, [cockpit])
-BG, INKW, LINE = '#4a4d4b', '#e8ebe6', '#8b918e'
+BG, INKW, LINE = '#6a6c6b', '#f0f3ee', '#b3b9b5'
 X3 = (1, 0, 0)
 class Pl: # plate with lettering, knobs and switches
     n = 0
@@ -107,7 +107,7 @@ w('mesh cabin'); M_.use().hot('thr', 210, 128, 70, .10)
 # nose and visor on the left, parking brake and trim on the right
 w('frame 22 40 72 190 %s .6' % LINE); M_.text('VISOR', 58, 30, 4.4); w('fill 54 62 8 146 #050606')
 for y, t_ in ((74, 'UP'), (112, 'VISOR'), (152, '5°'), (194, 'DOWN')): M_.text(t_, 80, y, 3.6)
-nv = M_.at(58, 134, -70); w('mesh noseLv', c_tube([M_.at(58, 134, -20), M_.at(58, 134, 42)], .0045, 4, 10), c_loft([[M_.at(58 + sx, 134 + sy, h) for sx, sy in ((-9, -14), (9, -14), (9, 14), (-9, 14))] for h in (40, 52)], 45, 3, .7), 'pivot noseLv %s 1 0 0' % nums(*nv), 'mesh cabin'); M_.use().hot('nosev', 58, 134, 45, .05); MV.append('move noseLv H noseLv one -26d H noseLv flapstep 17d')
+nv = M_.at(58, 134, -70); w('mesh noseLv', c_tube([M_.at(58, 134, -20), M_.at(58, 134, 42)], .0045, 4, 10), c_loft([[M_.at(58 + (9 - i) * q_[0], 134 + (14 - i) * q_[1], h) for q_ in [(math.copysign(abs(c) ** .5, c), math.copysign(abs(e) ** .5, e)) for c, e in [(math.cos(a * math.pi / 12), math.sin(a * math.pi / 12)) for a in range(24)]]] for h, i in ((40, 3), (40.8, 1), (42.5, 0), (49.5, 0), (51.3, 1), (52, 3))], 45, 3, .3), 'pivot noseLv %s 1 0 0' % nums(*nv), 'mesh cabin'); M_.use().hot('nosev', 58, 134, 45, .05); MV.append('move noseLv H noseLv one -26d H noseLv flapstep 17d')
 w('frame 326 40 72 190 %s .6' % LINE); M_.text('PARK BRAKE', 362, 32, 4); w('fill 358 62 8 60 #050606'); w('mesh pkLv', c_tube([M_.at(362, 92, -20), M_.at(362, 92, 34)], .0045, 4, 10), c_tube([M_.at(348, 92, 38), M_.at(376, 92, 38)], .008, 18, 14), 'pivot pkLv %s 1 0 0' % nums(*M_.at(362, 92, -40)), 'mesh cabin'); M_.use().hot('park', 362, 92, 30, .035); MV.append('move pkLv H pkLv one -14d H pkLv park 28d')
 M_.text('PITCH TRIM', 362, 146, 4); w('mesh trimW', c_tube([M_.at(355, 186, -6), M_.at(369, 186, -6)], .036, 3, 30), *[c_tube([M_.at(354, 186 + math.cos(a / 6 * 2 * math.pi) * 28, -6 + math.sin(a / 6 * 2 * math.pi) * 28), M_.at(370, 186 + math.cos(a / 6 * 2 * math.pi) * 28, -6 + math.sin(a / 6 * 2 * math.pi) * 28)], .004, 18 if a else 45, 8) for a in range(6)], 'pivot trimW %s 1 0 0' % nums(*M_.at(362, 186, -6)), 'mesh cabin'); M_.use().hot('trimw', 362, 186, 20, .045); MV.append('move trimW H trimW trim 5')
 def radio(x, y, t_): # radio panel with two windows
@@ -149,10 +149,10 @@ w('mesh cabin')
 exec(open(__file__.replace('shape_concorde.py', 'flightdeck_concorde.py'), encoding='utf-8').read())
 # ---------------------------------------------------------------- columns with the curved wheels, pedals
 for s, n_ in ((-1, 'L'), (1, 'R')): # control column; the wheel is shaped like the horns of a ram
-    x = .45 * s; w('mesh yk' + n_); ct(spline([(x, FLOOR, -25.52), (x, .10, -25.492), (x, .30, -25.44), (x, .41, -25.393), (x, .47, -25.36)], 3), [.030] * 4 + [.029] * 3 + [.028] * 3 + [.027] * 2 + [.026], 3, 20); ct([(x, .43, -25.383), (x, .435, -25.380), (x, .455, -25.369), (x, .46, -25.366)], [.028, .031, .031, .028], 52, 20); w('pivot yk%s %s 0 1 0' % (n_, nums(x, .47, -25.35)))
-    H_ = lambda q: spline([(x + q * a, .47 + b, -25.33 + c, r) for a, b, c, r in ((0, 0, 0, .012), (.055, -.018, .012, .013), (.100, .000, .020, .0145), (.128, .045, .022, .016), (.135, .095, .018, .0165), (.122, .140, .010, .0165), (.096, .158, .004, .0155))], 3) + [(x + q * .090, .47 + .1595, -25.3275, .013), (x + q * .087, .47 + .160, -25.328, .007)]
+    x = .45 * s; w('mesh yk' + n_); ct(spline([(x, FLOOR, -25.52), (x, .10, -25.492), (x, .30, -25.44), (x, .41, -25.393), (x, .47, -25.36)], 5), [lerp(.030, .026, max(0, i - 6) / 14) for i in range(21)], 3, 28); ct([(x, .43, -25.383), (x, .435, -25.380), (x, .455, -25.369), (x, .46, -25.366)], [.028, .031, .031, .028], 52, 20); w('pivot yk%s %s 0 1 0' % (n_, nums(x, .47, -25.35)))
+    H_ = lambda q: spline([(x + q * a, .47 + b, -25.33 + c, r) for a, b, c, r in ((0, 0, 0, .012), (.055, -.018, .012, .013), (.100, .000, .020, .0145), (.128, .045, .022, .016), (.135, .095, .018, .0165), (.122, .140, .010, .0165), (.096, .158, .004, .0155))], 6) + [(x + q * .090, .47 + .1595, -25.3275, .013), (x + q * .087, .47 + .160, -25.328, .007)]
     w('mesh wh' + n_, c_rbox((x, .47, -25.335), (.085, .060, .035), 3, .2))
-    for q in (-1, 1): h = H_(q); ct([p[:3] for p in h], [p[3] for p in h], 3, 16)
+    for q in (-1, 1): h = H_(q); ct([p[:3] for p in h], [p[3] for p in h], 3, 24)
     w(c_rbox((x, .47, -25.3155), (.046, .023, .005), 45, .12)); ct([(x, .47, -25.36), (x, .47, -25.35), (x, .47, -25.345)], [.030, .030, .026], 52, 20); ct([(x - .118, .118 + .47, -25.312), (x - .118, .121 + .47, -25.306), (x - .118, .47 + .122, -25.304)], [.007, .007, .0045], 18, 12); w('pivot wh%s %s 0 0 1' % (n_, nums(x, .47, -25.33)))
     MV.append('move yk%s R %s -.18 -25.52 1 0 0 yokep 9d' % (n_, f(x))); MV.append('move wh%s R %s -.18 -25.52 1 0 0 yokep 9d R %s .47 -25.33 0 0 1 yoker -60d' % (n_, f(x), f(x)))
 for n_, q in (('L', -1), ('R', 1)): # pedals hang on arms that come out of the ceiling of the well
