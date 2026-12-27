@@ -42,11 +42,11 @@ Added click zones: `clr` and `rcl` (CANC, RCL on the display select panel).
 
 ## Checks
 
-- `--load`: before the last correction pass "ok, 696132 triangles, 96 moving parts" (91832ba). On cb5c365 the game started with the file built in and rendered nine pictures; `--load` and `--check` did not finish before the stop.
+- On cb5c365: `--load` of all seven planes ok (747: 698484 triangles, 96 moving parts, flies 10 s); `--check` ok, 52 programs compile and link. Nine pictures rendered. Plane file 1.80 -> 2.23 MB.
 - Scripts run twice on cb5c365: same file (md5 47fcbf33f97af8fd0af523000403d203).
 - `original.sha256`: no line failed.
 - Click zones 135 -> 138, no name lost. Pivots 45 -> 46 (`v_ped`, `v_pedN` gone; `kintegR`, `s_logo`, `s_rto2` new). Moves 78 -> 80 (`trim%` gone).
-- Not run: `functest.sh`, `--check`, `--reg`, `--apkeys`, ray test, visibility from the eye, reading distance of the lettering, low quality setting, night with dome light, low sun from left and right.
+- Not run: `functest.sh`, `--reg`, `--apkeys`, ray test, visibility from the eye, reading distance of the lettering, low quality setting, night with dome light, low sun from left and right.
 - Cost: triangles were 677154 with new panels and the old lining, 696132 after it; the count before the work was not measured with the same tool.
 
 ## Facts from the photos
@@ -99,7 +99,7 @@ The openings of the flight deck windows in the hull decide the posts. The three 
 
 ## What to do next
 
-1. Flood light, then `functest.sh`, `--check` and a ray test, because they decide whether the branch can be merged.
+1. Flood light, then `functest.sh` and a ray test, because they decide whether the branch can be merged.
 2. Look at every knob, lever and the tiller in all positions (all moving parts have new pivots; signs of the rotary switches for seat belts, no smoking and dome light were not looked at).
 3. Document the new colour lines in FORMAT.md and compare one picture of each other plane before and after.
 4. Then the list above from 2 downwards: seats and side walls are the largest wrong areas left in view.
