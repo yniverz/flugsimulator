@@ -1,0 +1,35 @@
+#include "renderer.h"
+#include "plane.h"
+#include "cabinlight.h"
+#include <algorithm>
+#include <cstring>
+// The cockpit from the pilot's eye: a shadow map of its own, contact shadows, the light grid (cabinlight.cpp) and the glass. Shaders: cockpitLight() in tools/patches_planes.js
+static GLuint tex3(int unit, const int *n, GLenum ifmt, GLenum fmt, const float *v) { GLuint t; glGenTextures(1, &t); glActiveTexture(GLenum(GL_TEXTURE0 + unit)); glBindTexture(GL_TEXTURE_3D, t); glPixelStorei(GL_UNPACK_ALIGNMENT, 1); glTexImage3D(GL_TEXTURE_3D, 0, ifmt, n[0], n[1], n[2], 0, fmt, GL_FLOAT, v); glTexParameteri(GL_TEXTURE_3D, GL_TEXTURE_MAX_LEVEL, 0); for (GLenum k : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(GL_TEXTURE_3D, k, GL_LINEAR); for (GLenum k : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T, GL_TEXTURE_WRAP_R}) glTexParameteri(GL_TEXTURE_3D, k, GL_CLAMP_TO_EDGE); return t; }
+void Renderer::cabinParts(TypeGfx &o, Model &m) { // keeps the triangles of the cockpit until the light in it is worked out; the glass becomes parts of its own, called ~name
+  bool own = false; for (auto &[k, mb] : m.parts) {
+    const bool in = !o.cpu.count(k) && !seeThrough(k) && k != "disc"; const std::vector<float> &v = in ? mb.v : o.cpu[k]; if (!in && !o.cpu.count(k)) continue; std::vector<float> g; for (size_t i = 0; i + 27 <= v.size(); i += 27) if (int(v[i + 8] + .5f) == 61) g.insert(g.end(), v.begin() + i, v.begin() + i + 27); if (g.size()) { o.glassM["~" + k] = mesh(g); own |= in; } if (in) o.raw[k] = std::move(mb.v); }
+  if (!own) if (auto it = o.p->sec.find("cockpit"); it != o.p->sec.end()) { MB g; for (auto &s : it->second) if (s.k == "pane" && s.a.size() >= 12) for (int sd : {1, -1}) { V3 c[4]; for (int i = 0; i < 4; i++) c[i] = {s.n(i * 3) * sd, s.n(i * 3 + 1), s.n(i * 3 + 2)}; g.quad(c[0], c[1], c[2], c[3], 61); } if (g.v.size()) o.glassM["~"] = mesh(g.v); } // the panes the rain runs over
+}
+void Renderer::cabinGrid(const std::vector<PartDraw> &ps) { // once per plane
+  Cabin &C = ty->cab; if (C.vol) return; std::vector<CabinPart> l; for (auto &p : ps) if (auto i = ty->raw.find(p.k); i != ty->raw.end()) l.push_back({&i->second, p.m, true}); else if (auto j = ty->cpu.find(p.k); j != ty->cpu.end() && p.k != "prop") l.push_back({&j->second, p.m, false});
+  const LightGrid g = bakeCabin(ty->p->look.u, ty->eye, l, qi, ty->p->jet && !ty->p->small()); C.vol = tex3(14, g.n, GL_RGBA16F, GL_RGBA, g.v.data()); C.vol2 = tex3(13, g.n, GL_RGBA16F, GL_RGBA, g.lamp.data()); C.lo = g.lo; C.cell = g.cell; for (int k = 0; k < 3; k++) C.n[k] = g.n[k]; C.mid = g.mid; C.rad = g.rad; C.gain = g.gain; for (int k = 0; k < 3; k++) C.lp[k] = g.lp[k]; C.strip = g.strip; C.shield = g.shield; ty->raw.clear(); platLog(("cockpit light: " + std::to_string(int(g.ms)) + " ms, " + std::to_string(g.open) + " points").c_str());
+}
+void Renderer::cabinDraw(const std::vector<PartDraw> &ps, const Mat4 &model, int mode) { // depth only
+  const Program &u = useProg(P_aci); uM(u["uModel"], model); glUniform1i(u["uPass"], mode); glUniform1f(u["uCurv"], 0); glUniform1f(u["uMode"], float(mode)); glUniform1f(u["uPush"], float(.12 / (2 * cabS.dep))); glUniform4fv(u["uG[0]"], NUG, ty->p->look.u); const GLint l = u["uPart"]; for (auto &p : ps) { if ((p.k == "prop" && rpm > (mode ? 300 : 450)) || seeThrough(p.k)) continue; auto g = ty->m.find(p.k); if (g == ty->m.end()) continue; uM(l, p.m); glBindVertexArray(g->second.vao); glDrawArrays(GL_TRIANGLES, 0, g->second.n); }
+}
+void Renderer::cabinShadow(const std::vector<PartDraw> &ps, const Mat4 &model, const V3 &aRel, const Mat3 &Ra) {
+  cabinGrid(ps); Cabin &C = ty->cab; auto &I = cabS; if (!I.f) { glGenFramebuffers(1, &I.f); glBindFramebuffer(GL_FRAMEBUFFER, I.f); glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, tCas, 0, 3); glDrawBuffer(GL_NONE); glReadBuffer(GL_NONE); } // the fourth layer of the cascades
+  I.dep = jsMax(ty->p->look.sh * 1.7, C.rad * 2); I.m = shadowMat(lt.dir, aRel + R3::mul(Ra, C.mid), C.rad, I.dep); float o[16]; memcpy(o, F + 48, sizeof o); fset(F, 48, I.m); setUbo(F, 64); glBindFramebuffer(GL_FRAMEBUFFER, I.f); glViewport(0, 0, q.sh, q.sh); glClear(GL_DEPTH_BUFFER_BIT); glPolygonOffset(1.2f, 2); cabinDraw(ps, model, 1); memcpy(F + 48, o, sizeof o); setUbo(F, 64);
+}
+void Renderer::cabinDepth(const std::vector<PartDraw> &ps, const Mat4 &model, double tx, double ty_) { // depth of what the pilot sees, then the contact shadows; expects the projection of the cockpit in the frame data
+  auto &I = cabS; if (!qi) return; if (I.w != w || I.h != h) { if (I.fd) { for (GLuint f : {I.fd, I.ao.f, I.ao2.f}) glDeleteFramebuffers(1, &f); for (GLuint t : {I.td, I.ao.t, I.ao2.t}) glDeleteTextures(1, &t); } I.w = w; I.h = h; I.td = mkTex(w, h, GL_DEPTH_COMPONENT24, {.filt = GL_NEAREST}).id; I.fd = mkFbo({}, I.td); for (Rgba *r : {&I.ao, &I.ao2}) { r->t = mkTex(w, h, GL_R8).id; r->f = mkFbo({r->t}); r->w = w; r->h = h; } }
+  glEnable(GL_DEPTH_TEST); glDepthMask(GL_TRUE); glBindFramebuffer(GL_FRAMEBUFFER, I.fd); glViewport(0, 0, w, h); glClear(GL_DEPTH_BUFFER_BIT); cabinDraw(ps, model, 0); glDisable(GL_DEPTH_TEST); const PlaneLook &k = ty->p->look; bindTex(13, I.td); { const Program &u = useProg(P_sao); u4(u["uQ"], tx, ty_, k.nearZ, k.farZ); fullPass(I.ao.f, w, h); } bindTex(14, I.ao.t); { const Program &u = useProg(P_saob); u4(u["uQ"], tx, ty_, k.nearZ, k.farZ); fullPass(I.ao2.f, w, h); } glEnable(GL_DEPTH_TEST);
+}
+void Renderer::cabinU(const Program &u, bool glass) { // uniforms of P_ac for the picture from the pilot's eye
+  const Cabin &C = ty->cab; auto &I = cabS; if (!cabOn || !C.vol) { u4(u["uRm"], 0, 0, 0, 0); return; } bindTex(14, C.vol, GL_TEXTURE_3D); bindTex(13, C.vol2, GL_TEXTURE_3D); bindTex(22, qi ? I.ao2.t : 0); const double E = C.rad, tx = 2 * E / q.sh; uM(u["uShI"], I.m); // shadow edge: 3 to 4 mm close by, 9 mm half a metre and more behind (the sun is half a degree wide)
+  glUniform1f(u["uOut"], 0); u4(u["uRm"], 1, tx * .9, (.0012 + tx * .4) / (2 * I.dep), qi ? 1 : 0); u4(u["uRm2"], jsMax(.003, tx * 1.6) / (2 * E), .0085 / (2 * E), .45 / (2 * I.dep), C.gain); u4(u["uVolO"], C.lo.x, C.lo.y, C.lo.z, C.cell); u4(u["uVolS"], C.n[0], C.n[1], C.n[2], glass ? 1 : 0); float l[12]; fset(l, 0, {C.lp[0].x, C.lp[0].y, C.lp[0].z, C.shield, C.lp[1].x, C.lp[1].y, C.lp[1].z, C.strip ? 1. : 0., C.lp[2].x, C.lp[2].y, C.lp[2].z, 0}); glUniform4fv(u["uLmp[0]"], 3, l);
+}
+void Renderer::cabinGlass(const std::vector<PartDraw> &ps, const Mat4 &model, double inV, double sunV) {
+  if (!cabOn || ty->glassM.empty()) return; beginAc(model, 0, inV, ty->p->look.base, ty->p->look.amb, 0, sunV); cabinU(useProg(P_ac), true); glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA); glDepthMask(GL_FALSE); auto one = [&](const std::string &k, const Mat4 &m) { auto g = ty->glassM.find(k); if (g == ty->glassM.end()) return; uM(uPart, m); glBindVertexArray(g->second.vao); glDrawArrays(GL_TRIANGLES, 0, g->second.n); };
+  for (auto &p : ps) one("~" + p.k, p.m); one("~", {}); glDepthMask(GL_TRUE); glDisable(GL_BLEND);
+}
