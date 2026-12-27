@@ -111,7 +111,7 @@ vec3 lampL(vec3 N,vec3 G,vec2 open){ mat3 M=mat3(uModel); vec3 n=N*M,p=vL+normal
   if(uLmp[1].w>.5){ vec3 e=uLmp[2].xyz-uLmp[1].xyz; q=uLmp[1].xyz+e*clamp(dot(vL-uLmp[1].xyz,e)/dot(e,e),0.,1.)-vL; l2=dot(q,q); q*=inversesqrt(l2+1e-6); r+=uCk.y*vec3(1.,.90,.74)*(.05*s.g*ao+s.g*max(dot(n,q)+.1,0.)*clamp(.2+dot(-q,vec3(0.,-.45,-.89)),0.,1.)*.42/(.07+l2)); } else r+=uCk.y*vec3(1.,.90,.74)*d; return r*smoothstep(.7,.4,open.x); }
 float bnd(float x,float a,float b){`);
   P('if(uAcP.x>-.5) sh*=shA(vRel+N*.012,in0?.0009:.0014);', 'if(uAcP.x>-.5) sh*=in0?shIn(vRel,N):shA(vRel+N*.012,.0014);');
-  P(' vec3 dif=a*(1.-me)*(uLightCol.rgb*nl*sh/PI+AM*ai);', ' vec2 opn=vec2(1.); bool rm=in0&&uRm.x>.5; if(rm){ ai=1.; AM=room(N,fn,vd,m,opn); if(m==8||m==21||m==40||m==42) AM=max(AM,uAmbUp.rgb*(m>39?.42:.55)); /* lettering stays readable */ } vec3 dif=a*(1.-me)*(uLightCol.rgb*nl*sh/PI+AM*ai);');
+  P(' vec3 dif=a*(1.-me)*(uLightCol.rgb*nl*sh/PI+AM*ai);', ' vec2 opn=vec2(1.); bool rm=in0&&uRm.x>.5; if(rm){ ai=1.; AM=room(N,fn,vd,m,opn); if(m==8||m==21||m==40||m==42) { vec3 q=uAmbUp.rgb*(m>39?.42:.55); AM=max(AM,mix(vec3(dot(q,vec3(.3,.55,.15))),q,.28)*vec3(1.03,1.,.96)); /* lettering stays readable; as grey as the light in a closed room, not blue as the sky */ } } vec3 dif=a*(1.-me)*(uLightCol.rgb*nl*sh/PI+AM*ai);');
   P('*(1.-ro)*(cab?.15*ai:1.);', '*(1.-ro)*(rm?opn.y:cab?.15*ai:1.);'); P('if(cu){ vec3 od=vec3(0),os=vec3(0);', 'if(rm&&coat>.5) re*=opn.y; if(cu){ vec3 od=vec3(0),os=vec3(0);');
   P('if(cab) em+=a*(uCk.z*', 'if(rm) em+=a*lampL(N,fn,opn); else if(cab) em+=a*(uCk.z*');
   // the surface itself: plastic, leather, cloth and paint catch the light differently, all of it finer than the model
