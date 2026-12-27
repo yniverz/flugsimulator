@@ -55,6 +55,7 @@ template <class F> void parallel(int n, F f) { // every number once, on all core
 #endif
 }
 float albedo(const float *u, int m) { // roughly: what the surfaces give back into the room
+  if (m >= 53 && m <= 58) { const float *c = u + (m + 29) * 4; if (c[3] > .5f) return (c[0] + c[1] + c[2]) / 3; }
   switch (m) { case 3: case 5: case 9: case 44: return .035f; case 4: case 41: case 48: return .35f; case 7: case 50: return .33f; case 8: case 22: case 42: case 43: case 63: return .13f; case 40: return u[52 * 4 + 3] > .5f ? (u[208] + u[209] + u[210]) / 3 : .21f; case 45: return .6f; case 46: return u[223] > .5f ? (u[220] + u[221] + u[222]) / 3 : .32f; case 10: case 19: return .12f; case 47: case 49: case 52: case 64: return .06f; case 51: return .20f; case 0: case 1: case 30: return .5f; default: return .2f; }
 }
 }
