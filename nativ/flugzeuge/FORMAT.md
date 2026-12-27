@@ -92,6 +92,18 @@ Without this section the plane can only be flown from outside. To get started, c
 
 `tools/cockpit_b748.js` shows how the cockpit of the 747 was made.
 
+For round shapes without many faces:
+
+- `smooth DEGREES` ... `smooth 0`: everything drawn between the two (`quad`, `tri`, `box`, `block`, lofts next to each other ...) gets common normals where faces of the same material and part touch in exactly the same points at less than this angle. 35 to 45 rounds the folds of a lining and keeps real edges. A face must end in the same points as its neighbour, a point in the middle of an edge does not count. The outline stays as it is.
+- `fbox CENTRE SIZE material radius steps 0` (or `1` and a quaternion): box with rounded edges and corners, radius in metres, 1 to 12 steps per quarter circle (3 are enough for small parts), 16 * steps^2 + 16 * steps + 12 triangles.
+- `bow N points radii material segments asp caps steps`: like `tube`, but the path is a smooth curve through the points with that many steps between two of them.
+
+Light inside. The game works out once per plane, by sending rays through the finished plane, how much sky and ground reach every place in the cockpit (`core/cabinlight.cpp`), and draws a shadow map of its own for it. For that
+
+- the hull keeps the sun out everywhere except in its windows: the painted ones of an airliner (`cockpit`, `panes1`, `panes2`) and of the Cessna (`window1a` ... `rearpane`), each with about 10 cm to spare, or real openings in skins of material 60. The edge of the light comes from the frames modelled in the cockpit, so these have to reach over the edge of the window in the hull.
+- material 61 anywhere (also in `[cockpit]`) is glass. From inside it shows faint reflections and a little dust and lets light through. If the cockpit has none, the `pane` lines are used. One layer is enough, inside the frame.
+- parts of the shell have to overlap: a slit shows as a line of sun.
+
 ## Round gauges (`[gauges]`)
 
 With `displays dials` or `liner` the panel is drawn from this section, in millimetres from its top left corner. It lies in the panel texture, which the cockpit shows with material 8 (`quaduv`: u = x * scale / 2048, v = y * scale / 1024).
@@ -169,6 +181,6 @@ The elevons are written as a tail (`st`, `xt`, `clt`, `tau`) with `cana 1`, whic
 | `pusher` | angle of attack from which the column pushes forward by itself |
 
 In `[start]`: `finalPit` attitude of a jet at the beginning of the final approach, `jetTrim` its trim when a flight begins in the air, `autoPit` attitude on the way to the ILS.
-In `[paint]`, `cabin from to down front`: the last two numbers move the light of an airliner's cockpit, which is written for the place of the A320's.
+In `[paint]`, `cabin from to down front`: the last two numbers used to move the light of an airliner's cockpit; the game now works it out from `eye` and the shape of the cockpit.
 
 `make perf && build/perf` shows how to check numbers: `SET="cd0=.008 e=.8" build/perf a320` flies with other ones without changing the file.
