@@ -202,8 +202,8 @@ def lowp(j, t):
     return mix(q[0], q[1], j - a)
 def shell(q):
     windows()
-    n = len(CH); M = 28; loft([[ceil(j, k / M) for j in range(n)] for k in range(M + 1)], LIN, open_=True); loft([[add(ceil(j, k / 5), cn(ceil, j, k / 5), -.05) for j in list(range(0, n, 3)) + [n - 1]] for k in range(6)], DARK, open_=True)
-    n = len(LB); M = 8; w0 = len(FR) - 1; loft([[lowp(j, k / M) for j in range(n)] for k in range(M + 1)], SIDE, open_=True); loft([LF, [add(p, (0, -.25, 0)) for p in LF], [(p[0], -.02, p[2]) for p in LF]], SIDE, open_=True); loft([[add(add(lowp(j, k / 4), cn(lowp, j, k / 4), -.05), (0, .0, 0)) for j in list(range(0, n, 3)) + [n - 1]] for k in range(5)] + [[add((p[0], -.05, p[2]), norm((p[0], 0, p[2] + 13.5)), .05) for p in LF[::3] + [LF[-1]]]], DARK, open_=True)
+    n = len(CH); M = 28; loft([[ceil(j, k / M) for j in range(n)] for k in range(M + 1)], LIN, open_=True); loft([[add(ceil(j, k / 5), cn(ceil, j, k / 5), -.05 - .07 * smooth(0, .5, k / 5) * (1 if k < 5 else .3)) for j in list(range(0, n, 3)) + [n - 1]] for k in range(6)], DARK, open_=True)
+    n = len(LB); M = 8; w0 = len(FR) - 1; loft([[lowp(j, k / M) for j in range(n)] for k in range(M + 1)], SIDE, open_=True); loft([LF, [add(p, (0, -.25, 0)) for p in LF], [(p[0], -.02, p[2]) for p in LF]], SIDE, open_=True); loft([[add(add(lowp(j, k / 4), cn(lowp, j, k / 4), -.05 - .09 * k / 4), (0, .0, 0)) for j in list(range(0, n, 3)) + [n - 1]] for k in range(5)] + [[add((p[0], -.05, p[2]), norm((p[0], 0, p[2] + 13.5)), .14) for p in LF[::3] + [LF[-1]]]], DARK, open_=True)
 def middle():  # ceiling between the sides behind the overhead panel, floor, rear wall
     zs = [z for z in [ZA - .012 + k * .02 for k in range(9)]] + [lerp(ZA + .19, BACK, k / 6) for k in range(1, 7)]; xs = [XP * k / 8 for k in range(-8, 9)]; cy = lambda x, z: py(z) + .012 * (1 - (x / XP) ** 2) * smooth(ZA, ZA + .2, z)
     loft([[(x, cy(x, z), z) for x in xs] for z in zs], LIN, open_=True); quad((-.55, 2.15, ZA), (.55, 2.15, ZA), (.55, 2.17, BACK + .02), (-.55, 2.17, BACK + .02), DARK)
@@ -211,15 +211,15 @@ def middle():  # ceiling between the sides behind the overhead panel, floor, rea
 # ---------------------------------------------------------------- side wall behind the windows, rear wall with door, crew rest door and breaker panel
 def aft(q):
     n0 = 3 * (len(FR) - 1); js = range(n0, len(CH)); M = 10; g = lambda k, t: herm(CH[k], mul(CU[k], -ln(sub(LB[k], CH[k]))), LB[k], mul(LD[k], ln(sub(LB[k], CH[k]))), t)
-    loft([[g(k, i / M) for k in js] for i in range(M + 1)], LIN, open_=True); loft([[add(g(k, i / 4), (.05, .01, 0)) for k in js] for i in range(5)], DARK, open_=True)
+    loft([[add(g(n0, i / M), (.0035, .001, -.012))] + [g(k, i / M) for k in js] for i in range(M + 1)], LIN, open_=True); loft([[add(g(k, i / 4), (.05, .01, 0)) for k in js] for i in range(5)], DARK, open_=True)
 def rear():
     b = BACK; quad((-2.0, -.02, b), (2.0, -.02, b), (2.0, 2.25, b), (-2.0, 2.25, b), LIN); quad((-2.0, -.02, b + .05), (2.0, -.02, b + .05), (2.0, 2.25, b + .05), (-2.0, 2.25, b + .05), DARK)
     def door(x, w, h, m, side):
         c = x; cbox((c, h / 2 + .006, b - .012), (w, h - .012, .024), m, .006); p = [(c - w / 2 - .018, 0, b - .01), (c - w / 2 - .018, h + .018, b - .01), (c + w / 2 + .018, h + .018, b - .01), (c + w / 2 + .018, 0, b - .01)]; pts = bend(p, .05, 8); sweep(pts, rrect(.045, .034, .009), TRIM, up=Z, cap=0)
-        cbox((c, .13, b - .026), (w - .06, .20, .004), 4, .0015); hx = c + side * (w / 2 - .065); disc((hx, 1.0, b - .024), (0, 0, -1), .027, .008, 4, 28); tube(bend([(hx, 1.0, b - .03), (hx, 1.0, b - .066), (hx - side * .115, 1.0, b - .066)], .018), .0085, 4, 16); disc((hx, 1.10, b - .024), (0, 0, -1), .017, .010, 4, 24); cbox((hx, 1.10, b - .037), (.006, .022, .008), 4, .002)
-        for y in (.25, h * .5, h - .25): tube([(c - side * (w / 2 + .004), y - .045, b - .027), (c - side * (w / 2 + .004), y + .045, b - .027)], .007, 4, 14)
-    door(0, .70, 1.96, 41, -1); disc((0, 1.52, b - .024), (0, 0, -1), .013, .006, 3, 24); disc((0, 1.52, b - .029), (0, 0, -1), .006, .0025, 4, 16); door(-.98, .60, 1.74, LIN, 1)
-    tube(bend([(.22, 1.70, b - .024), (.22, 1.70, b - .055), (.22, 1.735, b - .062)], .012), .005, 4, 12)  # coat hook
+        cbox((c, .13, b - .026), (w - .06, .20, .004), 41, .0015); hx = c + side * (w / 2 - .065); disc((hx, 1.0, b - .024), (0, 0, -1), .027, .008, 41, 28); tube(bend([(hx, 1.0, b - .03), (hx, 1.0, b - .066), (hx - side * .115, 1.0, b - .066)], .018), .0085, 41, 16); disc((hx, 1.10, b - .024), (0, 0, -1), .017, .010, 41, 24); cbox((hx, 1.10, b - .037), (.006, .022, .008), 41, .002)
+        for y in (.25, h * .5, h - .25): tube([(c - side * (w / 2 + .004), y - .045, b - .027), (c - side * (w / 2 + .004), y + .045, b - .027)], .007, 41, 14)
+    door(0, .70, 1.96, 41, -1); disc((0, 1.52, b - .024), (0, 0, -1), .013, .006, 3, 24); disc((0, 1.52, b - .029), (0, 0, -1), .006, .0025, 41, 16); door(-.98, .60, 1.74, LIN, 1)
+    tube(bend([(.22, 1.70, b - .024), (.22, 1.70, b - .055), (.22, 1.735, b - .062)], .012), .005, 41, 12)  # coat hook
     # breaker panel right, stowage below it
     x0, y0, w, h = 1.335, 1.745, 830, 800; cbox((x0 - w / 2000, y0 - h / 2000, b - .055), (w / 1000 + .03, h / 1000 + .03, .11), SIDE, .012)
     emit('plate 40 %s -1 0 0 0 -1 0 %d %d 1230 3110 1.19 0' % (P((x0, y0, b - .1105)), w, h)); emit('paint %d #7d766b 0' % h); emit('face 0 0 %d %d 0 42' % (w, h)); WH = '#d8d6cc'
@@ -229,14 +229,14 @@ def rear():
             if (i * 7 + r * 3) % 11 == 0: continue
             x = 36 + i * 40; v = [3, 5, 7, 10, 15, 5, 3][(i * 3 + r) % 7]; emit('circle %d %d 10.5 #0d0d0c #0d0d0c .1' % (x, y)); emit('cylinder %d %d 8.6 8.6 0 3 3 14 0 %d %d' % (x, y, x, y)); emit('cylinder %d %d 5.6 5.2 3 11 3 12 1 %d %d' % (x, y, x, y)); emit('text "%d" %d %d 6 %s 0 .13' % (v, x, y + 19, WH))
     for a, c in ((8, 8), (w - 8, 8), (8, h - 8), (w - 8, h - 8), (w / 2, 8), (w / 2, h - 8)): emit('screw %d %d 4' % (a, c))
-    for i, (cx, ww) in enumerate(((.71, .40), (1.125, .40))): cbox((cx, .47, b - .10), (ww, .80, .20), SIDE, .010); cbox((cx, .47, b - .203), (ww - .03, .76, .010), 41, .005); cbox((cx, .74, b - .212), (.075, .030, .010), TRIM, .004); tube([(cx - .028, .74, b - .220), (cx + .028, .74, b - .220)], .004, 4, 12)
+    for i, (cx, ww) in enumerate(((.71, .40), (1.125, .40))): cbox((cx, .47, b - .10), (ww, .80, .20), SIDE, .010); cbox((cx, .47, b - .203), (ww - .03, .76, .010), 41, .005); cbox((cx, .74, b - .212), (.075, .030, .010), TRIM, .004); tube([(cx - .028, .74, b - .220), (cx + .028, .74, b - .220)], .004, 41, 12)
     cbox((.918, .895, b - .10), (.84, .035, .22), TRIM, .010)
     # placards
     emit('plate 41 %s -1 0 0 0 -1 0 150 34 3700 3120 2.5 0' % P((-.905, 1.58, b - .0245))); emit('paint 34 #7d766b 0'); emit('face 0 0 150 34 0 42'); emit('frame 2 2 146 30 #f0eee4bf .8'); emit('text "CREW REST" 75 17 13 #e6e4da 0 .13')
     emit('plate 42 %s -1 0 0 0 -1 0 200 46 3700 3220 1.9 0' % P((.10, 1.66, b - .0245))); emit('paint 46 #7d766b 0'); emit('face 0 0 200 46 0 42'); emit('text "FLIGHT DECK DOOR" 100 14 10 #e6e4da 0 .13'); emit('text "KEEP LOCKED IN FLIGHT" 100 32 8 #e6e4da 0 .13')
     # portable fire bottle left of the door
     c = (-.52, .62, b - .075); tube([add(c, (0, y, 0)) for y in (-.19, -.185, -.17, .13, .155, .172, .185, .215)], [.030, .045, .052, .052, .044, .026, .014, .014], 18, 28); cbox(add(c, (0, .235, -.012)), (.022, .030, .085), 3, .006); tube(bend([add(c, (0, .225, -.03)), add(c, (.05, .20, -.04)), add(c, (.055, -.05, -.035))], .03), .006, 3, 12)
-    for y in (-.10, .08): tube([add(c, (.054 * cos(a), y + d, .054 * sin(a))) for a, d in [(2 * pi * i / 32, 0) for i in range(33)]], .0035, 4, 8, 0); cbox(add(c, (0, y, .062)), (.05, .03, .03), 19, .004)
+    for y in (-.10, .08): tube([add(c, (.054 * cos(a), y + d, .054 * sin(a))) for a, d in [(2 * pi * i / 32, 0) for i in range(33)]], .0035, 41, 8, 0); cbox(add(c, (0, y, .062)), (.05, .03, .03), 19, .004)
 # ---------------------------------------------------------------- ceiling: joints, visors, rails, lights, escape hatch, frame of the overhead panel
 def strip(fn, path, w, h, m):  # flat raised strip on a surface: path = (j, t) pairs
     pts = [fn(*p) for p in path]; up = [cn(fn, *p) for p in path]; sweep([add(p, n, -h * .4) for p, n in zip(pts, up)], flat4(w, h * 1.3), m, up=up, crease=.8)
@@ -371,19 +371,19 @@ def console(q):
     for e in (-1, 1): cbox(add(c, (-.005 + e * .052, .0560, .085)), (.060, .010, .024), 18, .003); cbox(add(c, (-.005 + e * .052, .0545, -.02)), (.070, .0014, .045), 41, .0005, n=1); cbox(add(c, (-.005 + e * .052, .0552, -.02)), (.056, .0010, .010), 18, .0004, n=1)
     disc(add(c, (-.127, .012, -.09)), (-1, 0, 0), .019, .010, 3, 28); disc(add(c, (-.127, .012, .02)), (-1, 0, 0), .011, .006, 13 if 0 else 19, 20); tube(helix([add(c, (-.06, .02, .165)), add(c, (-.06, -.005, .21)), add(c, (.02, -.028, .245)), add(c, (.075, -.030, .20)), add(c, (.075, -.01, .16))], .0085, 34, 8), .0026, 3, 8)
     # cup holder
-    c = (1.240, YC, -13.96); tube([add(c, (0, y, 0)) for y in (-.004, .010, .014, .0155, .0140, .003, .002)], [.0475, .0475, .0460, .0425, .0390, .0375, .0], 3, 40, 0); tube([add(c, (0, y, 0)) for y in (.0025, .0035)], [.0372, .0372], 19, 32)
+    c = (1.240, YC, -13.96); loft([[add(c, (r * cos(a), y, r * sin(a))) for a in [2 * pi * k / 40 for k in range(40)]] for y, r in ((-.004, .0475), (.014, .0475), (.020, .0460), (.022, .0425), (.020, .0395), (.004, .0380))], 3, crease=.3); tube([add(c, (0, y, 0)) for y in (.0025, .0035)], [.0372, .0372], 19, 32)
     # hand microphone on its hook, coiled cord
     zc = -14.16; xw = lambda y: lerp(1.60, wallx(zc), smooth(.93, .70, y)); m = (wallx(zc) - .062, .800, zc); RR = frame((Z, .28)); cbox(m, (.030, .072, .046), 3, .011, RR); cbox(add(m, (-.002, -.052, 0)), (.022, .045, .030), 3, .009, RR); [cbox(add(m, (-.0155, .018 - i * .007, 0)), (.003, .0025, .030), 19, .001, RR) for i in range(4)]; cbox(add(m, (.004, .0, -.0245)), (.014, .034, .006), TRIM, .002, RR); cbox(add(m, (.030, .0, 0)), (.034, .060, .034), 4, .004, RR)
     tube(helix([add(m, (.0, -.075, 0)), add(m, (-.035, -.106, .035)), add(m, (-.05, -.108, .12)), add(m, (.0, -.104, .16)), add(m, (.05, -.075, .13))], .0060, 40, 8), .0019, 3, 8)
     # map case on the console, torch, gasper under the window
-    c = (1.43, YC + .078, -13.34); cbox(c, (.31, .150, .42), TRIM, .016); cbox(add(c, (0, .078, 0)), (.300, .012, .41), DARK, .005); tube(bend([add(c, (-.155, .02, -.07)), add(c, (-.180, .02, -.07)), add(c, (-.180, .02, .07)), add(c, (-.155, .02, .07))], .014), .006, 3, 14); [cbox(add(c, (-.157, .050, z)), (.006, .034, .026), 4, .002) for z in (-.14, .14)]
+    c = (1.43, YC + .078, -13.34); cbox(c, (.31, .150, .42), TRIM, .016); cbox(add(c, (0, .078, 0)), (.300, .012, .41), DARK, .005); tube(bend([add(c, (-.155, .02, -.07)), add(c, (-.180, .02, -.07)), add(c, (-.180, .02, .07)), add(c, (-.155, .02, .07))], .014), .006, 3, 14); [cbox(add(c, (-.157, .050, z)), (.006, .034, .026), 41, .002) for z in (-.14, .14)]
     c = (XI + .06, YC + .019, -13.42); tube([add(c, (0, 0, z)) for z in (-.105, -.103, -.070, -.060, .075, .080)], [.019, .0205, .0205, .0150, .0150, .012], 11 if 0 else 3, 24); tube([add(c, (0, 0, z)) for z in (.02, .035)], .0156, 18, 24, 0)
     n1 = len(FR) - 1; j, t = 2 * n1 - 6, .48; n = cn(lowp, j, t); p = on(lowp, j, t); disc(p, n, .025, .006, TRIM, 32); tube([add(p, n, z) for z in (.004, .010, .015, .0175)], [.0160, .0150, .0110, .008], 19, 24); disc(add(p, n, .0176), n, .0045, .0006, 3, 14)
-    for j in (2 * n1, 3 * n1): strip(lowp, [(j, .10 + .88 * i / 20) for i in range(21)], .005, .0024, SEAL)
+    for j in (2 * n1, 3 * n1): strip(lowp, [(j, i / 20) for i in range(21)], .005, .0024, SEAL)
     # headset on a hook behind the windows
-    b = (1.605, 1.17, -12.86); disc(add(b, (.035, .02, 0)), (-1, .3, 0), .012, .035, 4, 16); arc = [add(b, (0, -.055 + .088 * sin(a), .078 * cos(a))) for a in [pi * i / 24 for i in range(25)]]; sweep(arc, rrect(.024, .007, .003, 3), 3, up=[norm(sub(p, add(b, (0, -.055, 0)))) for p in arc])
+    b = (1.555, 1.17, -12.86); disc(add(b, (.085, .018, 0)), (-1, .1, 0), .010, .092, 4, 16); arc = [add(b, (0, -.055 + .088 * sin(a), .078 * cos(a))) for a in [pi * i / 24 for i in range(25)]]; sweep(arc, rrect(.024, .007, .003, 3), 3, up=[norm(sub(p, add(b, (0, -.055, 0)))) for p in arc])
     for e in (-1, 1): pc = add(b, (0, -.082, e * .078)); tube([add(pc, (0, 0, e * z)) for z in (-.022, -.020, -.008, -.006, .008, .012, .013)], [.026, .033, .033, .027, .029, .022, .010], 3, 32); cbox(add(pc, (0, .028, e * .010)), (.012, .050, .008), 19, .003)
-    tube(spline([add(b, (0, -.095, -.095)), add(b, (-.030, -.135, -.115)), add(b, (-.045, -.155, -.06))], 10), .0022, 3, 10); tube([add(b, (-.045, -.155, z)) for z in (-.065, -.060, -.045, -.040)], [.005, .0075, .0075, .005], 3, 16); tube(spline([add(b, (0, -.110, .078)), add(b, (.01, -.25, .06)), add(b, (.05, -.38, .02)), add(b, (.12, -.40, -.05))], 12), .0024, 3, 10)
+    tube(spline([add(b, (0, -.095, -.095)), add(b, (-.030, -.135, -.115)), add(b, (-.045, -.155, -.06))], 10), .0022, 3, 10); tube([add(b, (-.045, -.155, z)) for z in (-.065, -.060, -.045, -.040)], [.005, .0075, .0075, .005], 3, 16); tube(spline([add(b, (0, -.110, .078)), add(b, (.01, -.25, .06)), add(b, (.10, -.38, .02)), add(b, (.17, -.40, -.05))], 12), .0024, 3, 10)
 # ---------------------------------------------------------------- seats
 def seat(cx, zs, pilot, side):  # side: +1 folding armrest lies to the right (levers)
     q = 1 if pilot else .62; o = (cx, 0, zs + 13.80); at = lambda x, y, z: add(o, (x, y, z)); sg = lambda v, e: abs(v) ** e * (1 if v > 0 else -1); K = 36 if pilot else 24
