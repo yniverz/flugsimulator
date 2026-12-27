@@ -24,7 +24,7 @@ const DeckGfx &Renderer::deckOf(TypeGfx &t) { // worked out when somebody comes 
     run(); // no threads in the browser
 #endif
   } if (!d.job->ready) return d; const auto job = std::move(d.job); d.job.reset(); const DeckMesh &D = job->D; d.done = true; if (t.cab.vol) t.raw.clear(); if (!job->ok) return d;
-  d.on = true; d.fade = surfAll ? 1 : 0; d.in = mesh(D.in); d.shell = mesh(D.shell); d.pane = mesh(D.pane); d.lod = D.lod; d.mid = D.mid; d.rad = D.rad; d.w = D.w; d.back = D.back + .05; d.mat = int(D.pane[8] + .5f); d.mv[0] = float(D.sx); d.sy = D.sy; d.mv[1] = float(D.move.y); d.mv[2] = float(D.move.z); d.eye = {t.eye.x * D.sx, t.eye.y * D.sy + D.move.y, t.eye.z + D.move.z};
+  d.on = true; d.fade = surfAll ? 1 : 0; d.in = mesh(D.in); d.shell = mesh(D.shell); d.pane = mesh(D.pane); d.lod = D.lod; d.mid = D.mid; d.rad = D.rad; d.w = D.w; d.back = D.back + .12; d.mat = int(D.pane[8] + .5f); d.mv[0] = float(D.sx); d.sy = D.sy; d.mv[1] = float(D.move.y); d.mv[2] = float(D.move.z); d.eye = {t.eye.x * D.sx, t.eye.y * D.sy + D.move.y, t.eye.z + D.move.z};
   for (int i = 0; i < 6; i++) { fset(d.pc, i * 4, {D.c[i].x, D.c[i].y, D.c[i].z, D.a[i] > .02 ? D.a[i] : 0}); fset(d.pn, i * 4, {D.n[i].x, D.n[i].y, D.n[i].z, 0}); }
   platLog(fmt("flight deck from outside: %s, %d of %d triangles, moved by %.2f %.2f m, width %.2f, height %.2f, %.0f ms", t.p->id.c_str(), int(D.in.size() / 27), int(D.all), D.move.y, D.move.z, D.sx, D.sy, job->ms).c_str()); return d;
 }
