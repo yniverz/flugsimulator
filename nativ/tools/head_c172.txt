@@ -61,8 +61,12 @@ propj 0 .1 .2 .3 .4 .5 .6 .7 .8 .9 1 1.1 1.3 2
 propct .09901 .09698 .09395 .08991 .08343 .07538 .06584 .05511 .04172 .02729 .007 -.035 -.1 -.27
 propcp .06312 .06217 .06074 .05885 .05647 .05457 .05078 .04556 .03891 .0299 .01756 -.015 -.065 -.3
 lift 4.89               # wing: lift slope, stall angles, incidence and washout, flap and aileron span
-stall 20.58
+stall 20.9
 stallneg 13
+hold .45                # after the stall: how much lift stays, over how many degrees the flow tears off,
+tear 3
+drop .4                 # by how many degrees the two sides differ, and how long before the stall the warning comes
+warn 4.2
 inc 3.7
 wash 3
 flapspan 0.52
@@ -70,7 +74,7 @@ ailspan 0.96
 ailk 0.40
 aildeg 17.5
 dcl 0 .34 .64 .84       # more lift and drag per flap step
-dcd 0 .010 .030 .062
+dcd 0 .004 .030 .062
 cd0 .006
 cdp .02601
 cdside 0.35

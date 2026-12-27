@@ -348,7 +348,7 @@ Checked on 2026-12-25 on Linux (software renderer): numbers against the original
 
 ## 14. Flight physics checked against documents (user's wish, 2026-12-25)
 
-`make perf && build/perf` flies all planes over flat ground and compares 76 figures with documents; GitHub runs it with every change. `build/perf --top` climbs to the highest altitude on the autopilot.
+`make perf && build/perf` flies all planes over flat ground and compares its figures with documents (and since section 21 checks how each plane stalls); GitHub runs it with every change. `build/perf --top` climbs to the highest altitude on the autopilot.
 
 | Plane | Sources |
 |---|---|
@@ -511,3 +511,18 @@ Fitted: drag and lift over Mach number, thrust between the published points. Two
 Estimates: outline between the published stations (no drawing was reachable from here), limit speeds by height (from memory of the flight manual: 395 / 400 / 530 kt), stick pusher from 15.5 degrees, roll rates, size of the ground effect, sizes of elevon effects. The take-off run is 24 % shorter than the certified distance times 1.15, which also covers a failed engine; the climb at 250 kt is 18 % slower than the published 5,000 ft/min.
 Not modelled: engine intakes (ramps are drawn, do not move), heating and the growing hull, reverse thrust in flight, failed engines, fuel in single tanks, inertial navigation. Panels with keys at the flight engineer's place are only for looking.
 Tests: `--regplane 6`, `--shot x.bmp jet=6 flaps=19.5 ab=1 n1=100 rev=1`.
+
+## 21. Stall, spin and buffet (user's wish, 2026-12-26)
+
+Before, the speed of the stall was right, but not what followed: the Cessna rolled past 120 degrees within 4 s without any rudder, the Me 262 and the 747 warned about 1 kt before the stall, nothing shook, and the ailerons of the jets worked as if nothing had happened.
+
+- **Lift** (`liftCurve`, `Jet::forces`): `tear`, `hold`, `drop`, `warn` in the plane files, see `FORMAT.md`. Where the flow tears off, the lift moves back (`CPS`), so the nose drops. Turning around its own axis (20 to 60 degrees per second) takes `hold` away and keeps the wing torn off: that is the spin. The fin works in air from below as well and hull and wings brake the turning (`CNF`), otherwise the Bücker went into a flat spin that nothing could stop.
+- **Ailerons of the jets** lose up to three quarters of their effect in torn-off flow and pull the nose to the wrong side.
+- **Warning**: one place, `Aircraft::aWarn()`, for horn, text and the pitch limit marks of the 747.
+- **Buffet**: `Aircraft::buffet` shakes the cameras attached to the plane (`Game::tick`) and rumbles (`Sound::source`). The other cameras do not shake.
+- **Me 262**: stalled at 191 instead of 202 km/h when flown by hand. The old test had not noticed, because it slowed down on the autopilot, which keeps away from the stall. Planes with a yoke are now flown by hand there. `astall` and `amax` lowered.
+- **Tests**: `stalls()` in `tests/perf.cpp`: warning and buffet before the stall, bank after 4 s with the stick held back (mean of 8 tries at different times: single tries differ a lot), recovery, spin to both sides. The A320 and the Eurofighter must not stall with the stick fully back. The Concorde must be kept below 24 degrees by its stick pusher.
+
+Limits of these tests are judgement, not documents: no measured spin data was found. The Cessna is meant to be tame and to need the rudder for a spin, the Bücker a little less tame, the Me 262 to warn by shaking and to drop a wing only mildly.
+Not modelled: full rudder held at the highest angle of attack still throws the A320 out of control; the fly-by-wire does not stop it. No stick shaker of its own for the 747, it uses the horn.
+`traffic.wasm` contains `physics.cpp` and was built again.
