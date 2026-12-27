@@ -322,6 +322,7 @@ Other sources (EASA TCDS IM.A.196, Boeing approach-speed list 2026, Boeing AERO 
 | `core/glass747.cpp` | Boeing displays; `TerrMap` is shared with `glass320.cpp` |
 | `tools/patches_planes.js` | hull shader reads places and colours from `uG[60]`; names in `core/plane.cpp` (`PN`) |
 | `tools/make_planes.js`, `record_cockpit.js`, `head_*.txt` | wrote the Cessna and A320 files once from the original |
+| `tools/cockpit_a320.py` | writes only the lines between `# lining` and `# lining end` in the cockpit of the A320 (window frames, walls, ceiling, consoles, seats, glareshield, trim): `python3 tools/cockpit_a320.py flugzeuge/a320.flugzeug`. The rest of that file is edited by hand |
 | `tools/cockpit_b748.js`, `shape_b748.py` | wrote the 747 file: `node tools/cockpit_b748.js .. ck.txt; python3 tools/shape_b748.py flugzeuge/b748.flugzeug ck.txt` |
 
 Tests: `--load <files>` checks plane files, `--export <dir>` writes the built-in ones, `--fly x.bmp plane=<file>` flies one, `--shot x.bmp jet=2 flaps= sb= n1= gear=`, `--reg747` (747 only: landings, take-off, cruise, held keys). `make tests` compares Cessna and A320 with the original as before (engine meshes with tolerance: normals now follow the stretched shape). 240 damaged files went through a build with address and undefined-behaviour checks without a crash.

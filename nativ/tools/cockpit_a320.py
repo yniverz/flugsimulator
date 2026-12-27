@@ -91,7 +91,7 @@ class Window:
         b, q = s.border(), s.ring(RL); rows = [s.at(b), s.at(b+(q-b)*.06), s.at(b+(q-b)*.5), s.at(b+(q-b)*.97), s.at(q)]
         for t in np.linspace(0, np.pi/2, 6)[1:]: rows.append(s.at(s.ring(RL*(1-np.sin(t))), RL*(1-np.cos(t))))
         rows.append(s.at(s.ring(0), .020)); rows.append(s.at(s.ring(0), .0355)); loft([m(r) for r in rows], LINING, 0)
-        bead = [(.001, .034), (-.003, .0325), (-.008, .034), (-.0115, .0375), (-.013, .042), (-.0135, .046), (-.012, .056), (.0, .070)]
+        bead = [(.001, .034), (-.002, .0325), (-.005, .034), (-.0072, .0375), (-.0082, .042), (-.0085, .046), (-.007, .056), (.0, .070)]
         loft([m(s.at(s.ring(a), z)) for a, z in bead], SEAL, 0, .2)
         loft([m(s.at(s.ring(0), .070)), m(s.at(b, .070))], DARK, 0)  # outer edge of the wall
 def grid_normals(G):
@@ -207,6 +207,8 @@ def console():
         for z, y, wd, h in ((-14.30, .37, .40, .40), (-13.88, .37, .38, .40), (-13.46, .37, .38, .40), (-13.00, .37, .46, .40)):
             pad(f(z, y), -U*1., V, wd, h, .007, BLUE, .02, .003) if np.cross(-U, V)[0]*q < 0 else pad(f(z, y), U, V, wd, h, .007, BLUE, .02, .003)
             u = -U if np.cross(-U, V)[0]*q < 0 else U; pad(f(z, y+h/2-.045, .006), u, V, .07, .022, .006, SEAL, .008, .003)
+            for e in (-1, 1):
+                for g in (-1, 1): lathe(f(z+e*(wd/2-.018), y+g*(h/2-.018), .006), A(-q, 0, 0), [(0, .0055), (.0016, .0055), (.0024, .004)], METAL, 10)
         up = lambda x, z, o=0: m(A(x, .661+o, z)); X, Z = A(1, 0, 0), A(0, 0, -1)
         # side stick base and boot
         pad(up(1.075, -14.17), X, Z, .165, .150, .012, GREY, .018, .005); pad(up(1.075, -14.17, .012), X, Z, .125, .112, .004, PLASTIC, .02, .002)
@@ -233,8 +235,10 @@ def panel_sides():
     a, b, d = A(.925, .87, -14.80), A(1.216278, .800883, -14.424793), A(0, -.9874406, .1579905)*.42
     def f(m, q):
         n = norm(np.cross(b-a, d)); n = n if n[2] > 0 else -n; tube(m(bend([a+d*.98, a, b, b+d*.6], .012, 5)), .007, BLUE, 12); 
-        w = SILL[-1]; w = w[(w[:, 0] > .98) & (w[:, 2] > -14.95) & (w[:, 2] < -14.30)]; w = w[np.argsort(w[:, 2])]; t = np.linspace(0, 1, 9)[:, None]; e = a*(1-t)+b*t-n*.001; g = e.copy(); g[:, 2] = np.interp(t[:, 0], [0, 1], [-14.90, -14.40]); g[:, 0] = np.interp(g[:, 2], w[:, 2], w[:, 0])+.05; g[:, 1] += .012; loft([m(e*(1-s)+g*s) for s in (0, .03, .5, 1)], LINING); loft([[m(p-n*.002+d*s), m(p*.5+o*.5+d*s*.98), m(o+d*s*.95)] for s in (0, .3, .62) for p, o in [(b, g[-1])]], BLUE)
+        w = SILL[-1]; w = w[(w[:, 0] > .98) & (w[:, 2] > -14.95) & (w[:, 2] < -14.30)]; w = w[np.argsort(w[:, 2])]; t = np.linspace(0, 1, 9)[:, None]; e = a*(1-t)+b*t-n*.001; g = e.copy(); g[:, 2] = np.interp(t[:, 0], [0, 1], [-14.90, -14.40]); g[:, 0] = np.interp(g[:, 2], w[:, 2], w[:, 0])+.05; g[:, 1] += .012; loft([m(e*(1-s)+g*s) for s in (0, .03, .5, 1)], LINING); loft([[m(p-n*.002+d*s), m(p*.5+o*.5+d*s*.98), m(o+d*s*.95)] for s in (0, .06, .125) for p, o in [(b, g[-1])]], BLUE)
         loft([m(e-n*.012+d*s) for s in (0, 1)], DARK)  # back of the sheet
+        s = np.linalg.norm(b-a)
+        for h, v in ((.03, .03), (s-.03, .03), (.03, .39), (.27, .02), (.27, .20), (.03, .20)): lathe(m(a+(b-a)/s*h+d/.42*v-n*.001), m(n), [(0, .0055), (.0016, .0055), (.0024, .004)], METAL, 12)
     both(f)
     x = np.linspace(-1.12, 1.12, 9); loft([[(v, y, z) for v in x] for y, z in ((.43, -14.762), (.424, -14.775), (.425, -14.80), (.50, -15.0), (.52, -15.28))], DARK, 4, .5)
     # pedestal down to the floor
@@ -242,6 +246,13 @@ def panel_sides():
         R = []
         for y, i in ((0, .03), (.07, .03), (.085, .012), (.10, .006), (h, .006)): q = outline(w-2*i, z1-z0-2*i, .02, 5); R.append(np.c_[q[:, 0], np.full(len(q), y), (z0+z1)/2+q[:, 1]])
         loft(R, BLUE, 0, .7)
+    for q in (1, -1):
+        for x, z, w, h in ((.2503, -14.355, .47, .24), (.1878, -13.965, .20, .24)):
+            pad((q*x, .235, z), A(0, 0, -q), A(0, 1, 0), w, h, .004, BLUE, .015, .002)
+            for e in (-1, 1):
+                for g in (-1, 1): lathe((q*(x+.004), .235+g*(h/2-.016), z+e*(w/2-.016)), A(q, 0, 0), [(0, .005), (.0016, .005), (.0022, .0036)], METAL, 10)
+    pad((0, 0, -13.24), A(1, 0, 0), A(0, 0, -1), .46, 1.10, .004, GREY, .02, .002)  # gangway mat with ribs
+    for k in range(25): pad((0, .0036, -13.74+k*.0415), A(1, 0, 0), A(0, 0, -1), .42, .014, .0022, DARK, .005, .001, 2, 2)
     def g(m, q):
         cx = .565; X = A(1, 0, 0)
         pad(m(A(.565, 0, -14.62)), X, A(0, 0, -1), .34, .44, .006, GREY, .02, .003)
@@ -325,7 +336,9 @@ def spline(P, n):  # Catmull-Rom
 def trim():
     note('trim: joints of the lining, handles, blinds, visor, lamps, air outlets, loudspeakers, compass')
     NS_, NH = -grid_normals(SILL), -grid_normals(HEAD); h = len(SILL[0])//2; Kc = 3; c1 = h+Kc+M; c2 = c1+len(KP)-1; c3 = c2+M; c4 = c3+len(KP)-1; c5 = c4+M; k1, k2 = (c1+c2)//2, (c3+c4)//2
-    for c in (k1, k2, c5+7): both(lambda m, q: seam(m(SILL[1:, c]), m(NS_[1:, c]))); both(lambda m, q: seam(m(HEAD[1:-1, c]), m(NH[1:-1, c])))
+    for c in (k1, k2, c5+7):
+        both(lambda m, q: seam(m(SILL[1:, c]), m(NS_[1:, c])))
+        c != k1 and both(lambda m, q: seam(m(HEAD[2:-1, c]), m(NH[2:-1, c])))
     r = 9; both(lambda m, q: seam(m(SILL[r, k1:]), m(NS_[r, k1:])))
     # roller blinds under the side windows
     def blind(m, a, b):
@@ -333,8 +346,8 @@ def trim():
         o = P[3]+A(0, .016, 0); i = NS_[3, (a+b)//2]; rbox(m(o+i*.004), (.03, .012, .012), SEAL, .3)
     both(lambda m, q: (blind(m, c2+2, c3-1), blind(m, c4+2, c5-1)))
     # visor on its rail, parked over the side window; rail along the heads of the first two windows
-    both(lambda m, q: tube(m(spline(HEAD[3, h+4:c3+1:3]+NH[3, h+4:c3+1:3]*.014, 3)), .0045, GREY, 12))
-    for c in (h+6, c1-3, k1, c2+3, c3-3): both(lambda m, q: tube(m([HEAD[3, c]+NH[3, c]*-.004, HEAD[3, c]+NH[3, c]*.014]), .006, GREY, 12))
+    both(lambda m, q: tube(m(spline(HEAD[4, h+5:c1-3:3]+NH[4, h+5:c1-3:3]*.012, 3)), .0045, GREY, 12))
+    for r, c in ((4, h+5), (4, h+11), (4, c1-5), (3, c2+4), (3, c3-3)): both(lambda m, q: lathe(m(HEAD[r, c]-NH[r, c]*.004), m(NH[r, c]), [(0, .011), (.007, .010), (.010, .0065), (.018, .006)], GREY, 16))
     g = [HEAD[r, c2+2:c3-1]+NH[r, c2+2:c3-1]*(.018+.002*(r-3)) for r in (3, 4, 5, 6, 7)]
     for x in (g[0], g[-1]): x[0] += (x[1]-x[0])*.8; x[-1] += (x[-2]-x[-1])*.8
     for x in (g[1], g[-2]): x[0] += (x[1]-x[0])*.12; x[-1] += (x[-2]-x[-1])*.12
