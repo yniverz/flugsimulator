@@ -158,7 +158,8 @@ skinline -.10 .030 .030 3.6         # stripe: height, slope, half width; ribs pe
 reghull 1.78 3.02 -.18 .22          # registration on the hull: z from, to, height from, to
 regwing 1.10 3.20 -.33 .20          # and on the wings: x from, to, z from, to
 letters .015 .015 .017 0
-panelcolour .33 .33 .27 1           # inside of the hull
+panelcolour .50 .43 .29 1           # inside of the hull: doped cloth
+plasticcolour .20 .215 .16 1        # grey-green paint of the steel tubes and the sheet metal inside
 cabin -9 -8
 
 [crash]                 # part, hangs on, centre, half size, mass, speed in m/s at which it breaks off

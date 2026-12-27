@@ -31,25 +31,13 @@ for i in range(4): z = -1.52 + i * .155; p = hull.point(z, 118 * D); w(tube([add
 for i in range(5):
     for s in (-1, 1): z = -1.42 + i * .085; p = hull.point(z, s * 62 * D); w(tube([add(p, (0, .035, 0)), add(p, (.012 * s, -.045, .02))], .009, 60, 6))
 w(tube([(0, .29, -.80), (0, .335, -.80)], .032, 4, 14))
-# padded edges, deck between the cockpits, headrest
-w(tube(hull.rim(R1, .004), .017, 64, 8, caps=0), tube(hull.rim(R2, .004), .017, 64, 8, caps=0))
-w(loft([[(math.cos(a / 10 * math.pi) * .135 * k, hull.at(z)[1] - .02 + math.sin(a / 10 * math.pi) * h, z) for a in range(11)] for z, k, h in ((1.70, .75, .13), (1.73, 1, .165), (1.95, .95, .155), (2.3, .7, .10), (2.75, .35, .03))], 60, closed=False, crease=.3))
-w(loft([[(math.cos(a / 10 * math.pi) * .10 * k, hull.at(1.70)[1] - .01 + math.sin(a / 10 * math.pi) * .13 * k, z) for a in range(11)] for z, k in ((1.655, .75), (1.67, 1), (1.705, 1.05))], 64, closed=False, caps=1, crease=.3))
-# windscreens: three panes in a thin frame
-def screen(z, y, hw, h):
-    B = [(-hw, y - .075, z + .17), (-hw * .52, y + .005, z), (hw * .52, y + .005, z), (hw, y - .075, z + .17)]; T = [(-hw * 1.0, y + h * .55, z + .21), (-hw * .50, y + h, z + .085), (hw * .50, y + h, z + .085), (hw * 1.0, y + h * .55, z + .21)]; o = []
-    for i in range(3): o += quad(B[i], B[i + 1], T[i + 1], T[i], 61)
-    o += tube(T, .0055, 4, 6) + tube(B, .008, 3, 6)
-    for a, b in zip(B, T): o += tube([a, b], .0055, 4, 6)
-    return o
-w(screen(-.46, .385, .235, .185), screen(.575, .435, .235, .165))
 # ---------------------------------------------------------------- wings with their struts and wires
-w('# distance from the centre, height, leading edge, chord, thickness, camber, twist', wing('U', yu, zu, (0, .42, 3.70)), wing('L', yl, zl, (0, .34, 3.70)), 'skin U -.42 .42 2 0 .82 60')
+w('# distance from the centre, height, leading edge, chord, thickness, camber, twist', wing('U', yu, zu, (0, .42, 3.70)), wing('L', yl, zl, (0, .34, 3.70)))
 A = lambda x, k, lower: (x, (yl if lower else yu)(x) + (.055 if lower else -.030), (zl if lower else zu)(x) + k * CH)
 X = 2.42; strut = lambda a, b, r=.016: tube([a, mix(a, b, .5), b], [r * .8, r, r * .8], 60, 10, 2.4); wire = lambda a, b: tube([a, b], .0045, 4, 5)
-c = [(.285, .375, -.62), (.285, .405, -.05)]; cu = [(.40, YU - .03, U0 + .12 * CH), (.40, YU - .03, U0 + .66 * CH)]
+cu = [(.40, YU - .03, U0 + .12 * CH), (.40, YU - .03, U0 + .66 * CH)]
 both('skin U .42 1.70 4 0 1 60', 'skin U 1.70 3.36 6 0 .75 60', tip(yu, zu), 'skin L .355 1.70 4 0 1 60', 'skin L 1.70 3.36 6 0 .75 60', tip(yl, zl),
-  strut(A(X, .13, 1), A(X, .13, 0)), strut(A(X, .66, 1), A(X, .66, 0)), strut(A(X, .66, 1), A(X, .13, 0), .013), strut(c[0], cu[0], .013), strut(c[1], cu[1], .013), strut(c[1], cu[0], .011),
+  strut(A(X, .13, 1), A(X, .13, 0)), strut(A(X, .66, 1), A(X, .66, 0)), strut(A(X, .66, 1), A(X, .13, 0), .013),
   wire((.34, -.42, L0 + .14 * CH), A(X - .05, .14, 0)), wire((.34, -.42, L0 + .20 * CH), A(X - .05, .18, 0)), wire((.34, -.40, L0 + .66 * CH), A(X - .05, .64, 0)), wire(cu[0], A(X - .05, .14, 1)), wire(cu[1], A(X - .05, .64, 1)),
   tube([(3.665, yu(3.66) + .01, zu(3.66) + .30), (3.715, yu(3.66) + .01, zu(3.66) + .33)], .018, '12/13', 8))
 # ---------------------------------------------------------------- tail
@@ -58,15 +46,8 @@ w('wing T', *[nums(x, *hs(x)) for x in (0, .5, 1.30)], 'skin T -1.18 1.18 6 0 .5
 w('foils 60 0 .50 upright=1', nums(0, .80, 3.873, .668, .06), nums(0, .88, 3.945, .55, .055), nums(0, .93, 4.02, .40, .05), nums(0, .955, 4.10, .24, .04))
 both('foils 60 0 .54', nums(1.18, .15, 3.665, .72, .07), nums(1.25, .15, 3.71, .60, .065), nums(1.295, .15, 3.80, .42, .05), nums(1.315, .15, 3.90, .24, .04), tube([(.08, -.04, 3.72), (.86, .135, 3.78)], .009, 60, 6, 2), wire((.02, .72, 3.92), (.90, .17, 3.80)))
 w(tube([(0, .93, 4.50), (0, .965, 4.52)], .016, 14, 8))
-# ---------------------------------------------------------------- inside, also seen from outside
-wall = Hull(hull.rows, hull.op); w(wall.skin(40, .16, -.55, 1.78, grow=-.013))
-def bulk(z, mat, grow=-.014, y0=-9): r = [p for p in Hull(hull.rows).ring(z, grow) if p[1] > y0]; return loft([r[:-1] if y0 < -8 else r, [add(p, (0, 0, .004)) for p in (r[:-1] if y0 < -8 else r)]], mat, caps=3)
-w(bulk(-.53, 40), bulk(1.76, 40), 'box 63 0 -.475 .60 .56 .012 2.30')
-def seat(z): return slab((-.20, -.17, z - .30), (.20, -.17, z - .30), (.19, -.20, z + .06), (-.19, -.20, z + .06), .05, 64) + slab((-.19, -.18, z + .06), (.19, -.18, z + .06), (.17, .30, z + .15), (-.17, .30, z + .15), .035, 64) + slab((-.215, -.24, z - .31), (.215, -.24, z - .31), (.205, -.25, z + .08), (-.205, -.25, z + .08), .012, 4)
-w(seat(.24), seat(1.46))
-for s in (-1, 1):
-    for z in (.13, 1.32): w(tube([(.055 * s, .29, z + .272 if z > 1 else z + .245), (.075 * s, .05, z + .20), (.09 * s, -.13, z + .10)], .013, 52, 6, 2.6))
-    w(tube([(.285 * s, -.42, -.50), (.295 * s, -.40, .45), (.27 * s, -.36, 1.75)], .011, 4, 8), tube([(.305 * s, .15, -.50), (.325 * s, .17, .45), (.29 * s, .17, 1.75)], .010, 4, 8)); w(*[tube([(.312 * s, .16, z), (.29 * s, -.40, z + .20)], .009, 4, 8) for z in (-.42, .47, 1.02)])
+# ---------------------------------------------------------------- rims, windscreens, headrest, centre section, cabane and all that is inside
+exec(open(__file__.replace('shape_bu131.py', 'interior_bu131.py'), encoding='utf-8').read())
 # ---------------------------------------------------------------- moving parts
 w('hinge ele T -1.2 1.2 .54', 'hinge rud F .1 .8 .52')
 both('hinge au% U 1.72 3.34 .77 top=1.7', 'hinge al% L 1.72 3.34 .77 top=1.7', 'part au%', 'skin U 1.72 3.35 4 .74 1 60 nose=.04', 'part al%', 'skin L 1.72 3.35 4 .74 1 60 nose=.04')
@@ -100,13 +81,11 @@ w('eye 0 .645 1.40', 'mesh cabin'); w(*P.m); P.m = []
 F = Panel((-.31, .385, -.285), (1, 0, 0), (0, -1, .10), 620, 290, 2.35); F.face([(x, y) for x, y in O]); w(*F.m) # the front board shows the same gauges
 # magneto switch, fuel cock, levers on the left, cushion edge
 sw = P.at(78, 214); P.knob(78, 214, 13, 5, 3, 24); w(*P.m); P.m = []
-w('mesh mag', c_box(P.at(78, 214, 9), (.007, .026, .012), 4), 'pivot mag ' + nums(*P.at(78, 214)) + ' ' + nums(*P.n), 'hot mag ' + nums(*P.at(78, 214, 8)) + ' .022')
-w('mesh cabin', c_box((-.315, .10, 1.06), (.012, .10, .22), 3), c_box((-.305, -.06, 1.06), (.012, .07, .16), 3))
-w('mesh thr', c_tube([(-.300, .06, 1.06), (-.292, .20, 1.06)], .0055, 4), c_rbox((-.288, .215, 1.06), (.026, .036, .026), 18, .4), 'pivot thr -.300 .06 1.06 1 0 0', 'hot thr -.288 .21 1.05 .05')
-w('mesh trimL', c_tube([(-.300, -.09, 1.06), (-.292, .01, 1.06)], .005, 4), c_rbox((-.288, .02, 1.06), (.022, .026, .022), 3, .4), 'pivot trimL -.300 -.09 1.06 1 0 0', 'hot trimw -.288 .02 1.06 .04')
-w('mesh stick', c_tube([(0, -.44, 1.05), (0, -.05, 1.07), (0, .10, 1.10)], [.013, .012, .012], 4, 12), c_tube([(0, .085, 1.097), (0, .14, 1.11), (0, .20, 1.12)], [.015, .019, .015], 3, 14))
-w('mesh stickF', c_tube([(0, -.44, -.12), (0, -.05, -.10), (0, .10, -.07)], [.013, .012, .012], 4, 12), c_tube([(0, .085, -.073), (0, .14, -.06), (0, .20, -.05)], [.015, .019, .015], 3, 14))
-w('mesh pedals', c_tube([(-.19, -.36, .86), (.19, -.36, .86)], .012, 4, 10), *[c_rbox((.17 * s, -.32, .86), (.085, .10, .022), 3, .3) for s in (-1, 1)])
+w('mesh mag', 'fbox ' + nums(*P.at(78, 214, 9), .007, .026, .012) + ' 4 .0026 3 0', 'fbox ' + nums(*P.at(78, 206, 15.2), .0022, .008, .0008) + ' 45 .0003 1 0', 'pivot mag ' + nums(*P.at(78, 214)) + ' ' + nums(*P.n), 'hot mag ' + nums(*P.at(78, 214, 8)) + ' .022')
+w('mesh cabin', *fittings(P, O))
+w('mesh thr', *lever((-.300, .06, 1.06), (-.292, .20, 1.06), .0050, ((-.2925, .196, 1.06), (-.2872, .234, 1.06), BALL(.0145, 10)), 18, 20), 'pivot thr -.300 .06 1.06 1 0 0', 'hot thr -.288 .21 1.05 .05')
+w('mesh trimL', *lever((-.300, -.09, 1.06), (-.292, .01, 1.06), .0045, ((-.2925, .006, 1.06), (-.2872, .035, 1.06), BALL(.0120, 9)), 3), 'pivot trimL -.300 -.09 1.06 1 0 0', 'hot trimw -.288 .02 1.06 .04')
+w('mesh stick', *grip(1.05), 'mesh stickF', *grip(-.12, 0), 'mesh pedals', *rudderbar())
 w('move cabin', 'move mag H mag engoff -40d', 'move thr H thr one 22d H thr throttle -46d', 'move trimL H trimL trim -26d', 'move stick R 0 -.44 1.05 1 0 0 sticky 13d R 0 -.44 1.05 0 0 1 stickx -15d', 'move stickF R 0 -.44 -.12 1 0 0 sticky 13d R 0 -.44 -.12 0 0 1 stickx -15d', 'move pedals R 0 -.36 .86 0 1 0 pedal 16d')
 cockpit = out
 
