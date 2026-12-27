@@ -20,44 +20,21 @@ def zl(x): return L0 + max(0, abs(x) - .34) * TAN11
 def yu(x): return YU + max(0, abs(x) - .42) * math.tan(1.5 * D)
 def yl(x): return YL + max(0, abs(x) - .34) * math.tan(3.5 * D)
 def wing(n, y, z, r): return ['wing ' + n] + [nums(x, y(x), z(x), CH, .11, .03, 0) for x in r]
-def tip(y, z): # rounded tip
-    rows = []
-    for x, k in ((3.36, 0), (3.47, .05), (3.56, .14), (3.63, .28), (3.68, .48), (3.70, .70)): c = CH * (1 - k); rows.append(nums(x, y(x), z(x) + k * CH * .42, c, .11 * (1 - k * .55), .03 * (1 - k), 0))
-    return ['foils 60 0 1'] + rows
-w('part body', hull.skin(60, .09, z0=-1.80), loft([[hull.point(-1.80, i / 44 * 2 * math.pi) for i in range(44)], [mix(hull.point(-1.80, i / 44 * 2 * math.pi), (0, -.03, -1.80), .28) for i in range(44)]], 60, crease=.2), loft([[mix(hull.point(-1.80, i / 44 * 2 * math.pi), (0, -.03, -1.80), .28) for i in range(44)], [mix(hull.point(-1.80, i / 44 * 2 * math.pi), (0, -.03, -1.79), .9) for i in range(44)]], 3))
-# engine: air inlets, exhaust stubs of the four hanging cylinders on the right, louvres, filler cap
-w('box 3 -.105 -.17 -1.806 .075 .15 .012', 'box 3 .105 -.17 -1.806 .075 .15 .012')
-for i in range(4): z = -1.52 + i * .155; p = hull.point(z, 118 * D); w(tube([add(p, (-.03, 0, 0)), add(p, (.045, -.02, .01)), add(p, (.075, -.06, .04))], [.022, .021, .020], 87, 10))
-for i in range(5):
-    for s in (-1, 1): z = -1.42 + i * .085; p = hull.point(z, s * 62 * D); w(tube([add(p, (0, .035, 0)), add(p, (.012 * s, -.045, .02))], .009, 60, 6))
-w(tube([(0, .29, -.80), (0, .335, -.80)], .032, 4, 14))
+w('part body')
 # ---------------------------------------------------------------- wings with their struts and wires
 w('# distance from the centre, height, leading edge, chord, thickness, camber, twist', wing('U', yu, zu, (0, .42, 3.70)), wing('L', yl, zl, (0, .34, 3.70)))
-A = lambda x, k, lower: (x, (yl if lower else yu)(x) + (.055 if lower else -.030), (zl if lower else zu)(x) + k * CH)
-X = 2.42; strut = lambda a, b, r=.016: tube([a, mix(a, b, .5), b], [r * .8, r, r * .8], 60, 10, 2.4); wire = lambda a, b: tube([a, b], .0045, 4, 5)
-cu = [(.40, YU - .03, U0 + .12 * CH), (.40, YU - .03, U0 + .66 * CH)]
-both('skin U .42 1.70 4 0 1 60', 'skin U 1.70 3.36 6 0 .75 60', tip(yu, zu), 'skin L .355 1.70 4 0 1 60', 'skin L 1.70 3.36 6 0 .75 60', tip(yl, zl),
-  strut(A(X, .13, 1), A(X, .13, 0)), strut(A(X, .66, 1), A(X, .66, 0)), strut(A(X, .66, 1), A(X, .13, 0), .013),
-  wire((.34, -.42, L0 + .14 * CH), A(X - .05, .14, 0)), wire((.34, -.42, L0 + .20 * CH), A(X - .05, .18, 0)), wire((.34, -.40, L0 + .66 * CH), A(X - .05, .64, 0)), wire(cu[0], A(X - .05, .14, 1)), wire(cu[1], A(X - .05, .64, 1)),
-  tube([(3.665, yu(3.66) + .01, zu(3.66) + .30), (3.715, yu(3.66) + .01, zu(3.66) + .33)], .018, '12/13', 8))
+X = 2.42; cu = [(.40, YU - .03, U0 + .12 * CH), (.40, YU - .03, U0 + .66 * CH)]
 # ---------------------------------------------------------------- tail
 def hs(x): k = abs(x) / 1.30; return (.150, 3.42 + .27 * k, lerp(.92, .70, k), .07, 0, 0)
-w('wing T', *[nums(x, *hs(x)) for x in (0, .5, 1.30)], 'skin T -1.18 1.18 6 0 .52 60', '# height, x, leading edge, chord, thickness, camber, twist', 'fin F', nums(.06, 0, 3.52, 1.05, .07, 0, 0), nums(.45, 0, 3.67, .92, .07, 0, 0), nums(.95, 0, 3.96, .56, .06, 0, 0), 'skin F .08 .80 4 0 .50 60')
-w('foils 60 0 .50 upright=1', nums(0, .80, 3.873, .668, .06), nums(0, .88, 3.945, .55, .055), nums(0, .93, 4.02, .40, .05), nums(0, .955, 4.10, .24, .04))
-both('foils 60 0 .54', nums(1.18, .15, 3.665, .72, .07), nums(1.25, .15, 3.71, .60, .065), nums(1.295, .15, 3.80, .42, .05), nums(1.315, .15, 3.90, .24, .04), tube([(.08, -.04, 3.72), (.86, .135, 3.78)], .009, 60, 6, 2), wire((.02, .72, 3.92), (.90, .17, 3.80)))
-w(tube([(0, .93, 4.50), (0, .965, 4.52)], .016, 14, 8))
+w('wing T', *[nums(x, *hs(x)) for x in (0, .5, 1.30)], '# height, x, leading edge, chord, thickness, camber, twist', 'fin F', nums(.06, 0, 3.52, 1.05, .07, 0, 0), nums(.45, 0, 3.67, .92, .07, 0, 0), nums(.95, 0, 3.96, .56, .06, 0, 0))
 # ---------------------------------------------------------------- rims, windscreens, headrest, centre section, cabane and all that is inside
 exec(open(__file__.replace('shape_bu131.py', 'interior_bu131.py'), encoding='utf-8').read())
+# ---------------------------------------------------------------- everything outside: cowling, skins, struts, wires, propeller, gear
+exec(open(__file__.replace('shape_bu131.py', 'outside_bu131.py'), encoding='utf-8').read())
 # ---------------------------------------------------------------- moving parts
 w('hinge ele T -1.2 1.2 .54', 'hinge rud F .1 .8 .52')
-both('hinge au% U 1.72 3.34 .77 top=1.7', 'hinge al% L 1.72 3.34 .77 top=1.7', 'part au%', 'skin U 1.72 3.35 4 .74 1 60 nose=.04', 'part al%', 'skin L 1.72 3.35 4 .74 1 60 nose=.04')
-w('part elev'); both('skin T .05 1.18 4 .505 1 60 nose=.05', 'foils 60 .525 1', nums(1.18, .15, 3.665, .72, .07), nums(1.25, .15, 3.71, .60, .065), nums(1.295, .15, 3.80, .42, .05), nums(1.315, .15, 3.90, .24, .04))
-w('part rud', 'skin F .08 .80 5 .485 1 2 nose=.05', 'foils 2 .485 1 upright=1', nums(0, .80, 3.873, .668, .06), nums(0, .88, 3.945, .55, .055), nums(0, .93, 4.02, .40, .05), nums(0, .955, 4.10, .24, .04))
-w('part prop', 'lathe 2 seg=24 crease=.4', *[nums(-1.83 - .19 * k, .135 * math.sqrt(1 - k * k * .995)) for k in (0, .2, .4, .6, .75, .88, .96, 1)], 'prop 63 .98 -1.90 2', 'part disc', 'quad 20 uv=1', *[nums(x, y, -1.90) for x, y in ((-.985, -.985), (.985, -.985), (.985, .985), (-.985, .985))])
-G = (.88, -1.09, -.60)
-both('part gear%', 'wheel .88 -1.09 -.60 .21 .12', tube([(.82, -1.09, -.60), (.78, -1.09, -.60)], .035, 4, 12), tube([(.80, -1.09, -.60), (.56, -.77, -.68), (.30, -.44, -.76)], [.026, .036, .040], 60, 10, 1.6), tube([(.79, -1.09, -.59), (.29, -.50, -.10)], .017, 60, 8, 1.8), tube([(.79, -1.10, -.60), (.03, -.80, -.55)], .016, 60, 8, 1.8))
-w(tube([(-.03, -.80, -.55), (.03, -.80, -.55)], .025, 4, 8)); w(tube([(0, -.80, -.55), (-.2, -.53, -.66)], .014, 60, 8, 1.8), tube([(0, -.80, -.55), (.2, -.53, -.66)], .014, 60, 8, 1.8))
-w('part tailw', 'wheel 0 -.215 4.20 .085 .055', tube([(0, -.215, 4.20), (.045, -.18, 4.17), (.02, -.03, 4.08)], .012, 4, 8), tube([(0, -.215, 4.20), (-.045, -.18, 4.17), (-.02, -.03, 4.08)], .012, 4, 8), tube([(-.05, -.215, 4.20), (.05, -.215, 4.20)], .010, 4, 8))
+both('hinge au% U 1.72 3.34 .77 top=1.7', 'hinge al% L 1.72 3.34 .77 top=1.7', AIL)
+w('part elev', ELEV, 'part rud', RUD, PROP, 'part disc', 'quad 20 uv=1', *[nums(x, y, -1.90) for x, y in ((-.985, -.985), (.985, -.985), (.985, .985), (-.985, .985))], GEAR, TAILW)
 # front stick, front throttle: the same movement as at the rear
 shape = out; out = []
 # ---------------------------------------------------------------- cockpit of the rear seat (flown solo from there)
