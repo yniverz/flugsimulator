@@ -14,20 +14,23 @@ The game's interface is in German.
 
 ![Eurofighter Typhoon with reheat and its cockpit with the head-up display](nativ/bilder/ef2000.jpg)
 
+![Concorde taking off with reheat, in flight, and its cockpit](nativ/bilder/concorde.jpg)
+
 ## What is in it
 
-- **Six planes:** Cessna 172 and Airbus A320, and in the native version also the Boeing 747-8, the Bücker Bü 131 Jungmann (a biplane of 1936 with two open cockpits), the Messerschmitt Me 262 (the first jet fighter in service) and the Eurofighter Typhoon (as built today: Mach 2, reheat, head-up display), each with its own flight model, 3D cockpit, clickable controls and working displays
+- **Seven planes:** Cessna 172 and Airbus A320, and in the native version also the Boeing 747-8, the Bücker Bü 131 Jungmann (a biplane of 1936 with two open cockpits), the Messerschmitt Me 262 (the first jet fighter in service), the Eurofighter Typhoon (as built today: Mach 2, reheat, head-up display) and the Concorde (Mach 2 at 60,000 ft, drooping nose, round gauges and a flight engineer's station), each with its own flight model, 3D cockpit, clickable controls and working displays
 - **Planning a flight** on a map before anything is loaded: start on a runway, a stand, the final approach or anywhere in the air with height, speed and course; a route over radio beacons, named points or any place, with destination, heights that have to be kept and a height profile, which can be stored
-- **Flight computer** in the A320 and the 747-8: the autopilot flies the planned route by itself, course, height and speed, from the first turn after take-off to the ILS (NAV, CLB, DES; LNAV, VNAV), with the pages of the computer in the cockpit. In the Cessna and the Eurofighter the autopilot follows the course, height and power stay with the pilot. The two planes of the 1930s and 40s have none, as in reality
+- **Flight computer** in the A320 and the 747-8: the autopilot flies the planned route by itself, course, height and speed, from the first turn after take-off to the ILS (NAV, CLB, DES; LNAV, VNAV), with the pages of the computer in the cockpit. In the Cessna, the Eurofighter and the Concorde the autopilot follows the course, height and power stay with the pilot. The two planes of the 1930s and 40s have none, as in reality
 - **Autopilot** with ILS approach and automatic landing in the jets; Airbus fly-by-wire or a conventional yoke
 - **Air traffic:** planes of the computer park, taxi, take off, fly and land at all three airports, airliners pass high above, flying schools practise circuits; everybody leaves again after a while. Click one in an outside view (or press Tab) and the cameras follow it; the tower shows the planned order and gives you your own slot
 - **Multiplayer:** everybody on a server flies in the same world, with shared weather, time and air traffic; own plane files are passed on automatically, and so are flight plans. The server also hands out the game for the browser: one click on its flight radar and you can join. See [server/README.md](server/README.md)
+- **Watching without a plane:** *Zuschauen* in the menu puts you into the world as an invisible spectator. A list shows the other players and the planes of the computer, with a filter for one or the other; choose somebody there before you start, and change at any time in flight with the list, Tab or a click
 - **The real world**, on servers that have a map: terrain, forests, roads, buildings and airfields of Germany at their true places, streamed while flying. See [server/README.md](server/README.md#the-real-world)
 - **World** with towns, moving traffic, bridges, airports, mountains and sea, by day and night and in different weather
 - **Crashes** with break-up, fire and debris, contrails, exhaust shimmer, Doppler sound
 - **Cameras:** cockpit, chase, orbit, a spectator with a telephoto lens and a free camera
 
-The original does not have everything: the 747, the Bü 131, the Me 262, the Eurofighter, planes as files, multiplayer, better clouds and edges and more came later.
+The original does not have everything: the 747, the Bü 131, the Me 262, the Eurofighter, the Concorde, planes as files, multiplayer, better clouds and edges and more came later.
 
 ## Download
 
@@ -102,8 +105,8 @@ Every plane is a readable text file, see [`nativ/flugzeuge/`](nativ/flugzeuge/) 
 |---|---|
 | Arrow keys | pitch and roll |
 | A / D | rudder |
-| W / S | thrust, S on the ground in the jets: reverse, in the Eurofighter the brake parachute. Its lever stops at 80 %, W once more lights the reheat |
-| F / V | flaps out / in |
+| W / S | thrust, S on the ground in the jets: reverse, in the Eurofighter the brake parachute. In Eurofighter and Concorde the lever stops in front of the reheat, W once more lights it |
+| F / V | flaps out / in; in the Concorde visor and nose down / up |
 | G | landing gear (jets) |
 | Q / E | trim (Cessna), spoilers (jets) |
 | Space, B | brakes |
@@ -112,6 +115,7 @@ Every plane is a readable text file, see [`nativ/flugzeuge/`](nativ/flugzeuge/) 
 | C, 1 to 4, 0 | cameras, free camera |
 | Shift + 4 | camera on the closest tower |
 | Click, Tab, X | from outside: look at another plane, next plane, back to your own |
+| L, Tab, C, 0 | while watching without a plane: list on and off, next plane, cameras, free camera |
 | Enter, Shift + Enter | tower: who lands and starts when; ask for your own slot or give it back |
 | Y, Shift + Y | name tags; way of the computer's plane you are watching |
 | N | map: small and following the plane, large, off |
@@ -135,4 +139,4 @@ The original stays frozen: the native build reads its shaders and `make check` v
 
 ## Accuracy
 
-This is a game, not training software. Main dimensions, weights and engine data follow published sources; fine handling values are estimates. The outline of the 747-8 is measured from the drawings in Boeing's airport planning document D6-58326-3 (rev. E). The airline is fictional. The project is not connected to Cessna, Airbus or Boeing. Bü 131 and Me 262: main dimensions, weights, engine power and speeds follow published figures, their outline is drawn by eye. The Me 262 wears the plain Balkenkreuz and, on purpose, no emblem on the fin. Eurofighter: length, span, areas, weights, thrust, fuel consumption and top speeds follow published figures; its outline is drawn by eye, and how it handles, brakes and turns is an estimate, because the real numbers are not public. The missiles are dummies. The project is not connected to Eurofighter GmbH or the Bundeswehr.
+This is a game, not training software. Main dimensions, weights and engine data follow published sources; fine handling values are estimates. The outline of the 747-8 is measured from the drawings in Boeing's airport planning document D6-58326-3 (rev. E). The airline is fictional. The project is not connected to Cessna, Airbus or Boeing. Bü 131 and Me 262: main dimensions, weights, engine power and speeds follow published figures, their outline is drawn by eye. The Me 262 wears the plain Balkenkreuz and, on purpose, no emblem on the fin. Eurofighter: length, span, areas, weights, thrust, fuel consumption and top speeds follow published figures; its outline is drawn by eye, and how it handles, brakes and turns is an estimate, because the real numbers are not public. The missiles are dummies. The project is not connected to Eurofighter GmbH or the Bundeswehr. Concorde: main dimensions, weights, thrust, fuel, lift over drag and limits follow published figures; the outline between them and the arrangement of the cockpit are drawn by eye, the controls are simplified. The airline is fictional here too. The project is not connected to its makers or former operators.

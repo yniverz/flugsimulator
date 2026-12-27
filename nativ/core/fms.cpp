@@ -3,7 +3,7 @@
 #include <algorithm>
 constexpr double NM = 1852;
 static double far(const V2 &a, const V2 &b) { return hyp(a.x - b.x, a.y - b.y); } static V2 posOf(const Aircraft &ac) { return {ac.pos.x, ac.pos.z}; }
-Fms::Kind Fms::kindOf(const Plane &p) { return p.disp == "airbus" || p.disp == "boeing" ? Full : p.dials() ? None : Lateral; }
+Fms::Kind Fms::kindOf(const Plane &p) { return p.disp == "airbus" || p.disp == "boeing" ? Full : p.disp == "dials" ? None : Lateral; /* the Concorde had three inertial navigators that led the autopilot from point to point */ }
 void Fms::load(const Flight &f, const NavData &nav, const Plane &p, Ground ground, const Wind &w) {
   const int v = version; clear(); version = v + 1; pl = &p; land = std::move(ground); wind = w; cruise = f.plan.cruise; kt = f.plan.kt; r = routeOf(f, nav, p, land, w); to = nav.find(f.plan.to); dest = to ? to->id : ""; from = f.from.kind == Begin::Air ? "" : f.from.field; keep = r.p.empty() ? 0 : r.p[0].alt;
 }

@@ -1,6 +1,6 @@
 #pragma once
 // The flight computer in the plane: holds the route of this flight, knows where on it the plane is and steers the autopilot along it (Navigator in physics.h).
-// Airliners get course, height and speed from it (Airbus: NAV, CLB, DES; Boeing: LNAV, VNAV), the Cessna and the Eurofighter only the course, planes with round gauges have none.
+// Airliners get course, height and speed from it (Airbus: NAV, CLB, DES; Boeing: LNAV, VNAV), the Cessna, the Eurofighter and the Concorde only the course, the old planes have none.
 #include "flightplan.h"
 struct Fms : Navigator {
   enum Kind { None, Lateral, Full }; static Kind kindOf(const Plane &p); enum Phase { Ground_, Climb, Cruise, Descent, Approach, Done };

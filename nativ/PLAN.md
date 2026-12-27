@@ -221,6 +221,7 @@ Learned: never index past a struct member (`(&v.x)[i]`), the optimiser breaks it
   - Smooth edges: samples of a pixel are averaged by visible brightness (`rsv`), FXAA on the finished picture (`fxaa`), stripes on the aircraft with `bnd()`, four points per pixel at field borders, thin ground lines with `cvL()` (exact covered share; the old formula gave zero to a line between two rows, so it broke into dashes). The same for patterns inside of lines (stop line, dashes, zebra): never `step(fract())` on the ground. Check spot: `tests/shot.sh x.png q=2 w=2400 h=1520 x=-15.03 z=8.30 agl=30 hdg=196 pitch=-9 fov=40`. Dark fillings in the rudder slots (part `plug`).
   - Outline of the aircraft: the original stores normals either way round and turns them per pixel, which goes wrong in slivers at the outline (light dots along the lower edge of engine and hull). `skinOut` (set by the renderer, not by the self test) makes `MB::loft` point outer skins outwards and marks them with u = -9; the shader (`fc()` in `tools/patches.js`) then keeps every normal facing the eye, `vN` is `centroid`, reflections are capped at 1 and their blur is limited at the edge. The closed gear doors take the normals of the hull (16 mm proud, their edges caught the sun). Check spots: `tests/shot.sh x.png q=2 w=1600 h=1000 jet=1 gear=0 x=-14 z=9 agl=400 hdg=20 pitch=-3 ac=60 achdg=300 hour=19.3 fov=22` and `x=4 z=2 agl=900 hdg=100 pitch=-3 ac=45 achdg=20 hour=19.6 fov=30`.
   - Horizon from high up: the sky table is split exactly at the true horizon (`uAmbUp.w` = dip, set in `render` and `drawEnv`), `FS_SKY` draws the sea behind the edge of the map (+-164 km), haze over the ground (`hzc`) takes the light on the way to the ground when the sun is low, from 500 to 2,600 m of height on. By day the haze is the old one. Check: `tests/shot.sh x.png q=2 w=1600 h=660 jet=1 gear=0 x=-10 z=5 alt=11500 hdg=62 pitch=-14 ac=60 achdg=70 fov=50 hour=5.2`; mountain across the horizon: `alt=2000 pitch=-4 hour=5.4`.
+  - Round earth on a flat map: positions, physics and heights are flat, only the shaders lower everything by d²/2R. Code that asks where something is *seen* has to do the same with `bent()` (`renderer.h`): aim of the tower, spectator and free camera, name tags, `hiBox`. `sightClear` and `fcFocus` walk over the flat map and bend the line of sight instead. Without that an A320 26 km from the tower was out of the picture. Checked against a sphere: sight over the sea ends within 0.1 km of the theory (100 m to 100 m: 71 km). Still flat: exhaust shimmer, propeller disc and reheat flame of planes many kilometres away, cloud mask around aircraft.
   - Stars (`stars` in `FS_SKY`, uniform `uSt`): one fixed set of 28,000 stars for every zoom (user's wish: no levels by zoom, no limit by hand), counts N = 10^(m/2+.7), each exactly one pixel, only the brightest have a small halo. `Renderer::starExp` is the exposure: moon and twilight close it down, so faint stars sink into the black by themselves. FXAA skips single points and `lens` keeps them, otherwise they grow into crosses or vanish when zooming. Random positions, no constellations, no Milky Way (the moon is always up at night). Check: a star keeps its brightness from fov 20 to 1.2.
   - Exhaust (`FS_HEAT`): the pattern is thrown anew all the time (`uTm` counts the pictures, rests in a pause); the three larger sizes swing to and fro from picture to picture, because pure chance also contains slow swings that look like bobbing at 5 to 8 Hz, four sizes down to a few pixels, every ray spread along its bend and a little to all sides, so the view is matte. Mean of the pattern must stay zero (`-.55`). Tint hardly visible (`tint` in `Renderer::heat`, .045), user's wish.
   - Speed: a vertex attribute divisor of 1024 makes Apple's driver about 20 times slower, that hit the trees on "Hoch". Every tile is stored twice with 512 now: 30 -> 10 ms per frame. Measure passes with `tests/shot.sh x.png bench=30 prof=1 q=2`, and only while the user is not playing.
@@ -456,7 +457,7 @@ Offline and on servers without a map nothing changes: the invented world, made b
 
 ## 18. Menu with a map, planned flights (user's wish, 2026-12-26)
 
-The user wants a menu that does not have the world loaded behind it, with a detailed choice of the start on a map and a full flight plan; in flight only a settings window. Planes that fly a plan by themselves followed as a change of its own, section 19.
+The user wants a menu that does not have the world loaded behind it, with a detailed choice of the start on a map and a full flight plan; in flight only a settings window. Planes that fly a plan by themselves followed as a change of its own, section 21.
 
 | Where | What |
 |---|---|
@@ -472,12 +473,44 @@ The user wants a menu that does not have the world loaded behind it, with a deta
 - Starts in the air: `settle` flies the plane alone for a minute of simulated time (about 0.1 s) to find attitude, power and trim. The ready flights (`SCEN`) still use their old numbers, the tests depend on them.
 - `fluege.txt` in the settings folder: the plans of both worlds and the stored ones, readable.
 - Painting pictures for the map during a flight must give texture units back (`KeepTex`): many are bound only once.
-- Heights, speeds and times of a route: see section 19.
+- Heights, speeds and times of a route: see section 21.
 - Not there: taxiways on the map, names of towns (the tiles have none; the search finds them when the server has Photon), moving a stored flight between the worlds.
 
 Tests: `--starts` (all planes, all kinds of start, plans), `--menu <out.bmp> do=...` (the page without a window, see `app.cpp`; prints how busy it is at rest).
 
-## 19. Flight computer (user's wish, 2026-12-26)
+## 19. Watching without a plane (user's wish, 2026-12-26)
+
+`core/watch.cpp`, page *Zuschauen* of the menu (`tabWatch`), list in flight (`Ui::dList`). `Game::watch` is set by the button of the page and stays until the next flight.
+
+- The own `Aircraft` stays hidden and is not computed: `watchTick` runs in the place of `simulate`. It is put where the watched plane is (or in front of the free camera), so map, tower, tiles of the real world and the message to the server need nothing of their own. There is no cockpit camera, because only states travel, not displays.
+- `watchList` is the one list for menu, flight and Tab. `Opt::show` is the filter. `wish` is whom the user chose; when that player is not flying, the camera looks at somebody else (`stray`) and goes back as soon as they fly. A plane of the computer that has left is forgotten, its number belongs to another visit later.
+- Nobody there: free camera (`idle`), until somebody flies or the user moves it.
+- Before the world is built, or while the real one is not loaded, `Net::sky` holds the planes of the computer from the messages A and T, only for the list in the menu.
+- Server: no new protocol. A spectator sends its state with `gone` set. Over the real world it does so twice a second, and `flights.js` then picks the 40 planes around that place (`views`); with an older server the list is any 40 of the map. Spectators do not count as traffic, so planes on a stand may appear or vanish in front of them.
+- Test: `node tests/watch.js <program>` (server, two pilots, three spectators; about a minute). `--net` knows `watch=1 who=<name> show=<filter>`; the page and the list can be tried with `--menu ... do=m:tab5,go,!Tab`.
+
+## 20. Concorde (user's wish, 2026-12-26)
+
+Built in as number 6, `id concorde`, in the colours of the invented airline.
+
+| Where | What |
+|---|---|
+| `tools/shape_concorde.py`, `cockpit_concorde.py`, `head_concorde.txt` | write the plane file: `python3 tools/shape_concorde.py flugzeuge/concorde.flugzeug`. It also prints the wing area of the outline (358.1 m2, published 358.25) |
+| `flaps nose` (`Plane::droop`) | no flaps: the lever has four places, visor up, visor down, nose 5 degrees, nose 12.5 degrees. So network, displays and autopilot need nothing new |
+| `displays liner` | round gauges from `[gauges]` with light and height calls of an airliner. Both pilots see the same part of the picture, the flight engineer another one |
+| `Jet::forces` | `tdry`, `twet`: thrust over Mach number as a table; `cg`, `cgrate`: fuel is pumped aft while the lift moves back; `gel`: ground effect of a slender delta |
+| `Jet::control` | `soft`, `pusher`: column in the air, stick pusher |
+| `AutoflightA` | reheat only between Mach .93 and 1.7, limit speed by height, levers closed late when landing |
+| `fitSpeed` in `flightplan.cpp` | the lowest speed the menu allows rises with the height: above 50,000 ft only close to Mach 2 |
+| `--shot` | now takes `plane=<file>` and `list=<file>` like `--fly` |
+
+Sources: Wikipedia (Concorde; Olympus 593 after Jane's): 61.66 x 25.6 x 12.2 m, 358.25 m2, 78,700 / 111,130 / 185,070 kg, 95,680 kg of fuel, 4 x 139.4 / 169.2 kN, 33.8 and 39 g/kNs, Mach 2.04, 60,000 ft, 5,000 ft/min, lift over drag 4.35 / 9.27 / 11.47 / 7.14, 199 kt rotation, 3,600 m of runway, reheat between Mach .95 and 1.7. The comments in the Concorde model of JSBSim quote the type certificate FAA A45EU, the case study of Rech and Leyman, W. H. Mason, ALPA and others: place of the root chord, 18.7 and 18.2 m to the gears, centres of gravity and lift over Mach number, travel of elevons and nose, 45 s for a take-off, 162 kt at 275,000 lb, 10 min from Mach .95 to 1.7. Only these facts were used, nothing of the model itself. `build/perf concorde` compares 19 figures.
+Fitted: drag and lift over Mach number, thrust between the published points. Two published figures do not quite fit each other: 20,500 kg/h in cruise means 122 t at lift over drag 7.14 and 33.8 g/kNs.
+Estimates: outline between the published stations (no drawing was reachable from here), limit speeds by height (from memory of the flight manual: 395 / 400 / 530 kt), stick pusher from 15.5 degrees, roll rates, size of the ground effect, sizes of elevon effects. The take-off run is 24 % shorter than the certified distance times 1.15, which also covers a failed engine; the climb at 250 kt is 18 % slower than the published 5,000 ft/min.
+Not modelled: engine intakes (ramps are drawn, do not move), heating and the growing hull, reverse thrust in flight, failed engines, fuel in single tanks, inertial navigation. Panels with keys at the flight engineer's place are only for looking.
+Tests: `--regplane 6`, `--shot x.bmp jet=6 flaps=19.5 ab=1 n1=100 rev=1`.
+
+## 21. Flight computer (user's wish, 2026-12-26)
 
 The user wants to plan a route over radio beacons and the autopilot to fly it as in a real airliner, with everything the cockpit needs for it, on servers and on the flight radar. Planning itself may stay in the menu.
 
@@ -499,7 +532,7 @@ The user wants to plan a route over radio beacons and the autopilot to fly it as
 - Without an ILS the autopilot leads down to 200 ft above the ground and switches itself off.
 - After the last point of a route without a destination it keeps heading and height.
 - By hand along the route: only the bars of the flight director move.
-- Cessna and Eurofighter follow the course only. That the Eurofighter can do this much is an assumption, its real modes are not public. Me 262 and Bü 131 have no computer.
+- Cessna, Eurofighter and Concorde follow the course only; the Concorde had inertial navigation for nine points at a time that did just that. That the Eurofighter can do this much is an assumption, its real modes are not public. Me 262 and Bü 131 have no computer.
 
 **The autopilot of the airliners gone over (user's question, same day).** Before, the autothrust held the speed in every climb and the rate of climb was capped; a plane that was too slow could be told to sink. Now, when no rate is chosen: thrust for climb or idle (`Autopilot::thr`), and the pitch holds the speed. `tot` is climb and acceleration together; at least 30 % of it stays with the climb while it speeds up. It goes down in a climb only within about 4 kt of the lowest speed. With a rate chosen by the pilot (V/S) the autothrust holds the speed as before and the climb becomes flatter when the thrust is not enough. Changes of the vertical path are limited to 0.14 g. The Cessna still protects itself from a stall, which the simple autopilots of real ones do not; kept on purpose. Eurofighter and Me 262 are as they were.
 
