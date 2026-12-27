@@ -76,6 +76,7 @@ All of this is optional:
 
 Materials for it: 70 perforated lining of an intake, 71 bare metal lip of an intake, 72 hot nozzle (from the cool front to the hot end), 73 exhaust cone, 74 metal and 75 composite fan blades, 76 painted duct, 77 nozzle made of petals, 78 wheel hub, 79 tyre (4 and 5 of `wheel` become these by themselves), 80 chrome of a shock strut, 81 wheel well, 82 painted gear leg, 83 rubber, 84 clear cover of a light, 85 bare weathered sheet metal, 86 soot, 87 scaled steel, 88 brass.
 The patterns of 70 to 79 follow the connected piece of one material they are on: its middle is the axis, its front and rear end are where the heat colours begin and end. So a nozzle should be one `lathe`, not several.
+Straight wires and rods with a radius of up to 12 mm (at least 15 cm long and 25 times as long as thick, one connected shape) are found by the game itself: from further away they get as wide as about 1.5 pixels and fade instead of flickering. A wire that sags has to be made of straight pieces that do not touch if it is to be treated like this. The blades (74, 75) of parts whose name begins with `fan` are blurred when the fan turns, from medium quality on.
 
 ## Cabin (`[cabin]`)
 
