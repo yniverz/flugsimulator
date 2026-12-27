@@ -64,7 +64,7 @@ lift 4.89               # wing: lift slope, stall angles, incidence and washout,
 stall 20.9
 stallneg 13
 hold .45                # after the stall: how much lift stays, over how many degrees the flow tears off,
-soft 3
+tear 3
 drop .4                 # by how many degrees the two sides differ, and how long before the stall the warning comes
 warn 4.2
 inc 3.7

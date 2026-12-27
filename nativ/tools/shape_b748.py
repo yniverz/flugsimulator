@@ -185,7 +185,7 @@ man 250 207 187 167 157 152 147
 dcl 0 .12 .40 .58 .82 .98 1.14
 dcd 0 .003 .010 .016 .027 .038 .050
 astall 17.0 19.6 20.2 20.2 19.6 19.2 18.8
-soft 1.6                # over how many degrees the flow tears off, by how many the two sides differ,
+tear 1.6                # over how many degrees the flow tears off, by how many the two sides differ,
 drop .8
 warn 4                  # how many degrees below amax the stall warning comes
 st 132                  # tailplane: area, arm, lift slope, elevator effect, incidence, height

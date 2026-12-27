@@ -348,7 +348,7 @@ Checked on 2026-12-25 on Linux (software renderer): numbers against the original
 
 ## 14. Flight physics checked against documents (user's wish, 2026-12-25)
 
-`make perf && build/perf` flies all planes over flat ground and compares its figures with documents (and since section 19 checks how each plane stalls); GitHub runs it with every change. `build/perf --top` climbs to the highest altitude on the autopilot.
+`make perf && build/perf` flies all planes over flat ground and compares its figures with documents (and since section 21 checks how each plane stalls); GitHub runs it with every change. `build/perf --top` climbs to the highest altitude on the autopilot.
 
 | Plane | Sources |
 |---|---|
@@ -478,16 +478,48 @@ The user wants a menu that does not have the world loaded behind it, with a deta
 
 Tests: `--starts` (all planes, all kinds of start, plans), `--menu <out.bmp> do=...` (the page without a window, see `app.cpp`; prints how busy it is at rest).
 
-## 19. Stall, spin and buffet (user's wish, 2026-12-26)
+## 19. Watching without a plane (user's wish, 2026-12-26)
+
+`core/watch.cpp`, page *Zuschauen* of the menu (`tabWatch`), list in flight (`Ui::dList`). `Game::watch` is set by the button of the page and stays until the next flight.
+
+- The own `Aircraft` stays hidden and is not computed: `watchTick` runs in the place of `simulate`. It is put where the watched plane is (or in front of the free camera), so map, tower, tiles of the real world and the message to the server need nothing of their own. There is no cockpit camera, because only states travel, not displays.
+- `watchList` is the one list for menu, flight and Tab. `Opt::show` is the filter. `wish` is whom the user chose; when that player is not flying, the camera looks at somebody else (`stray`) and goes back as soon as they fly. A plane of the computer that has left is forgotten, its number belongs to another visit later.
+- Nobody there: free camera (`idle`), until somebody flies or the user moves it.
+- Before the world is built, or while the real one is not loaded, `Net::sky` holds the planes of the computer from the messages A and T, only for the list in the menu.
+- Server: no new protocol. A spectator sends its state with `gone` set. Over the real world it does so twice a second, and `flights.js` then picks the 40 planes around that place (`views`); with an older server the list is any 40 of the map. Spectators do not count as traffic, so planes on a stand may appear or vanish in front of them.
+- Test: `node tests/watch.js <program>` (server, two pilots, three spectators; about a minute). `--net` knows `watch=1 who=<name> show=<filter>`; the page and the list can be tried with `--menu ... do=m:tab5,go,!Tab`.
+
+## 20. Concorde (user's wish, 2026-12-26)
+
+Built in as number 6, `id concorde`, in the colours of the invented airline.
+
+| Where | What |
+|---|---|
+| `tools/shape_concorde.py`, `cockpit_concorde.py`, `head_concorde.txt` | write the plane file: `python3 tools/shape_concorde.py flugzeuge/concorde.flugzeug`. It also prints the wing area of the outline (358.1 m2, published 358.25) |
+| `flaps nose` (`Plane::droop`) | no flaps: the lever has four places, visor up, visor down, nose 5 degrees, nose 12.5 degrees. So network, displays and autopilot need nothing new |
+| `displays liner` | round gauges from `[gauges]` with light and height calls of an airliner. Both pilots see the same part of the picture, the flight engineer another one |
+| `Jet::forces` | `tdry`, `twet`: thrust over Mach number as a table; `cg`, `cgrate`: fuel is pumped aft while the lift moves back; `gel`: ground effect of a slender delta |
+| `Jet::control` | `soft`, `pusher`: column in the air, stick pusher |
+| `AutoflightA` | reheat only between Mach .93 and 1.7, limit speed by height, levers closed late when landing |
+| `fitSpeed` in `flightplan.cpp` | the lowest speed the menu allows rises with the height: above 50,000 ft only close to Mach 2 |
+| `--shot` | now takes `plane=<file>` and `list=<file>` like `--fly` |
+
+Sources: Wikipedia (Concorde; Olympus 593 after Jane's): 61.66 x 25.6 x 12.2 m, 358.25 m2, 78,700 / 111,130 / 185,070 kg, 95,680 kg of fuel, 4 x 139.4 / 169.2 kN, 33.8 and 39 g/kNs, Mach 2.04, 60,000 ft, 5,000 ft/min, lift over drag 4.35 / 9.27 / 11.47 / 7.14, 199 kt rotation, 3,600 m of runway, reheat between Mach .95 and 1.7. The comments in the Concorde model of JSBSim quote the type certificate FAA A45EU, the case study of Rech and Leyman, W. H. Mason, ALPA and others: place of the root chord, 18.7 and 18.2 m to the gears, centres of gravity and lift over Mach number, travel of elevons and nose, 45 s for a take-off, 162 kt at 275,000 lb, 10 min from Mach .95 to 1.7. Only these facts were used, nothing of the model itself. `build/perf concorde` compares 19 figures.
+Fitted: drag and lift over Mach number, thrust between the published points. Two published figures do not quite fit each other: 20,500 kg/h in cruise means 122 t at lift over drag 7.14 and 33.8 g/kNs.
+Estimates: outline between the published stations (no drawing was reachable from here), limit speeds by height (from memory of the flight manual: 395 / 400 / 530 kt), stick pusher from 15.5 degrees, roll rates, size of the ground effect, sizes of elevon effects. The take-off run is 24 % shorter than the certified distance times 1.15, which also covers a failed engine; the climb at 250 kt is 18 % slower than the published 5,000 ft/min.
+Not modelled: engine intakes (ramps are drawn, do not move), heating and the growing hull, reverse thrust in flight, failed engines, fuel in single tanks, inertial navigation. Panels with keys at the flight engineer's place are only for looking.
+Tests: `--regplane 6`, `--shot x.bmp jet=6 flaps=19.5 ab=1 n1=100 rev=1`.
+
+## 21. Stall, spin and buffet (user's wish, 2026-12-26)
 
 Before, the speed of the stall was right, but not what followed: the Cessna rolled past 120 degrees within 4 s without any rudder, the Me 262 and the 747 warned about 1 kt before the stall, nothing shook, and the ailerons of the jets worked as if nothing had happened.
 
-- **Lift** (`liftCurve`, `Jet::forces`): `soft`, `hold`, `drop`, `warn` in the plane files, see `FORMAT.md`. Where the flow tears off, the lift moves back (`CPS`), so the nose drops. Turning around its own axis (20 to 60 degrees per second) takes `hold` away and keeps the wing torn off: that is the spin. The fin works in air from below as well and hull and wings brake the turning (`CNF`), otherwise the Bücker went into a flat spin that nothing could stop.
+- **Lift** (`liftCurve`, `Jet::forces`): `tear`, `hold`, `drop`, `warn` in the plane files, see `FORMAT.md`. Where the flow tears off, the lift moves back (`CPS`), so the nose drops. Turning around its own axis (20 to 60 degrees per second) takes `hold` away and keeps the wing torn off: that is the spin. The fin works in air from below as well and hull and wings brake the turning (`CNF`), otherwise the Bücker went into a flat spin that nothing could stop.
 - **Ailerons of the jets** lose up to three quarters of their effect in torn-off flow and pull the nose to the wrong side.
 - **Warning**: one place, `Aircraft::aWarn()`, for horn, text and the pitch limit marks of the 747.
 - **Buffet**: `Aircraft::buffet` shakes the cameras attached to the plane (`Game::tick`) and rumbles (`Sound::source`). The other cameras do not shake.
 - **Me 262**: stalled at 191 instead of 202 km/h when flown by hand. The old test had not noticed, because it slowed down on the autopilot, which keeps away from the stall. Planes with a yoke are now flown by hand there. `astall` and `amax` lowered.
-- **Tests**: `stalls()` in `tests/perf.cpp`: warning and buffet before the stall, bank after 4 s with the stick held back (mean of 8 tries at different times: single tries differ a lot), recovery, spin to both sides. The A320 and the Eurofighter must not stall with the stick fully back.
+- **Tests**: `stalls()` in `tests/perf.cpp`: warning and buffet before the stall, bank after 4 s with the stick held back (mean of 8 tries at different times: single tries differ a lot), recovery, spin to both sides. The A320 and the Eurofighter must not stall with the stick fully back. The Concorde must be kept below 24 degrees by its stick pusher.
 
 Limits of these tests are judgement, not documents: no measured spin data was found. The Cessna is meant to be tame and to need the rudder for a spin, the Bücker a little less tame, the Me 262 to warn by shaking and to drop a wing only mildly.
 Not modelled: full rudder held at the highest angle of attack still throws the A320 out of control; the fly-by-wire does not stop it. No stick shaker of its own for the 747, it uses the horn.
