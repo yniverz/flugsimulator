@@ -105,3 +105,9 @@ using namespace M4;
 std::vector<PartDraw> planeParts(const Plane &p, Aircraft &ac, bool inside) {
   double c[NCHAN]; channels(ac, c); std::vector<PartDraw> o; for (auto &m : rigOf(p).mv) { if (m.inside && !inside) continue; bool ok = true; for (auto &q : m.cond) ok &= q.t == '?' ? c[q.ch] > q.k : c[q.ch] < q.k; if (!ok) continue; Mat4 M; bool f = true; for (auto &q : m.op) { const double v = c[q.ch] * q.k; Mat4 a = q.t == 'T' ? trans(q.p * v) : about(q.p, q.a, q.t == 'S' ? 0 : v); if (q.t == 'S') for (int k = 0; k < 3; k++) { a[k * 5] = lerp(1, q.a[k], v); a[12 + k] = q.p[k] * (1 - a[k * 5]); } /* size around a point */ M = f ? a : mul(M, a); f = false; } o.push_back({m.part, M}); } return o;
 }
+std::vector<V2> hullOutline(const Plane &p, double z, int n) { // right half of the cross-section of the hull with windows (material 30), from the lowest to the highest point; for the cabin (cabin.cpp)
+  auto sh = p.sec.find("shape"); if (sh == p.sec.end()) return {}; for (auto &s : sh->second) if (s.k == "hull" && int(s.n(1)) == 30 && s.r.size() > 1) {
+    HullDef H; H.cubic = s.opt("curve") && *s.opt("curve") == "cubic"; for (auto &r : s.r) { std::array<double, 9> a{}; for (size_t q = 0; q < 9 && q < r.size(); q++) a[q] = r[q]; H.K.push_back(a); } if (z < H.K.front()[0] || z > H.K.back()[0]) return {};
+    double q[8]; H.at(z, q); std::vector<V2> o; for (int i = 0; i <= n; i++) o.push_back(H.point(q, (double(i) / n - .5) * PI)); return o; }
+  return {};
+}

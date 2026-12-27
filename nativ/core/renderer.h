@@ -20,6 +20,8 @@ inline bool seeThrough(const std::string &part) { return !part.compare(0, 3, "fl
 struct Scene { std::vector<Other> others; V3 cam; Mat3 R; double fov = 1; V3 pos; Quat q; Aircraft *ac = nullptr; bool inside = false; CockpitState *cp = nullptr; Wreck *wreck = nullptr; std::vector<Wreck *> wrecks; /* of other players */ double ll = 0, sunVis = 1, camDist = 10, grey = 0; bool hyper = true, tele = false; double zoomK = 1; bool hasFocus = false; V3 focus; bool hasVel = false; V3 vel; };
 struct Lamp { V3 w, c; double I, E; V3 d; double a, b; };
 struct TypeGfx { const Plane *p = nullptr; std::string err; std::map<std::string, GMesh> m; std::map<std::string, std::vector<float>> cpu; std::vector<HotSpot> hot; V3 eye; GLuint tex = 0, art = 0, reg = 0; Canvas artC; };
+struct CabinGfx { bool done = false, on = false; GMesh in, pane[2]; float cb[12] = {}; double z0 = 0, z1 = 0, y = 0, w = 0; }; // cabin behind the windows (cabin.cpp)
+struct CabinDraw { const CabinGfx *c; const Plane *p; Mat4 m; double px, inside, curv, sun, env; };
 struct Rgba { GLuint t = 0, f = 0; int w = 0, h = 0; };
 struct Air { bool on = false; double beta = 0, sn = 0, L = 0, blur = 0, disp = 0, tilt[3] = {}, z[3] = {}; };
 struct Renderer {
@@ -30,6 +32,9 @@ struct Renderer {
   // drawing helpers also used by crash, traffic and trails
   void drawAc(const std::vector<PartDraw> &ps, const Mat4 &model, int pass, double inside, const V3 &base, double ambIn, double curv, double sunV); void drawMesh(const GMesh &g, const Mat4 &model, const Mat4 &part, int pass, double inside, const V3 &base, double ambIn, double curv, double sunV); void beginAc(const Mat4 &model, int pass, double inside, const V3 &base, double ambIn, double curv, double sunV); GLint uPart = -1; void glass(bool on, int pass, double inside) { if (WEB && !pass && inside <= .5) (on ? glEnable : glDisable)(GL_SAMPLE_ALPHA_TO_COVERAGE); } /* windows cover one of four samples, natively the shader sees to that */
   GLuint ubo = 0; Rgba col, dep, ac_, cmp, tr, see, hi; GLuint fMS = 0, fRes = 0, fCl = 0, fHiD = 0, tCl = 0, tCd = 0; int cw = 0, chh = 0; Rgba hist[2], bloom[6], ray, eye[2]; float casV[4] = {}; GLuint tFl[2]; double envOn = 0, panelLight = 0; CockpitState cpS;
+  // see-through windows (cabin.cpp): on while the picture is drawn, tangent of half the field of view, lines of the picture; the glass waits for the end of the picture
+  bool winOn = false; double winT = 1, winH = 0; std::map<const Plane *, CabinGfx> cabins; std::vector<CabinDraw> glassQ; const CabinGfx &cabinOf(const Plane &p); double windowPx(const Mat4 &m, int pass, double inside); void windowsOpen(double px, int pass); const Program &cabinBegin(const CabinDraw &d); void drawCabin(const Mat4 &m, double px, int pass, double inside, double curv, double sunV); void drawPanes();
+  static V3 eyeIn(const Mat4 &m) { V3 e; for (int i = 0; i < 3; i++) e[i] = -(m[i * 4] * m[12] + m[i * 4 + 1] * m[13] + m[i * 4 + 2] * m[14]); return e; } // the camera as the plane sees it
   // cars and lamps (traffic_gl.cpp)
   void initCars(); void updateCars(const V3 &cam, double night, double dt, const Scene &S); void drawCars(int pass, const float *cas); void drawBeams(); GLuint vLm = 0, vCl = 0, vFc = 0, bCl = 0; int nLm = 0, nCl = 0, nFc = 0; std::vector<float> dCl; float rsU[NROAD * 2], rbU[16] = {};
   bool bridgeSpots(V3 &arch, V3 &lng) const; void initTrails(); bool drawTrails(const Scene &S, const Rgba &h0); // trails.cpp
