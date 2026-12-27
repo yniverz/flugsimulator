@@ -339,6 +339,7 @@ Both are built in (numbers 3 and 4; the order of the first three stays, saved se
 | Where | What |
 |---|---|
 | `tools/shape_bu131.py`, `shape_me262.py` | write the plane files: `python3 tools/shape_bu131.py flugzeuge/bu131.flugzeug`. `head_*.txt` hold the numbers up to `[crash]`: change those and run the script, not the `.flugzeug` file |
+| `tools/outside_bu131.py` | read by `shape_bu131.py`: cowling, skins, struts, wires, propeller and gear of the Bücker. No drawing or photo was at hand; the hinges must stay on the lines of `hinge` |
 | `tools/cockpit_me262.py` | read by `shape_me262.py`: cockpit of the Me 262 (frames, hood, consoles, seat, floor, controls). Fits around the bars and above the wing skin of the outside, which it leaves alone |
 | `tools/plane_kit.py` | hulls with real cockpit openings (one skin whose cross-section stays open at the top), panel with bezels, tubes, plates |
 | `core/gauges.cpp` | `displays dials`: round gauges from `[gauges]`, checked when the file is loaded |
