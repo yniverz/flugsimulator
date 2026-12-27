@@ -52,21 +52,22 @@ w('hinge elev T -1.8 1.8 .70', 'hinge rud F .35 1.5 .69', tube([(0, .20, 5.37), 
 # D/F loop behind the canopy
 w(tube([(0, .708 + math.cos(a / 32 * 2 * math.pi) * .098, 1.74 + math.sin(a / 32 * 2 * math.pi) * .098) for a in range(34)], .0065, 3, 8, caps=0), tube([(0, .545, 1.74), (0, .585, 1.74), (0, .600, 1.74), (0, .620, 1.74)], [.075, .070, .040, .016], 60, 20))
 # ---------------------------------------------------------------- canopy
-BEND = {-1.10: (0, .985, .53), -.02: (.055, .985, -.24)} # the bows at both ends of the hood lean: the foot of the front one stands 32 cm behind its top, the rear one leans the other way
+CR, CT = .30, .72 # rear bow of the hood and rear tip of the glass: from the foot of the windscreen to the tip 2.4 m
+BEND = {-1.10: (0, .985, .53), CR: (.14, .905, -.52)} # the bows at both ends of the hood lean: the foot of the front one stands 32 cm behind its top, the rear one leans the other way
 def bend(z, y): q = BEND.get(z); return z + (q[0] + q[2] * (q[1] - y) if q else 0)
 def arch(z, hw, yb, yt, n=16):
     r = []
     for i in range(n + 1): a = math.pi * (i / n - .5); s, c = math.sin(a), math.cos(a); r.append((math.copysign(abs(s) ** .80, s) * hw, yb + (yt - yb) * abs(c) ** .72 if abs(c) > 1e-9 else yb, z))
     return [(p[0], p[1], bend(z, p[1])) for p in r]
 rail = lambda z: hull.point(z, hull.edge(z) or .001)[1] if OP.half(z) > .25 else .385
-A0, A1, A2, A3, A4 = arch(-1.10, .305, .385, .985), arch(-.60, .312, .385, 1.005), arch(-.02, .305, .39, .985), arch(.40, .262, .40, .885), arch(.98, .115, .50, .615)
+AT = [(-1.10, .305, .385, .985), (-.60, .312, .385, 1.005), (-.15, .309, .388, .985), (CR, .283, .393, .905), (CT, .070, .545, .620)]; A0, A1, A2, A3, A4 = [arch(*q) for q in AT]
 WB = [(-.315, .385, -1.17), (-.145, .505, -1.66), (.145, .505, -1.66), (.315, .385, -1.17)]; WT = [(-.262, .80, -1.10), (-.140, .962, -1.10), (.140, .962, -1.10), (.262, .80, -1.10)]
 w(quad(WB[1], WB[2], WT[2], WT[1], 61))
 def pane_(t, s): # side window: from the post of the flat pane (t from its foot to its top) to the leaning bow
     p = mix(WB[2], WT[2], t); a = lerp(math.pi / 2, math.asin((.140 / .305) ** 1.25), t); y = .385 + .6 * math.cos(a) ** .72 if t else .385; b = (math.sin(a) ** .80 * .305, y, bend(-1.10, y)); k = (1 - t) ** 2.5
     m = add(mix(p, b, .55), mul(sub(WB[3], mix(WB[2], (.305, .385, bend(-1.10, .385)), .55)), k)); return [(s * q[0], q[1], q[2]) for q in (p, m, b)]
 for s in (-1, 1): w(loft([pane_(i / 8, s) for i in range(9)], 61, closed=False))
-w(loft([A0, A1, A2], 61, closed=False), loft([A2, A3, A4], 61, closed=False))
+w(loft([A0, A1, A2, A3], 61, closed=False), loft([A3, A4], 61, closed=False))
 fr = lambda pts, r=.013, m=60: tube(pts, r, m, 6); w(fr(WB, .015)) # the other frames follow below, inside those of the cockpit
 # fairing between windscreen and hull
 w(loft([[hull.point(z, a * D, g) for a in (-46, -38, -28, -16, 0, 16, 28, 38, 46)] for z, g in ((-1.80, -.004), (-1.66, .010), (-1.40, .012), (-1.28, .010), (-1.22, .002))], 60, closed=False, crease=.2))
@@ -96,7 +97,7 @@ both('part eng%', ['rings 62 seg=60 crease=.2'] + [nums(*ellip(z, cowl(z))) for 
   lathe([(-2.050, .0405), (-2.106, .0410), (-2.1125, .0440), (-2.1125, .0490), (-2.104, .0610), (-2.080, .0800), (-2.040, .1000), (-1.985, .1180), (-1.915, .1330), (-1.840, .1430), (-1.775, .1470)], 85, EX, EY, 48, crease=.3), lathe([(-2.052, .0405), (-2.050, .004)], 86, EX, EY, 24, 2),
   tube([(EX + math.cos(a * 30 * D) * .027, EY - .004 + math.sin(a * 30 * D) * .010, -2.106 - .010 * math.sin(a * 30 * D)) for a in range(14)], .0034, 4, 8, caps=0), tube([(EX, EY, -2.05), (EX, EY, -2.092), (EX, EY - .006, -2.106)], .0045, 4, 8), lathe([(-1.945, .1265), (-1.943, .1285), (-1.930, .1310), (-1.928, .1295)], 85, EX, EY, 48, crease=.8),
   *[vane(EX, EY, a, .136, .241, -1.945, -1.79, .042, 76) for a in A4], lathe([(-1.782, .1445), (-1.776, .1445), (-1.60, .1450)], 3, EX, EY, 44), # four struts of the front bearing
-  lathe([(-1.795, .2425), (-1.793, .2300), (-1.60, .2300)], 76, EX, EY, 60, crease=.8), *[shift(blade([(.144, i * 2 * math.pi / 34, -.42, .040, .0055, -1.755, .10), (.231, i * 2 * math.pi / 34, -.42, .047, .0045, -1.755, .10)], 88), EX, EY) for i in range(34)], # fixed guide vanes in golden varnish
+  lathe([(-1.795, .2425), (-1.793, .2300), (-1.60, .2300)], 76, EX, EY, 60, crease=.8), *[shift(blade([(.144, i * 2 * math.pi / 34, -1.34, .031, .0045, -1.765, .06), (.231, i * 2 * math.pi / 34, -1.34, .043, .0040, -1.765, .06)], 88), EX, EY) for i in range(34)], # fixed guide vanes in golden varnish
   # behind the turbine: the cooling air leaves between cowling and pipe, inside stands the onion
   lathe([(1.238, .3325), (1.245, .3335), (1.40, .3075), (1.612, .2740), (1.6180, .2705), (1.612, .2690), (1.40, .3020), (1.30, .3140)], 85, EX, EY, 60), lathe([(1.302, .3145), (1.300, .250)], 86, EX, EY, 60),
   lathe([(1.30, .2660), (1.50, .2635), (1.622, .2610), (1.6275, .2590), (1.6260, .2560), (1.620, .2545), (1.50, .2570), (1.20, .2590), (.955, .2600)], 72, EX, EY, 60, crease=.3), lathe([(.957, .262), (.955, .10)], 86, EX, EY, 40, 2),
@@ -130,57 +131,60 @@ w('part ng', tube([(-.012, -1.105, -3.480), (-.062, -1.112, -3.481), (-.098, -1.
   door([[add(lean(a), (x, 0, -.115)) for x in (-.095, -.045, 0, .045, .095)] for a in (.245, .37, .50, .625)], .012, lambda p: (0, 0, 1), ribs=2), *[bar(add(lean(a), (0, 0, -.03)), add(lean(a), (0, 0, -.106)), (.07, .012), (.10, .012), (1, 0, 0), 82) for a in (.33, .56)]) # plate in front of the leg, closes the front of the well
 w('part nw', dark(wheel((0, -1.42, -3.50), .33, .15, 48, .56)), *[turned(q if s > 0 else [(-a, b) for a, b in reversed(q)], 76, (0, -1.42, -3.50), 0, 40) for s in (-1, 1) for q in [[(.050, .172), (.056, .172), (.061, .160), (.065, .120), (.067, .062), (.073, .056), (.075, .030)]]], # smooth covers over the rim
   *[turned([(s * .062 - .004, .006), (s * .062 + .004, .006)], 82, (0, -1.42 + math.cos(a) * .148, -3.50 + math.sin(a) * .148), 0, 8) for s in (-1, 1) for a in [i * math.pi / 5 for i in range(10)]])
-w('part nd', door([[turnback(p, (-.185, -.56), 88) for p in (belly(z) if i else belly(z))] for i, z in enumerate(BZ)], .014, lambda p: (1, -.05, 0), ribs=6), 'part nwell', *[tube([(.13 * s, -.12, -3.6), (.14 * s, -.10, -2.8), (.13 * s, -.12, -2.05)], .008, 83, 8) for s in (-1, 1)])
+w('part nd', door([[turnback(p, (.185, -.56), -88) for p in (belly(z) if i else belly(z))] for i, z in enumerate(BZ)], .014, lambda p: (-1, -.05, 0), ribs=6), 'part nwell', *[tube([(.13 * s, -.12, -3.6), (.14 * s, -.10, -2.8), (.13 * s, -.12, -2.05)], .008, 83, 8) for s in (-1, 1)])
 def nosebox(z, i=.006): e = belly(z); return [add(e[0], (-i if e[0][0] > 0 else i, .001, 0)), ((e[0][0] - math.copysign(i, e[0][0])), -.045, z), ((e[-1][0] - math.copysign(i, e[-1][0])), -.045, z), add(e[-1], (-i if e[-1][0] > 0 else i, .001, 0))]
 w('part body', loft([nosebox(z) for z in (NW[0] + .006, -3.2, -2.8, -2.4, NW[1] - .006)], 81, closed=False, crease=.7), quad(*nosebox(NW[0] + .006), 81), quad(*nosebox(NW[1] - .006), 81))
 for z in (-3.35, -3.05, -2.75, -2.45, -2.2): q = nosebox(z, .018); w(bar(q[1], q[2], (.028, .022), (.028, .022), (0, 0, 1), 81), bar(add(q[0], (0, .03, 0)), q[1], (.028, .022), (.028, .022), (0, 0, 1), 81), bar(add(q[3], (0, .03, 0)), q[2], (.028, .022), (.028, .022), (0, 0, 1), 81)) # frames
 shape = out; out = []
 # ---------------------------------------------------------------- cockpit
 PW, PH, PS = 740, 500, 2.0
-P = Panel((-.37, .485, -1.045), (1, 0, 0), (0, -1, .10), PW, PH, PS); g = P.g; g[0] += ' #1d1f21'
-half = [(0, 0), (150, 0), (205, 18), (252, 60), (292, 108), (322, 190), (345, 300), (352, 420), (352, 498)]
-O = [(370 - x, y) for x, y in reversed(half)] + [(370 + x, y) for x, y in half[1:]]; P.face(O); P.edge(O, 16, 3)
-def dial(t, u, x, y, r, rg, st, *o): g.append('dial "%s" "%s" %s %s %s %s %s %s' % (t, u, f(x), f(y), f(r), rg, st, ' '.join(o))); P.ring(x, y, r, 6, 3, 3.4)
-# left: blind flying group in a white frame; right: engines
-g.append('area 98 60 262 222 #232628 round=14 edge=1.6'); L, M, R_, Y1, Y2, r = 145, 229, 313, 112, 214, 36
-dial('km/h', '', L, Y1, r, '0 1000 0 330', '20 5 100', 'per=100', 'size=8', 'uy=.4'); g += ['text "x 100" %d %d 4' % (L, Y1 + 15), 'arc 230 250 #d9b428 1.6', 'arc 950 950 #d02018 2.6', 'hand ias .80 .055']
-g.append('horizon %d %d %d' % (M, Y1, r)); P.ring(M, Y1, r, 6, 3, 3.4)
-dial('', 'm/s', R_, Y1, r, '-15 15 -248 68', '1 5 5', 'size=8'); g += ['hand vsi .80 .05']
-dial('km', '', L, Y2, r, '0 1000 0 360', '20 5 100', 'per=100', 'ring=1', 'size=8.5'); g += ['hand alt .80 .05 wrap=1', 'counter alt %d %d 18 9 times=.001 digits=2' % (L, Y2 + 15)]
-g.append('compass %d %d %d' % (M, Y2, r)); P.ring(M, Y2, r, 6, 3, 3.4)
-g.append('beacon %d %d %d' % (R_, Y2, r)); P.ring(R_, Y2, r, 6, 3, 3.4); g += ['text "AFN 2" %d %d 4.4' % (R_, Y2 + 23), 'counter dist %d %d 16 7 digits=2' % (R_, Y2 - 23)]
-for x, n in ((437, 1), (517, 2)):
-    dial('U/min', 'x 1000', x, 98, 33, '0 10000 -140 140', '500 2 2000', 'per=1000', 'size=8'); g += ['arc 6000 8700 #2c9a48 1.5', 'arc 8700 8700 #d02018 2.6', 'hand rpm%d .78 .055' % n]
-    dial('GAS °C', 'x 100', x, 177, 28, '200 900 -130 130', '50 2 200', 'per=100', 'size=7'); g += ['arc 700 750 #d9b428 1.5', 'arc 750 900 #d02018 1.5', 'hand egt%d .78 .06' % n]
-    dial('ÖL', 'kg/cm²', x, 244, 22, '0 10 -120 120', '1 5 5', 'size=6.4'); g += ['hand oilp .78 .07']; g.append('text "%s" %d 58 6' % ('LINKS' if n == 1 else 'RECHTS', x))
-dial('KRAFTSTOFF', 'kg x 100', 591, 214, 31, '0 2200 -130 130', '100 5 500', 'per=100', 'size=7', 'ty=.18', 'uy=.42'); g += ['arc 0 350 #d02018 1.5', 'hand fuel .78 .06']; g += ['lamp lowfuel .5 591 262 4 #ff5030 "REST" size=4']
-dial('', '', 598, 138, 24, '0 12 0 360', '1 3 3', 'ring=1', 'size=6.5'); g += ['hand hour .50 .08 wrap=1', 'hand min .78 .055 range=0,60,0,360 wrap=1', 'hand sec .84 .02 #d03020 range=0,60,0,360 wrap=1']
-g.append('turnbank 229 332 34'); P.ring(229, 332, 34, 6, 3, 3.4)
-dial('g', '', 145, 332, 28, '-4 10 -140 140', '1 2 2', 'size=7'); g += ['hand load .78 .06']
-dial('KLAPPEN', 'Grad', 313, 332, 28, '0 60 -90 90', '10 1 20', 'size=7', 'ty=-.25', 'uy=.5'); g += ['hand flaps .78 .06']
-g += ['area 420 300 200 84 #17191a round=6 edge=.8', 'text "FAHRWERK" 520 310 5.5', 'text "LINKS" 455 366 4', 'text "BUG" 520 366 4', 'text "RECHTS" 585 366 4']
-for x in (455, 520, 585): g += ['lamp gear .99 %d 330 5 #30d060 "AUS" size=4' % x, 'lamp gear .01 %d 352 5 #ff4030 below=1' % x]
-g += ['text "Me 262 A-1a" 370 16 6', 'text "Höchstgeschwindigkeit 950 km/h unter 8000 m" 370 408 5', 'text "Fahrwerk 400 km/h · Klappen 20° 400, 55° 350 km/h" 370 418 5', 'text "Gashebel langsam bewegen!" 370 430 6 #e0b040'] + ['screw %s %s 2.6' % q for q in ((180, 26), (560, 26), (62, 200), (678, 200), (40, 400), (700, 400), (370, 300), (370, 200), (110, 72), (348, 72), (110, 270), (348, 270))]
+P = Panel((-.37, .455, -1.045), (1, 0, 0), (0, -1, .10), PW, PH, PS); g = P.g; g[0] += ' #1d1f21'
+# stepped board of the A-1a: on the left the blind flying group on a sheet of its own, on the right the engines. mm(): from a drawing with the origin 1187, 10 and .25 mm a step
+def mm(x, y): return (370 + (x - 1187) * .25, (y - 10) * .25)
+O = [mm(*q) for q in ((640, 14), (850, 10), (1100, 16), (1250, 42), (1340, 86), (1400, 150), (1440, 215), (1480, 242), (1540, 252), (2110, 255), (2170, 270), (2205, 305), (2218, 360), (2226, 560), (2290, 580), (2306, 620), (2240, 1310), (165, 1330), (75, 600), (90, 560), (150, 545), (138, 330), (160, 230), (220, 130), (330, 60), (460, 28))]; P.face(O); P.edge(O, 16, 3)
+def dial(t, u, x, y, r, rg, st, *o): g.append('dial "%s" "%s" %s %s %s %s %s %s' % (t, u, rf(x), rf(y), f(r), rg, st, ' '.join(o))); P.ring(x, y, r, 6, 3, 3.4)
+rf = lambda v: f(round(v, 2)); txt = lambda t, x, y, h, *o: g.append(' '.join(['text "%s" %s %s %s' % (t, rf(x), rf(y), f(h))] + list(o)))
+SPD, HOR, VSI, ALT, CMP, AFN = [mm(*q) for q in ((385, 312), (810, 320), (1235, 320), (487, 722), (825, 765), (1175, 725))]
+RP1, RP2, GT1, GT2, IP1, IP2, OL1, OL2, FU1, FU2 = [mm(*q) for q in ((1675, 447), (1993, 447), (1710, 720), (1940, 722), (1685, 963), (1903, 965), (1465, 963), (2125, 967), (1660, 1185), (1870, 1185))]
+CLK, LFU, SWI = mm(250, 1170), mm(2045, 1123), mm(1505, 1165); RS, RH, RM, RK = 38, 43, 35, 21
+dial('', 'km/h', *SPD, RS, '100 1000 0 340', '20 5 0', 'size=8', 'uy=.32', 'map=0,-188,100,-169,200,-129,300,-94,400,-42,500,0,600,35,700,70,800,105,900,136,1000,168'); g += ['hand ias .84 .05']
+for v, a_, h_ in ((100, -158, 6.4), (200, -129, 4.8), (300, -94, 6.4), (400, -44, 4.8), (500, 0, 6.4), (600, 37, 4.8), (700, 70, 6.4), (800, 105, 4.8), (900, 134, 6.4), (1000, 159, 4.8)): txt('%d' % v, SPD[0] + RS * (.66 if h_ > 5 else .70) * math.sin(a_ * D), SPD[1] - RS * (.72 if h_ > 5 else .74) * math.cos(a_ * D), h_)
+g.append('horizon %s %s %s' % (rf(HOR[0]), rf(HOR[1]), RH)); P.ring(*HOR, RH, 6, 3, 3.4)
+dial('', '', *VSI, RM, '-30 30 0 1', '2.5 2 10', 'size=7.6', 'map=-30,-222,-20,-197,-10,-168,-5,-139,0,-90,5,-42,10,-7,20,20,30,40'); txt('Steigt', VSI[0], VSI[1] - 12, 5.4); txt('Sinkt', VSI[0], VSI[1] + 12, 5.4); txt('m/s', VSI[0] + 23, VSI[1] + 3, 4.6); txt('5', VSI[0] - 15, VSI[1] - 17, 6.6); txt('5', VSI[0] - 15, VSI[1] + 17, 6.6); g += ['hand vsi .86 .045']
+dial('', '', *ALT, RM, '0 1000 180 540', '20 5 100', 'per=1000', 'ring=1', 'size=6.6'); txt('km', ALT[0], ALT[1] + 9, 5.6); g += ['hand alt .82 .05 wrap=1', 'counter alt %s %s 12 7.5 times=.001 digits=2' % (rf(ALT[0]), rf(ALT[1] + 17))]
+g.append('compass %s %s %s' % (rf(CMP[0]), rf(CMP[1]), RM)); P.ring(*CMP, RM, 6, 3, 3.4); g.append('beacon %s %s 23' % (rf(AFN[0]), rf(AFN[1]))); P.ring(*AFN, 23, 6, 3, 3.4); txt('nahe', AFN[0] - 11, AFN[1] - 13, 3.6)
+for (x, y), n in ((RP1, 1), (RP2, 2)): dial('', '', x, y, 33, '20 150 0 1', '5 2 20', 'per=10', 'size=6.6', 'map=20,-137,40,-107,60,-73,80,-28,100,18,120,67,140,107,150,132'); txt('U/min', x, y + 16, 5.2); txt('x 1000', x, y + 23, 4.2); g += ['hand rpm%d .84 .05 times=.01' % n]
+for (x, y), n in ((GT1, 1), (GT2, 2)): dial('', '', x, y, RK, '300 1000 0 1', '50 2 300', 'per=100', 'size=5.6', 'map=300,-68,600,-20,900,46,1000,68'); txt('x 100', x, y + 7.5, 3.6); txt('°C', x, y + 14, 4.8); g += ['hand egt%d .84 .06' % n]; txt('Gastemperatur', x, y + 29.4, 3.7)
+for x, y in (IP1, IP2): dial('', 'kg/cm²', x, y, RK, '0 60 -90 90', '5 4 20', 'size=5.6', 'uy=.5'); g += ['hand flow .84 .06 range=0,3390,-90,90']; txt('Einspritzdruck', x, y + 29.4, 3.7)
+for x, y in (OL1, OL2): dial('', 'kg/cm²', x, y, RK, '0 10 -140 140', '1 5 5', 'size=5.6', 'uy=.52'); g += ['hand oilp .84 .06']
+for x, y in (FU1, FU2): dial('', '', x, y, RK, '0 900 -62 62', '100 3 300', 'per=100', 'size=5.6'); txt('x 100', x, y + 7, 3.6); txt('L', x, y + 13.5, 5.2); g += ['arc 250 250 #d02018 2.2', 'hand fuel .84 .06 range=0,1494,-62,62']
+txt('Vorratsanzeige', (FU1[0] + FU2[0]) / 2, FU1[1] + 29, 3.7)
+dial('', '', *CLK, RK, '0 12 0 360', '1 3 3', 'ring=1', 'size=6'); g += ['hand hour .50 .08 wrap=1', 'hand min .78 .055 range=0,60,0,360 wrap=1', 'hand sec .84 .02 #d03020 range=0,60,0,360 wrap=1']
+g += ['lamp lowfuel .5 %s %s 4 #ff5030' % (rf(LFU[0]), rf(LFU[1]))]
+# below the board, on the same picture: what is shown elsewhere. Needle and ball for the horizon, tail trim, position lights of the wheels for the left console
+TB, TRM, WL_ = (430, 430), (60, 430), [(150 + i * 16, 430) for i in range(3)]
+g.append('turnbank %d %d %s' % (*TB, RH)); g += ['dial "" "" %d %d 20 -1 1 -75 75 .1 5 1 size=.6' % TRM, 'hand trim .84 .06'] ; txt('0', TRM[0], TRM[1] - 9.5, 5.4)
+for x, y in WL_: g += ['lamp gear .01 %d %d 6 #ff4030 below=1' % (x, y - 12), 'lamp gear .99 %d %d 6 #30d060' % (x, y + 12)]
 w('eye 0 .765 -.37', 'mesh cabin'); w(*P.m); P.m = []
 exec(open(__file__.replace('shape_me262.py', 'cockpit_me262.py'), encoding='utf-8').read())
-w('move cabin', 'move thrL H thrL one 24d H thrL throttle -50d', 'move thrR H thrR one 24d H thrR throttle -50d', 'move trimW H trimW trim 4', 'move flapLv H flapLv one -22d H flapLv flapstep 22d', 'move gearLv H gearLv gearlv 22d', 'move mag H mag engoff -40d', 'move stick R 0 -.42 -.72 1 0 0 sticky 12d R 0 -.42 -.72 0 0 1 stickx -13d', 'move pedL T 0 0 .05 pedal', 'move pedR T 0 0 -.05 pedal')
+w('move cabin', 'move thrL H thrL one 24d H thrL throttle -50d', 'move thrR H thrR one 24d H thrR throttle -50d', 'move trimW T 0 0 .024 trim', 'curve flsel flapstep 0 -1 1 1 2 1', 'move gearU T 0 .0032 0 gearlv', 'move gearD T 0 -.0032 0 gearlv', 'move flapU T 0 .0032 0 flsel', 'move flapD T 0 -.0032 0 flsel', 'move mag H mag engoff -40d', 'move stick R 0 -.42 -.72 1 0 0 sticky 12d R 0 -.42 -.72 0 0 1 stickx -13d', 'move pedL T 0 0 .05 pedal', 'move pedR T 0 0 -.05 pedal')
 cockpit = out
 # ---------------------------------------------------------------- what is seen through the canopy from outside: frames, seat, floor, consoles, hood. All of it lies a few millimetres behind the surfaces of the cockpit, so the pilot never sees it
 O1, O2 = [], []
 def frame(z, a, b, r0, r1, n=20): lo(O2, [[(p[0] + v * q[0], p[1] + v * q[1], bend(z, p[1] + v * q[1]) + u) for u, v in rrect(a, b, r0, r1, .004, 1)] for p, q in bow(z, n)], 60, 1, crease=.6)
-frame(-1.10, -.032, .058, -.008, .0150); frame(-.02, -.030, .038, -.008, .0150); frame(.40, -.015, .015, -.008, .0115, 14); frame(.98, -.017, .013, -.008, .0115, 8)
-lo(O1, sweep([(0, AR(z)[2], z) for z in (-1.07, -.84, -.60, -.31, -.02, .10, .22, .40, .60, .80, .98)], rrect(-.0145, .0145, -.010, .0100, .004, 1), (0, 1, 0)), 60, 1, crease=.6)
+frame(-1.10, -.032, .058, -.008, .0150); frame(CR, -.032, .038, -.008, .0150); frame(CT, -.017, .013, -.008, .0115, 8)
+lo(O1, sweep([(0, AR(z)[2], z) for z in (-1.07, -.84, -.60, -.37, -.15, 0, .15, CR, .45, .60, CT)], rrect(-.0145, .0145, -.010, .0100, .004, 1), (0, 1, 0)), 60, 1, crease=.6)
 lo(O2, [[pane(xp(q) + a, q, d) for a, d in rrect(-.0185, .0185, -.0135, .020, .005, 1)] for q in (.02, .72)], 60, 1, crease=.6)
-lo(O2, [[(AR(z)[0] + a, AR(z)[1] + b, z) for a, b in ((-.003, .015), (.012, .016), (.022, .012), (.026, -.028))] for z in (-1.12, -1.0, -.8, -.6, -.4, -.2, 0, .2, .4, .6, .8, .97)], 60, crease=.6, k=4)
+lo(O2, [[(AR(z)[0] + a, AR(z)[1] + b, z) for a, b in ((-.003, .015), (.012, .016), (.022, .012), (.026, -.028))] for z in (-1.12, -1.0, -.8, -.6, -.4, -.15, .05, .2, CR, .45, .6, CT - .01)], 60, crease=.6, k=4)
 BK = .004; US = [0, .45, .75, .92, 1]; VS = [-1, -.92, -.75, -.4, 0, .4, .75, .92, 1]
 lo(O2, [[(u * .216, ct_(u * .216, -.410 + v * .214) - BK, -.410 + v * .214) for u in US] for v in VS], 52, crease=.15); lo(O2, [[(bw(y) * u * .99, y, bf(bw(y) * u, y) + BK) for u in US] for y in [.235 + .318 * v for v in VS]], 64, crease=.15); lo(O2, [[(ph(u, v)[0] * .98, ph(u, v)[1], ph(u, v)[2] + BK) for u in US] for v in VS], 64, crease=.15)
 lo(O2, [[(p[0] + .002 * (p[0] > 0), p[1] - .003, p[2] + .003) for p in r] for r in S_[::3]], L40, crease=.3); lo(O1, [ring2(.003, d) for d in (.0065, .0025)], 52, 1, 3, .6)
 for q, up, wd in ((sb, lambda p: norm((0, .25 + .9 * sm(.07, -.022, p[1]), -1 + sm(.05, -.022, p[1]) * .95)), .040), (lb, lambda p: (0, 1, 0), .042)): lo(O2, sweep([add(p, mul(up(p), -.0050)) for p in q], [(-wd / 2, 0), (-wd / 2, .0012), (wd / 2, .0012), (wd / 2, 0)], [up(p) for p in q]), 81, crease=.9, k=4) # belts
 lo(O2, [[(0, flo(z) - .006, z), (.16, flo(z) - .006, z), (.34 if z > -1.0 else .52, flo(z) - .006, z)] for z in (.33, -.86, -1.0, -1.12, -1.32)], 52)
-for m, zs_ in ((1, (-1.0, -.6, -.2, .09)), (-1, (-1.0, -.7, ZT[0] - .01)), (-1, (ZT[1] + .01, .09))): lo(O1, [[(m * (p[0] + .004 * (p[0] < .35)), p[1] - .005, p[2]) for p in r] for r in cons(zs_, [CS[i] for i in (0, 2, 5, 7, 8)])], L40, crease=.5) # consoles, on the left with the notch for the trim wheel
+for m, zs_ in ((1, (-1.0, -.6, -.2, .09)), (-1, (-1.0, -.6, -.2, .09))): lo(O1, [[(m * (p[0] + .004 * (p[0] < .35)), p[1] - .005, p[2]) for p in r] for r in cons(zs_, [CS[i] for i in (0, 2, 5, 7, 8)])], L40, crease=.5) # consoles
 lo(O2, [[add(p, (0, -.003 if z < -1.2 else -.006, 0)) for p in deck(z)[:-2]] for z in (-1.70, -1.62, -1.54, -1.46, -1.38, -1.31, -1.26, -1.22, -1.18, -1.14, -1.10, -1.06)], 3, crease=.3)
-bd = O[::2] if len(O) % 2 else O; lo(O1, [[P.at(x, y, -h) for x, y in bd] for h in (9, 14)], 3, 1, 1, .6)
-for x, y, r in ((145, 112, 34), (229, 112, 34), (313, 112, 34), (145, 214, 34), (229, 214, 34), (313, 214, 34), (437, 98, 31), (517, 98, 31), (437, 177, 26), (517, 177, 26), (591, 214, 29), (598, 138, 22)): tu(O1, [P.at(x, y, -9), P.at(x, y, -4), P.at(x, y, -3.5)], [r / 1000, r / 1000, r / 1150], 41, 20)
+bc = mm(1150, 700); lo(O1, [[P.at(bc[0] + (x - bc[0]) * .99, bc[1] + (y - bc[1]) * .99, -h) for x, y in O] for h in (9, 14)], 3, 1, 1, .6)
+for x, y, r in [(x, y, r - 2) for x, y, r in G1 + G2]: tu(O1, [P.at(x, y, -9), P.at(x, y, -4), P.at(x, y, -3.5)], [r / 1000, r / 1000, r / 1150], 41, 20)
 shape += ['part body'] + O1 + ['both'] + O2 + ['end']
 HEAD = open(__file__.replace('shape_me262.py', 'head_me262.txt'), encoding='utf-8').read()
 MOVE = '''[move]
@@ -202,7 +206,7 @@ end
 move elev H elev ele
 move rud H rud rud
 move nwell ? stay .01
-move nd R -.185 -.56 0 0 0 1 swing 88d
+move nd R .185 -.56 0 0 0 1 swing -88d
 move ng ! swing .999 T 0 1 0 comp0 R 0 -.24 -3.42 1 0 0 swing -92d R 0 0 -3.50 0 1 0 steer -1
 move nw ! swing .999 T 0 1 0 comp0 R 0 -.24 -3.42 1 0 0 swing -92d R 0 0 -3.50 0 1 0 steer -1 R 0 -1.42 -3.50 1 0 0 wheel0 -1
 '''
