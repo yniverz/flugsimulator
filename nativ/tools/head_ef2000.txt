@@ -220,6 +220,8 @@ size 16
 debris .8
 
 [paint]
+finish 1 1 0                        # surfaces outside: new light and materials, dirt, wear
+heattint .8 .4 20 .10                # nozzles: colours of the heat, soot, petals; grey of the intake
 colour .265 .29 .315
 registration "34   21"
 skintop .265 .29 .315 .10            # painted skin: main colour and gloss, second colour, lower colour and its height

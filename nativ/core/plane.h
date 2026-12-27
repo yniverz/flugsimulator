@@ -8,7 +8,7 @@ inline double fileNum(const char *s) { const double v = atof(s); return v == v ?
 struct Stmt { std::string k; std::vector<std::string> a; std::vector<std::pair<std::string, std::string>> o; std::vector<std::vector<double>> r; int line = 0; // keyword, arguments, options key=value, number rows below
   double n(size_t i, double d = 0) const { return i < a.size() ? fileNum(a[i].c_str()) : d; } const std::string *opt(const char *key) const { for (auto &p : o) if (p.first == key) return &p.second; return nullptr; } double on(const char *key, double d) const { auto s = opt(key); return s ? fileNum(s->c_str()) : d; } std::vector<double> ov(const char *key) const; };
 using Section = std::vector<Stmt>;
-constexpr int NUG = 76; // rows of numbers from [paint] for the shader
+constexpr int NUG = 88; // rows of numbers from [paint] for the shader
 // everything the hull shader, lights, trails and sound need to know about a plane
 struct PlaneLook {
   V3 base{.5, .5, .5}, base2{.8, .3, .02}, ll, nav, tail, bcn[2]; int nb = 1; double sh = 24, nearZ = .04, farZ = 70, amb = .7, I = 3, scale = 3.7, size = 41, wreckK = 1; std::string title, reg, reg2; std::vector<V3> heat, con, vfl, vtp; V3 smoke; double nozzle = .5, conR = 1, vtxB = 26.8, land = 0;

@@ -56,6 +56,23 @@ Material 60 takes its look from `[paint]`: `skintop r g b gloss`, `skinlow r g b
 `crosshull` and `crosswing` with the fourth number 2: cross of the Bundeswehr. `finflag z height width height` (black, red and gold on the fin), `joints 1 strength` (joints of the skin), `flame z length share` (where the reheat flame begins, how long it is, how much of that with the lowest stage).
 Colours are linear light, not the numbers of a colour picker: a picker value of 128 is about .22.
 
+### Surfaces outside (`finish`)
+
+`finish 1 dirt wear` in `[paint]` switches a plane to the newer light and materials; without it everything looks as described above. Reflections get blurred by the roughness of a surface, paint reflects as paint does (4 % from the front), and the game works out by itself how much sky each corner sees, so intakes, nozzles and wheel wells are dark inside. `dirt` is a factor (1 if missing), `wear` from 0 to 1 lets bare metal through painted skin.
+All of this is optional:
+
+| Line | Meaning |
+|---|---|
+| `heattint amount soot petals duct` | materials 72 and 77: strength of the heat colours (.8), soot at the edge and inside (.5), number of petals (15); last number: grey of material 76 (.28) |
+| `liner r g b 1`, `well r g b 1` | colours of materials 70 and 81 |
+| `hubs n` | holes drawn on wheel hubs (10); 1: none |
+| `fabric spacing depth tape from` | cloth over ribs on the level surfaces of material 60, all in m: distance of the ribs, how deep the cloth sags, half width of the tapes, where it begins |
+| `joints 1 strength halfwidth` | the third number, half the width of a joint in m, only counts with `finish` (.0022) |
+| `glasstint r g b share` | tint of the canopy (material 61) from outside |
+
+Materials for it: 70 perforated lining of an intake, 71 bare metal lip of an intake, 72 hot nozzle (from the cool front to the hot end), 73 exhaust cone, 74 metal and 75 composite fan blades, 76 painted duct, 77 nozzle made of petals, 78 wheel hub, 79 tyre (4 and 5 of `wheel` become these by themselves), 80 chrome of a shock strut, 81 wheel well, 82 painted gear leg, 83 rubber, 84 clear cover of a light, 85 bare weathered sheet metal, 86 soot, 87 scaled steel, 88 brass.
+The patterns of 70 to 79 follow the connected piece of one material they are on: its middle is the axis, its front and rear end are where the heat colours begin and end. So a nozzle should be one `lathe`, not several.
+
 ## Cabin (`[cabin]`)
 
 Makes the windows of a hull with material 30 see-through: from near by the game cuts them out of the hull and shows a simple cabin behind them, so that one can look through to the other side. Where the windows sit and how large they are is taken from `windows`, `windowrow`, `upperwindows` and `doors` in `[paint]`; a window that is cut off at the end of a row stays painted. Versions of the game that do not know the section ignore it.
