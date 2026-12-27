@@ -113,7 +113,7 @@ for y in (-.060, -.245): # stringers
     w(sheet3([[(side(z, y + a, IN) - b, y + a, z) for a, b in ((-.007, -.002), (-.006, .0095), (-.004, .0115), (.004, .0115), (.006, .0095), (.007, -.002))] for z in ZS], WOOD, .6, d=4))
 w('end')
 def bulk(z, mat, y0=-9, g=-.010, n=36): r = [p for p in Hull(hull.rows).ring(z, g, n)[:-1] if p[1] > y0]; return sheet3([r, [add(p, (0, 0, .004)) for p in r]], mat, .8, True, 3)
-w(bulk(-.54, SHEET), bulk(1.77, SHEET), bulk(.7405, 44, .10), bulk(-.296, 44, .10)) # the last two close the gap behind the instrument boards
+w(bulk(-.54, SHEET), bulk(1.77, SHEET), bulk(.7405, 44, .222), bulk(-.296, 44, .182)) # the last two close the gap behind the instrument boards
 # ---------------------------------------------------------------- welded frame of steel tube
 UPR = lambda z: (side(z, YL_, IN) - .024, YL_, z); LOW = lambda z: (side(z, -.425, IN) - .024, -.425, z)
 ND = [-.50, .06, .64, 1.20, 1.74]
@@ -198,9 +198,9 @@ def sector(py, pz, r, deg, x0=-.3096, x1=-.3072, foot=.024, mat=41): # plate beh
 def fittings(P, O):
     o = []; e = o.extend; A = o.append
     # rounded frame of the instrument board, drop of cables behind it
-    A(ct([P.at(x, y, 1.5) for x, y in O + O[:2]], .0048, 44, 10, 1, 0))
-    for x, e_, z1 in ((-.075, -.036, .58), (.012, .028, .61), (.095, .042, .56)): A(ct(curve([(x, .20, .752), (x + .004, .10, .742), (x + .012, -.02, .715), (x + .02, -.18, .68), (lerp(x, e_, .8), -.40, z1 + .02), (e_, -.535, z1)], 4), .0046, 3, 8))
-    A(ct([(-.318, .112, .792), (-.200, .118, .790), (.200, .118, .790), (.318, .112, .792)], .0090, STEEL, 12)); [A(ct([(s * .200, .118, .788), (s * .318, .010, .768)], .0070, STEEL, 10)) for s in (-1, 1)] # tubes of the frame below the board
+    A(ct([P.at(x, y, .6) for x, y in O + O[:2]], .0024, 44, 8, 1, 0))
+    for x, e_, z1 in ((-.075, -.036, .58), (.012, .028, .61), (.095, .042, .56)): A(ct(curve([(x, .27, .738), (x + .004, .12, .738), (x + .012, -.02, .715), (x + .02, -.18, .68), (lerp(x, e_, .8), -.40, z1 + .02), (e_, -.535, z1)], 4), .0046, 3, 8))
+    A(ct([(-.326, .168, .792), (-.205, .180, .790), (.205, .180, .790), (.326, .168, .792)], .0090, STEEL, 12)); [A(ct([(s * .205, .180, .788), (s * .328, .020, .768)], .0070, STEEL, 10)) for s in (-1, 1)] # tubes of the frame below the board
     # left wall: throttle, second lever, trim, fuel cock
     e(sector(.06, 1.06, .112, 33)); e(sector(-.09, 1.06, .080, 36)); e(sector(.06, .955, .074, 30, foot=.018))
     A(cl([[(x, y, z) for y, z in ((.05, 1.042), (.05, 1.078), (-.11, 1.078), (-.11, 1.042))] for x in (-.3110, -.3085)], 41, 3, .9))
@@ -228,6 +228,9 @@ def fittings(P, O):
     plate(1, (-.3066, .118, 1.090), (4, 4), 60, 15, 'text "LEER" 4 7.8 6.4 #f0eedc 1 .15', 'text "VOLL" 57 7.8 6.4 #f0eedc 2 .15')
     plate(2, (-.3066, -.107, 1.085), (4, 90), 50, 11, 'text "TRIMMUNG" 25 5.8 5 #f0eedc 0 .15')
     A(cl([[(x, y, z) for y, z in ((-.071, .932), (-.071, .876), (-.087, .876), (-.087, .932))] for x in (-.330, -.3062)], 44, 3, .9)); plate(3, (-.3060, -.072, .931), (4, 170), 54, 14, 'text "BRANDHAHN" 27 7.3 5.2 #f0eedc 0 .15')
+    # scale of the magneto switch, bent around its drum
+    A('plate 4 0 0 0 1 0 0 0 -1 0 18 94 320 20 5 0'); [A('text "%s" 17 %s 3.5 #f0eedc 2 .15' % (t_, num((MA - a * D) / (2 * MA) * 94 + .3, 2))) for t_, a in (('M1+2-', 45), ('M2-', 15), ('M1-', -15), ('0-', -45))]
+    for i in range(24): t0, t1 = ma[i], ma[i + 1]; A('quaduv ' + ' '.join(num(v) for p in (md(68, t0, MR + .25), md(86, t0, MR + .25), md(86, t1, MR + .25), md(68, t1, MR + .25)) for v in p) + ' 42 ' + ' '.join('%.5f %.5f' % ((320 + x * 5) / 512, (20 + y * 5) / 512) for x, y in ((0, 94 * i / 24), (18, 94 * i / 24), (18, 94 * (i + 1) / 24), (0, 94 * (i + 1) / 24))))
     return o
 def lever(a, b, r, knob, mat, seg=16): return [ct([a, mix(a, b, .1), b], [r * 1.25, r, r * .85], STEEL, 10), ct([add(a, (-.004, 0, 0)), add(a, (.0045, 0, 0))], r * 2.1, 4, 14), turned(knob[0], knob[1], knob[2], mat, seg)]
 def grip(z0, fine=1): # stick with fork and rubber grip, foot at (0, -.44, z0)

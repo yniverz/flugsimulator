@@ -11,7 +11,7 @@ using Section = std::vector<Stmt>;
 constexpr int NUG = 88; // rows of numbers from [paint] for the shader
 // everything the hull shader, lights, trails and sound need to know about a plane
 struct PlaneLook {
-  V3 base{.5, .5, .5}, base2{.8, .3, .02}, ll, nav, tail, bcn[2]; int nb = 1; double sh = 24, nearZ = .04, farZ = 70, amb = .7, I = 3, scale = 3.7, size = 41, wreckK = 1; std::string title, reg, reg2; std::vector<V3> heat, con, vfl, vtp; V3 smoke; double nozzle = .5, conR = 1, vtxB = 26.8, land = 0;
+  V3 base{.5, .5, .5}, base2{.8, .3, .02}, ll, nav, tail, bcn[2]; int nb = 0; /* red beacons */ bool strobe = true; /* white flashes at the wing tips */ double sh = 24, nearZ = .04, farZ = 70, amb = .7, I = 3, scale = 3.7, size = 41, wreckK = 1; std::string title, reg, reg2; std::vector<V3> heat, con, vfl, vtp; V3 smoke; double nozzle = .5, conR = 1, vtxB = 26.8, land = 0;
   float u[NUG * 4] = {}; // numbers for the shader, see [paint]
 };
 struct PlaneSound { double fan = 2900, buzz = 82, vol = 1, low = 1, horn = 1; /* stall warning */ };
