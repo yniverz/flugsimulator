@@ -107,3 +107,15 @@ Two flight deck branches each added interior colour materials independently (A32
 ### Added after the A320 exterior report
 `claude/wip-a320-exterior`: verdict "not yet". New nose and tail cone outlines, wing 0.43 m higher with the belly fairing to match, fin further back, rudder reaching the tail cone, smooth sharklet bend, engine at real CFM56-5B size (cowl 2.20 m wide, was 2.43 m), real gear pivots with a folding side stay and a bay in the wing, cabin doors and windows at their real positions. Loads and flies; seen in only two game pictures. The reverser is built as four pivoting doors per engine (the photos show "PIVOTING DOOR" on the CFM56 cowl), not cascades; which edge opens and the 50° angle are from knowledge. Not run: `functest.sh`, `--check`. Pitfall: `plane=` with a path that is not found silently draws the built-in plane, so "after" pictures can show the old model.
 Question for the owner: the cockpit windows are the most visible remaining fault on the A320: their upper edge is about 0.4 m too high and they are about 0.67 m tall instead of 0.45 m. Correcting it changes paint, shader rule and flight deck together and lowers the pilot's eye by about 0.2 m. The flight deck branch measured the same independently (windscreen .42 m at the centre post). Both branches have to be merged together.
+
+### Added after the renderer report (`claude/wip-renderer`, notes `nativ/handover/renderer_findings.md`)
+Separate commits, verdict per item by whoever did the work:
+- `ccc31fd` the browser version did not build at the base commit: fixed. Merge.
+- `8931dbe` one-pixel teeth at dark edges in the cockpit (cause confirmed: one contact shadow per pixel): fixed, seen in pictures. Merge.
+- `709af77` orange rays across the A320's outer skin in low sun (the sun rays drawn over the finished picture counted the sky seen through the windows): fixed, seen. Merge.
+- `59cf96d` hard horizon line in white paint: fixed, seen. The second line lower down is the A320's grey belly paint from the plane file (`tailband -.60`), not the renderer: ask the owner whether the hard-edged grey belly is wanted.
+- `f960909` cabin at night: changed and seen, then made a fifth darker without looking again. Look once, then merge.
+- `14c8394` white pixels (power of a negative number where a surface faces the camera exactly): fixed in all shaders, not looked at again. Merge after one A320 picture looking up (`ly=1.0 lx=-.25`).
+- `5cef32a` turning 747 fan: streaks gone, fine grain close up, seen only at idle speed. Merge.
+- `88a7756` cockpit light and outside shading on threads, fading in, kept on disk: compiles only, never run the way a player meets it. Do NOT merge before running the 747 outside and the A320 cockpit with the new test option `surf=0`, each twice with the same settings folder; if that fails, leave this commit out.
+Not finished: `--check`, both `functest.sh` runs, pictures of all seven planes, `q=0`, `detail=0`.
