@@ -27,6 +27,7 @@ If something is wrong in a file, the game names the line. A name that exists alr
 | `[view]`, `[sound]` | camera distance (`scale`), `size` in metres, size of the shadow map; pitch of the fan and its hum; `horn 0`: no stall warning |
 | `[gauges]` | the instrument panel for `displays dials`, see below |
 | `[paint]` | colours, lettering, windows, doors, stripes; `hull1..6`, `wing1..4`, `cowlz`... are simplified bodies for the reflections (leave them out: no reflections of the plane in itself) |
+| `[cabin]` | the cabin behind the windows of `[paint]`, see below; optional: without it the windows are only painted |
 | `[crash]` | pieces the plane breaks into (`part`), and which triangles belong to which piece (`take`, first match wins) |
 | `[shape]` | the outside, see below |
 | `[move]` | which part moves with what |
@@ -54,6 +55,19 @@ Material 60 takes its look from `[paint]`: `skintop r g b gloss`, `skinlow r g b
 `mottle strength width`, `crosshull z y size`, `crosswing x z size core` (Balkenkreuz), `reghull` and `regwing` (field for the lettering: from, to, from, to) and `letters r g b` (fourth number 1 in jets).
 `crosshull` and `crosswing` with the fourth number 2: cross of the Bundeswehr. `finflag z height width height` (black, red and gold on the fin), `joints 1 strength` (joints of the skin), `flame z length share` (where the reheat flame begins, how long it is, how much of that with the lowest stage).
 Colours are linear light, not the numbers of a colour picker: a picker value of 128 is about .22.
+
+## Cabin (`[cabin]`)
+
+Makes the windows of a hull with material 30 see-through: from near by the game cuts them out of the hull and shows a simple cabin behind them, so that one can look through to the other side. Where the windows sit and how large they are is taken from `windows`, `windowrow`, `upperwindows` and `doors` in `[paint]`; a window that is cut off at the end of a row stays painted. Versions of the game that do not know the section ignore it.
+The cabin is only seen from outside. It is no part of the plane: it does not break off in a crash and does not appear in the cockpit, in shadows or in reflections. Far away and in the lowest quality the windows are painted as before.
+
+| Statement | Meaning |
+|---|---|
+| `colour r g b` | the seats |
+| `deck main from to` / `deck upper from to` | a cabin from z to z behind the windows of `windowrow` or `upperwindows`; `floor=` and `ceil=` heights, `wall=` thickness of the wall between hull and lining, `bins=` depth of the lockers above the windows (0: none), `centre=` half width of the lockers in the middle (0: none, and only where the plane is wide enough) |
+| `seats DECK from to` | rows of seats; `at=x,n,x,n,...` blocks across the cabin: middle and number of seats, `width=` of one seat, `every=` one row per so many windows, `shift=` where a row stands, counted in windows from the middle between two windows, `back=` height of the backs above the floor. Seats that would stand in the wall are left out |
+
+Real backs are about 1.1 m high and hide most of a window; a little lower ones let more light through. One can only see out on the other side while the eye is level with the windows, within 3 to 5 degrees.
 
 ## Movement (`[move]`)
 
