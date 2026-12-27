@@ -17,7 +17,7 @@ Development was paused before the final checks could run. **No picture and no ru
 | 7 white pixels | cause found and removed in the text of the shaders; the picture that showed it was not drawn again | after one picture (view up, A320) |
 | 8 cabin at night | changed, seen in a picture; afterwards made a fifth darker without looking again | yes, look once |
 
-Items 1, 4 to 8 are commits of their own, items 2 and 3 are the last code commit together: leave that one out if the checks fail.
+Items 1, 4 to 8 are commits of their own, items 2 and 3 are the last code commit together ("Unfinished state of the work on renderer"): leave that one out if the checks fail.
 
 Done: the finished Linux version compiles without warnings; pictures of A320, 747 and Cessna up to item 6 with GL error 0; `original.sha256` all OK. The browser version was linked with a state just before items 7 and the last small change; it was never started.
 
@@ -56,7 +56,7 @@ Build: `cd nativ && make linux` (needs clang and the development packages named 
 - When somebody looks at the plane from outside first, the cockpit is prepared too, after the shading outside. Sitting in the cockpit it comes first (`Renderer::bakeTick`).
 - Kept on disk, see item 3.
 - Measured outside the game with the four cores loaded two to four times over: Cessna rough result after 0.58 s, off by 0.016 at a mean of 0.162 (the guess: 0.056); A320 0.79 s, off by 0.012 at a mean of 0.116. In slices: about 1500 to 1700 pictures of 5 ms, 99 % of them below 12 ms, the longest 18 to 30 ms.
-- Results: with a small program the grids were compared number by number: before = threads = slices. Cessna, A320 and 747 are the same; the other four were not compared.
+- Results: with a small program the grids were compared number by number: before = threads = slices. Cessna, A320, 747 and Bücker are the same; the other three were not compared.
 
 ### 3. The shading outside came late and all at once
 - Seen: 6 ms of rays per picture and nothing shown before the whole plane was finished: about 17 s for the A320 (6.2 s of work), 50 to 60 s for the 747 (18 to 22 s of work) at 60 pictures per second.
