@@ -58,59 +58,48 @@ def swept(line, sec, mat, crease=.3, flip=1, closed=False, caps=0): # section (o
         o, n = frame(line, i, flip); k = sec(i) if callable(sec) else sec; rs.append([(lambda q: (max(q[0], 0) if abs(p[0]) < 1e-6 else q[0], q[1], q[2]))(add(p, add(mul(o, u), mul(n, v)))) for u, v in k])
     return sheet3(rs, mat, crease, closed, caps)
 STEEL, FABRIC, SHEET, WOOD, HIDE, ALU, WEB = 46, 40, 46, 63, 64, 34, 7
-# ---------------------------------------------------------------- padded edge of the openings: leather over a roll, with a welt and stitches
+# ---------------------------------------------------------------- edge of the openings: folded sheet metal all round, a thick roll of leather only on the arch in front of the pilot
 def lip(o, n):
     c, h = (o.z0 + o.z1) / 2, (o.z1 - o.z0) / 2; q = [(o.w * abs(math.cos(a)) ** (2 / o.e), c + math.copysign(abs(math.sin(a)) ** (2 / o.e), a) * h) for a in [math.pi * (i / 900 - .5) for i in range(901)]]; q[0] = (0, o.z0); q[-1] = (0, o.z1)
-    L = [(x, surf(z, x), z) for x, z in spread(q, n, .55)]; return [L[0], (.0008, surf(L[0][2], .0008), L[0][2])] + L[1:-1] + [(.0008, surf(L[-1][2], .0008), L[-1][2]), L[-1]] # the short pieces avoid an edge where both halves meet
-ROLL = [(.0275, .0005), (.0262, .0062), (.0205, .0135), (.012, .0190), (.002, .0212), (-.008, .0190), (-.0155, .0125), (-.0190, .0030), (-.0180, -.0075), (-.0120, -.0155), (-.0030, -.0190), (.006, -.0185)]
-def rim(o, n, stitch):
-    L = lip(o, n); wob = lambda i: 1 + .022 * math.sin(clamp(i, 1, n + 1) * 1.9) * math.sin(clamp(i, 1, n + 1) * .37 + 1); w('both', swept(L, lambda i: [(u * wob(i), v * wob(i)) for u, v in ROLL], HIDE))
-    D_ = lip(o, 700); w(pipe([add(D_[i], add(mul(a, .0285), mul(b, .0015))) for i in [round(700 * k / 40) for k in range(41)] for a, b in [frame(D_, i)]], .0022, HIDE, 6))
-    if stitch: # one thread, thick where it lies on the leather and thin where it goes through
-        s = -.004; pts = []; last = D_[0]; k = 0
-        for i in range(1, 700):
-            s += math.dist(D_[i], last); last = D_[i]
-            if last[2] > o.z1 - .16: break
-            if s >= .0045: s -= .0045; a, b = frame(D_, i); k += 1; h, r = ((.0174, .0010), (.0174, .0010), (.0160, .0003), (.0160, .0003))[k % 4]; pts.append((add(last, add(mul(a, -.0105), mul(b, h))), r))
-        while pts: k = twist([p for p, r in pts]) or len(pts); k > 1 and w(pipe([p for p, r in pts[:k]], [r for p, r in pts[:k]], 51, 5)); pts = pts[k:]
+    L = [(x, surf(z, x), z) for x, z in spread(q, n, .5)]; return [L[0], (.0008, surf(L[0][2], .0008), L[0][2])] + L[1:-1] + [(.0008, surf(L[-1][2], .0008), L[-1][2]), L[-1]] # the short pieces avoid an edge where both halves meet
+FOLD = [(.0165, .0004), (.0160, .0019), (.0030, .0024), (-.0010, .0046), (-.0052, .0040), (-.0068, .0004), (-.0062, -.0060), (-.0030, -.0150), (.0020, -.0160)]
+def rim(o, n):
+    w('both', swept(lip(o, n), FOLD, 60)); D_ = lip(o, 700); s = 0; last = D_[0]
+    for i in range(1, 700): # rivets
+        s += math.dist(D_[i], last); last = D_[i]
+        if s > .062: s = 0; a, b = frame(D_, i); p = add(last, mul(a, .0100)); w(pipe([add(p, mul(b, .0015)), add(p, mul(b, .0034)), add(p, mul(b, .0040))], [.0032, .0028, .0014], 60, 6))
     w('end')
-rim(R2, 44, True); rim(R1, 34, False)
-# ---------------------------------------------------------------- windscreens: one bent pane, frame of thin metal, two slim posts
-def wscreen(z0, hw, h):
-    y0 = surf(z0, 0); k = hw / .235; m = 8
-    B = curve([(0, 0), (.06, .001), (.115, .008), (.168, .030), (.208, .074), (.228, .120), (.235, .170)], m); B = [(x * k, surf(z0 + dz, x * k), z0 + dz) for x, dz in B]
-    T = curve([(0, h, .085), (.06, h * .995, .086), (.115, h * .975, .091), (.165, h * .90, .112), (.205, h * .775, .148), (.226, h * .64, .180), (.2345, h * .50, .203)], m); T = [(x * k, y0 + y, z0 + dz) for x, y, dz in T]
-    G = lambda i, v: add(mix(B[i], T[i], v), mul(norm((B[i][0], 0, -.25)), .010 * 4 * v * (1 - v))); ii = spread([(i, 0) for i in range(len(B))], 24, 0); ii = [min(len(B) - 1, round(i)) for i, _ in ii]; E_ = lambda L: [(L[0][0], L[0][1], L[0][2]), mix(L[0], L[1], .02)] + L[1:]
-    end = [G(len(B) - 1, v) for v in (.93, .8, .55, .3, .05)]
-    edge = spread(T + end, 90, 0)
-    for _ in range(18): edge = edge[:1] + [mix(mix(a, c_, .5), b, .5) for a, b, c_ in zip(edge, edge[1:], edge[2:])] + edge[-1:] # rounds the upper corner
-    edge = spread(edge, 34, .6)
-    w('both', sheet3([[mix(G(0, v), G(ii[1], v), .02) if i < 0 else G(i, v) for v in (0, .25, .5, .75, 1)] for i in [0, -1] + ii[1:]], 61, .3), pipe(E_(edge), .0048, ALU, 10), pipe([G(16, v) for v in (0, .25, .5, .75, 1)], .0042, ALU, 8, 1.5),
-      swept(E_([B[i] for i in ii]), [(.015, -.001), (.0145, .0022), (.006, .0032), (.0035, .0075), (.003, .016), (-.003, .016), (-.0035, .0075), (-.006, .0032), (-.0125, .0022), (-.013, -.001)], ALU, .5, 1))
-    for i in (4, 12, 20, 28, 36, 44): o, n = frame(B, i); p = add(B[i], mul(o, .0105)); w(pipe([p, add(p, mul(n, .0036)), add(p, mul(n, .0044))], [.0026, .0026, .0014], 4, 8))
+def roll(o, r=.030, z=.012): # sausage of leather over the arch, thinner towards its round ends
+    xe = o.w - .006; n = 44; P_, R_ = [], []
+    for i in range(n + 1):
+        a = math.pi * (i / n - .5); u = math.sin(a) if abs(a) < 1.2 else math.copysign(1 - (1 - math.sin(1.2)) * ((math.pi / 2 - abs(a)) / (math.pi / 2 - 1.2)) ** 1.35, a); x = u * xe; k = abs(u)
+        P_.append((x, surf(o.z0 + z, x) - .002, o.z0 + z + .012 * k ** 6)); R_.append(max(r * (1 - .20 * k * k) * math.sqrt(max(1 - max(0, (k - .90) / .10) ** 2.4, 0)) * (1 + .012 * math.sin(i * 1.9)), .0015))
+    w(sheet3(hose(P_, R_, 16), LEATHER, .3, True, 3))
+LEATHER = 44
+for o in (R1, R2): rim(o, 40); roll(o)
+# ---------------------------------------------------------------- windscreens: three flat panes without a frame, folded along two edges, on a strip of metal
+def wscreen(z0, h, rake, xb=.070, xt=.118, xe=.272, back=.145): # half width of the middle pane below and above, where the side panes end
+    y0 = surf(z0, 0); B0, T0 = (xb, surf(z0, xb), z0), (xt, y0 + h, z0 + rake); E = (xe, surf(z0 + back, xe), z0 + back)
+    def base(a, b, c, x): # the plane through three points meets the hull at x
+        n = cross(sub(b, a), sub(c, a)); g = lambda z: sum(p * q for p, q in zip(n, sub((x, surf(z, x), z), a))); lo, hi = z0 - .06, z0 + .22
+        for _ in range(50): m = (lo + hi) / 2; lo, hi = (m, hi) if g(m) * g(lo) > 0 else (lo, m)
+        return (x, surf(lo, x), lo)
+    M = [base(B0, (-B0[0], B0[1], B0[2]), T0, xb * i / 4) for i in range(5)]; M = [mix((p[0], p[1], p[2]), p, 1) for p in M]; S_ = [base(B0, T0, E, lerp(xb, xe, i / 16)) for i in range(17)]; S_[0] = M[-1] = B0; S_[-1] = E
+    e1 = norm(sub(E, T0)); n = norm(cross(sub(T0, B0), sub(E, B0))); e2 = norm(cross(n, e1)); e2 = e2 if e2[1] > 0 else mul(e2, -1); L = math.dist(E, T0); c1, c2 = add(T0, add(mul(e1, .22 * L), mul(e2, .26 * L))), add(T0, add(mul(e1, .92 * L), mul(e2, .40 * L)))
+    C = [add(add(mul(T0, (1 - t) ** 3), mul(c1, 3 * t * (1 - t) ** 2)), add(mul(c2, 3 * t * t * (1 - t)), mul(E, t ** 3))) for t in [i / 32 for i in range(33)]]
+    w('both', sheet3([[mix(M[i], (xt * i / 4, T0[1], T0[2]), v) for v in (0, .5, 1)] for i in range(5)], 61, .9), sheet3([[mix(S_[i], C[2 * i], v) for v in (0, .5, 1)] for i in range(17)], 61, .9))
+    w(pipe([(0, T0[1], T0[2]), T0], .0016, ALU, 6), pipe(C, .0016, ALU, 6), pipe([B0, mix(B0, T0, .5), T0], .0011, ALU, 6)) # bright edges of the panes and the fold
+    line = M[:-1] + S_; line = [line[0], mix(line[0], line[1], .02)] + line[1:]
+    w(swept(line, [(.0165, -.001), (.0160, .0016), (.0050, .0024), (.0028, .0060), (.0024, .0120), (-.0024, .0120), (-.0028, .0060), (-.0050, .0024), (-.0110, .0016), (-.0115, -.001)], 60, .5, 1))
+    for i in (3, 7, 11, 15, 19): o, q = frame(line, i); p = add(line[i], mul(o, .0108)); w(pipe([p, add(p, mul(q, .0036)), add(p, mul(q, .0044))], [.0028, .0028, .0014], 4, 8))
     w('end')
-wscreen(-.46, .235, .180); wscreen(.575, .235, .165)
+wscreen(-.465, .165, .125); wscreen(.565, .165, .125)
 # sheet of the deck between the cockpits, screwed on
 DK = [.449, .4505, .50, .545, .60, .655, .7065, .708]; dx = [.150, .149, .12, .09, .06, .03]
 w(sheet3([[(x, surf(z, x) + (0 if abs(x) > .1495 or i in (0, len(DK) - 1) else .0014), z) for x in [-x for x in dx] + [0] + dx[::-1]] for i, z in enumerate(DK)], 60, .6))
 w('both', *[pipe([(x, surf(z, x) + .001, z), (x, surf(z, x) + .0024, z), (x, surf(z, x) + .0030, z)], [.0026, .0025, .0014], 4, 8) for x, z in ((.140, .460), (.140, .545), (.140, .625), (.075, .460), (.012, .460))], 'end')
-# ---------------------------------------------------------------- headrest and its fairing
-def bell(z, a, h, n=12): # half section from the ridge down to the skin with a small fillet
-    r = [(a * math.sin(t), h * math.cos(t) ** .92 if t < 1.5707 else 0) for t in [math.pi / 2 * i / n for i in range(n)]]; return [(x, surf(z, x) + y - .001, z) for x, y in r + [(a * 1.004, h * .055 + .001), (a * 1.03 + .003, .0025 + h * .008), (a * 1.05 + .012, -.0005)]]
-FR = curve([(1.700, .113, .143), (1.80, .127, .156), (1.95, .128, .150), (2.15, .112, .123), (2.35, .089, .088), (2.55, .062, .052), (2.75, .035, .022), (2.92, .012, .004)], 2)
-both_ = lambda h: [(-x, y, z) for x, y, z in h[:0:-1]] + h
-w(sheet3([both_(bell(*q)) for q in [(1.7035, .100, .130), (1.6985, .103, .133), (1.6965, .109, .139)] + FR], 60, .3))
-pad = lambda k, z: [(.107 * k * abs(math.sin(t)) ** .82 if i else 0, surf(1.70, 0) + .058 + (.080 if math.cos(t) > 0 else .072) * k * math.copysign(abs(math.cos(t)) ** .82, math.cos(t)), z) for i in range(24) for t in [math.pi * i / 23]]; full = lambda h: h + [(-x, y, z) for x, y, z in h[-2:0:-1]]
-w(sheet3([full(pad(k, z)) for k, z in ((.02, 1.6400), (.18, 1.6385), (.42, 1.6375), (.66, 1.6390), (.84, 1.6445), (.95, 1.6535), (1, 1.6670), (.985, 1.678), (.94, 1.686), (.93, 1.705))], HIDE, .3, True, 1), pipe([(x, y, 1.6845) for x, y, z in full(pad(1.0, 0)) + pad(1.0, 0)[:2]], .0030, HIDE, 6))
-# ---------------------------------------------------------------- centre section of the upper wing with its cut-out, cabane struts down to the hull
-row = lambda x: (lambda c_: nums(x, YU, U0, c_, .11 * CH / c_, .03 * CH / c_, 0))(CH * lerp(.80, 1, (lambda t: t * t * (3 - 2 * t))(clamp((abs(x) - .20) / .22, 0, 1))))
-w('foils 60 0 1', *[row(s * x) for s, x in [(-1, x) for x in (.42, .395, .37, .345, .32, .295, .27, .245, .22, .19)] + [(1, x) for x in (0, .19, .22, .245, .27, .295, .32, .345, .37, .395, .42)]])
-def brace(a, b, r, asp=2.5): d = norm(sub(b, a)); return pipe([a, mix(a, b, .07), mix(a, b, .93), b], [r * .62, r, r, r * .62], 60, 20, asp)
-feet = [(.300, surf(-.62, .300) - .008, -.62), (.318, surf(-.05, .318) - .008, -.05)]
-w('both', brace(feet[0], cu[0], .0125), brace(feet[1], cu[1], .0125), brace(feet[1], cu[0], .0105))
-for p, q in ((feet[0], cu[0]), (feet[1], cu[1])): # shoes on the hull, forks under the wing
-    n = up(p); d = norm(sub(q, p)); w(sheet3([[add(add(p, mul(n, h)), (math.cos(t) * r * .75, -math.cos(t) * r * .75 * n[0] / n[1], math.sin(t) * r * 1.5)) for t in [2 * math.pi * i / 16 for i in range(16)]] for r, h in ((.034, .006), (.033, .0105), (.024, .0125), (.0155, .022), (.0125, .036))], 60, .3, True), pipe([sub(q, mul(d, .034)), sub(q, mul(d, .030)), add(q, mul(d, .010))], [.010, .0135, .0135], ALU, 12))
-w('end')
+# ---------------------------------------------------------------- rod of the fuel gauge on the tank in front of the windscreen
+z_ = -.565; y_ = surf(z_, 0); w(pipe([(0, y_ + h, z_) for h in (-.004, .003, .005, .016, .018)], [.026, .026, .015, .013, .0095], 85, 18), pipe([(0, y_ + h, z_) for h in (.012, .150, .151, .163, .166)], [.0085, .0085, .0105, .0105, .0070], 85, 16))
 # ---------------------------------------------------------------- fuselage from inside: fabric over stringers below, sheet metal above, formers of plywood
 YL_, IN = .12, -.012; ZS = [-.54, -.45, -.30, -.10, .10, .30, .50, .72, .90, 1.08, 1.26, 1.44, 1.62, 1.78]
 def arc(z, a, b, n, g): return [hull.point(z, lerp(a, b, i / n), g) for i in range(n + 1)]
@@ -120,7 +109,7 @@ def rib(z, y0, y1, dp, b, mat, n): # former along the skin
     a0 = phi(z, y0, IN) if y0 is not None else max(hull.edge(z), .0001); a1 = phi(z, y1, IN); w(sheet3([[(x, y, z + dz) for dz, g in ((-b, IN), (-b, IN - dp), (b, IN - dp), (b, IN)) for x, y, _ in [hull.point(z, lerp(a0, a1, i / n), g)]] for i in range(n + 1)], mat, .7, d=3))
 for z in (.02, .30, 1.00, 1.32, 1.62): rib(z, YL_ + .01, -.49, .010, .0055, WOOD, 9)
 for z in (.02, .30, .58, 1.00, 1.32, 1.62): rib(z, None, YL_ + .012, .009, .010, STEEL, 6)
-for y in (.035, -.055, -.150, -.245, -.335): # stringers
+for y in (-.060, -.245): # stringers
     w(sheet3([[(side(z, y + a, IN) - b, y + a, z) for a, b in ((-.007, -.002), (-.006, .0095), (-.004, .0115), (.004, .0115), (.006, .0095), (.007, -.002))] for z in ZS], WOOD, .6, d=4))
 w('end')
 def bulk(z, mat, y0=-9, g=-.010, n=36): r = [p for p in Hull(hull.rows).ring(z, g, n)[:-1] if p[1] > y0]; return sheet3([r, [add(p, (0, 0, .004)) for p in r]], mat, .8, True, 3)
@@ -211,6 +200,7 @@ def fittings(P, O):
     # rounded frame of the instrument board, drop of cables behind it
     A(ct([P.at(x, y, 1.5) for x, y in O + O[:2]], .0048, 44, 10, 1, 0))
     for x, e_, z1 in ((-.075, -.036, .58), (.012, .028, .61), (.095, .042, .56)): A(ct(curve([(x, .20, .752), (x + .004, .10, .742), (x + .012, -.02, .715), (x + .02, -.18, .68), (lerp(x, e_, .8), -.40, z1 + .02), (e_, -.535, z1)], 4), .0046, 3, 8))
+    A(ct([(-.318, .112, .792), (-.200, .118, .790), (.200, .118, .790), (.318, .112, .792)], .0090, STEEL, 12)); [A(ct([(s * .200, .118, .788), (s * .318, .010, .768)], .0070, STEEL, 10)) for s in (-1, 1)] # tubes of the frame below the board
     # left wall: throttle, second lever, trim, fuel cock
     e(sector(.06, 1.06, .112, 33)); e(sector(-.09, 1.06, .080, 36)); e(sector(.06, .955, .074, 30, foot=.018))
     A(cl([[(x, y, z) for y, z in ((.05, 1.042), (.05, 1.078), (-.11, 1.078), (-.11, 1.042))] for x in (-.3110, -.3085)], 41, 3, .9))

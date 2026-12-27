@@ -124,9 +124,9 @@ finalTrim .237
 
 [lights]
 landing 0 -.35 -1.8
-wingtip 3.72 1.08 -.1
-tail 0 .95 4.52
-beacon 0 .97 4.5
+wingtip 3.72 .875 .03
+tail 0 .86 4.49
+beacon 0 1.07 4.03
 power .25
 
 [effects]
@@ -152,14 +152,14 @@ colour .36 .022 .016
 registration D-EBUE
 skintop .62 .47 .235 .85            # painted skin: main colour and gloss, lower colour and its height, nose colour and where it ends
 skinlow .62 .47 .235 -9
-skinlow2 0 .40 .4 .58                # ; level surfaces from here on are wing; lettering only on top of the upper and below the lower wing, moved back there
+skinlow2 0 .40 .2 .36                # ; level surfaces from here on are wing; lettering only on top of the upper and below the lower wing, moved back there
 skinnose .36 .022 .016 -.95
 skinline -.10 .030 .030 3.6         # stripe: height, slope, half width; ribs per metre in the wings
 reghull 1.78 3.02 -.18 .22          # registration on the hull: z from, to, height from, to
-regwing 1.10 3.20 -.33 .20          # and on the wings: x from, to, z from, to
+regwing 1.10 3.20 -.20 .33          # and on the wings: x from, to, z from, to
 letters .015 .015 .017 0
 panelcolour .50 .43 .29 1           # inside of the hull: doped cloth
-plasticcolour .20 .215 .16 1        # grey-green paint of the steel tubes and the sheet metal inside
+plasticcolour .29 .31 .265 1        # light grey-green paint of the steel tubes and the sheet metal inside
 cabin -9 -8
 
 [crash]                 # part, hangs on, centre, half size, mass, speed in m/s at which it breaks off
