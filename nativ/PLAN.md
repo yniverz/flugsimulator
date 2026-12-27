@@ -503,6 +503,7 @@ Built in as number 6, `id concorde`, in the colours of the invented airline.
 | Where | What |
 |---|---|
 | `tools/shape_concorde.py`, `cockpit_concorde.py`, `head_concorde.txt` | write the plane file: `python3 tools/shape_concorde.py flugzeuge/concorde.flugzeug`. It also prints the wing area of the outline (358.1 m2, published 358.25) |
+| `tools/flightdeck_concorde.py` | lining, window frames, glass and seats. `REAR_EDGE` follows the slanted end of `panes2` in `[paint]`: where an opening reaches past the painted window one sees out, but no light comes in |
 | `flaps nose` (`Plane::droop`) | no flaps: the lever has four places, visor up, visor down, nose 5 degrees, nose 12.5 degrees. So network, displays and autopilot need nothing new |
 | `displays liner` | round gauges from `[gauges]` with light and height calls of an airliner. Both pilots see the same part of the picture, the flight engineer another one |
 | `Jet::forces` | `tdry`, `twet`: thrust over Mach number as a table; `cg`, `cgrate`: fuel is pumped aft while the lift moves back; `gel`: ground effect of a slender delta |
