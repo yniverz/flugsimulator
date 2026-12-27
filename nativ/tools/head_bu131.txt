@@ -147,7 +147,7 @@ debris .4
 [paint]
 finish 1 1 0                        # surfaces outside: new light and materials, dirt, wear
 hubs 1                              # wheel hubs without holes
-fabric .278 .006 .012 .40              # cloth: distance of the ribs, how deep it sags, half width of the tapes, from here outwards
+fabric .278 .003 .012 .40              # cloth: distance of the ribs, how deep it sags, half width of the tapes, from here outwards
 colour .36 .022 .016
 registration D-EBUE
 skintop .62 .47 .235 .85            # painted skin: main colour and gloss, lower colour and its height, nose colour and where it ends
