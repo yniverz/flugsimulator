@@ -573,7 +573,7 @@ What off changes. With it on, not one pixel is different from before:
 
 | Where | Off |
 |---|---|
-| `surface.cpp` | edges are cut only from 3 times the length on (engines and wheel wells: 2.5 times), 48 instead of 96 rays per corner, 4 instead of 6 ms of them per picture |
+| `surface.cpp` | edges are cut only from 3 times the length on (engines and wheel wells: 2.5 times), 48 instead of 96 rays per corner; in the browser 4 instead of 6 ms of them per picture |
 | shadow maps of the own plane | drawn with the meshes as they are in the file: the finer cuts change no shadow |
 | light in the cockpit | the light grid of the lowest quality, no contact shadows, so the whole cockpit is drawn once less per picture (`qi` is 0 only while the cockpit is drawn; `cabin_gl.cpp` knows nothing of the setting) |
 | cockpits | knobs and cushions (`knob`, `rbox`) with half as many sides: closed bodies, so no gap can open. Only in `[cockpit]`: what breaks in a crash stays the same |

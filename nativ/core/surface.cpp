@@ -1,12 +1,18 @@
 #include "renderer.h"
 #include "plane.h"
+#include "bakecache.h"
 #include <algorithm>
 #include <cstring>
 #include <memory>
 #include <unordered_map>
 #include <unordered_set>
+#ifndef __EMSCRIPTEN__
+#include <atomic>
+#include <thread>
+#endif
 // How much of the sky each corner of a plane sees, for files with `finish` in [paint]: intakes, nozzles, wheel wells and the corners at wing roots and pylons get dark, and what is hidden there mirrors nothing (tools/patches_surface.js uses it).
-// When a plane is seen for the first time, its meshes are cut finer and get for every corner: the middle of the open part of the sky and its share, for both sides, and for the materials from 70 the axis and the reach of the piece they belong to. The rays are spread over many pictures.
+// When a plane is seen for the first time, its meshes are cut finer and get for every corner: the middle of the open part of the sky and its share, for both sides, and for the materials from 70 the axis and the reach of the piece they belong to.
+// The rays run on threads beside the game (in the browser they are spread over many pictures), first those of the places that get dark: pipes, wells, wheels. Each piece fades in as soon as it is known. On disk the result is kept for the next start (bakecache.h).
 static GLuint newVao() { GLuint v; glGenVertexArrays(1, &v); glBindVertexArray(v); return v; }
 namespace {
 struct Tri { V3 a, e1, e2; V3 n; bool skin; };
@@ -32,7 +38,20 @@ struct Bvh { // boxes around triangles
   }
 };
 struct Corner { V3 p, n; bool skin; float w[2] = {1, 1}; V3 b[2]; bool bad[2] = {}; };
-struct Piece { std::string k; int blades = 0; std::vector<float> v; std::vector<float> c; std::vector<int> ix; std::vector<Corner> u; int kind = 0; /* 0 fixed, 1 gear, 2 moving part of an engine, 3 other */ Bvh own; Mat4 m; };
+#ifdef __EMSCRIPTEN__
+template <class T> using Shared = T; int threads(int) { return 1; }
+#else
+template <class T> using Shared = std::atomic<T>; int threads(int spare) { return std::clamp(int(std::thread::hardware_concurrency()) - spare, 1, 16); }
+#endif
+template <class F> void each(size_t n, F f) { // on all cores, the caller waits
+  Shared<size_t> k{0}; auto run = [&] { for (size_t i; (i = k++) < n;) f(i); };
+#ifndef __EMSCRIPTEN__
+  std::vector<std::thread> t; for (int i = std::min(threads(0), int(n)); i > 1; i--) t.emplace_back(run); run(); for (auto &x : t) x.join();
+#else
+  run();
+#endif
+}
+struct Piece { size_t dark = 0, cut = 0; /* the pipes, wells and wheels come first: so many places, so many corners of triangles */ Shared<int> left{0}, rest{0}, ready{0}; /* bundles of the dark places and of all still to do; 1: the dark places are known, 2: all */ std::vector<int8_t> out[2]; double k01[2] = {}; int up = 0; GLuint vao = 0; std::string k; int blades = 0; std::vector<float> v; std::vector<float> c; std::vector<int> ix; std::vector<Corner> u; int kind = 0; /* 0 fixed, 1 gear, 2 moving part of an engine, 3 other */ Bvh own; Mat4 m; };
 uint64_t key(const float *q, uint64_t h, int n, double s) { for (int i = 0; i < n; i++) { h ^= uint64_t(int64_t(std::llround(q[i] * s))) + 0x9e3779b97f4a7c15ull + (h << 6) + (h >> 2); h *= 0xff51afd7ed558ccdull; h ^= h >> 32; } return h; }
 V3 apply(const Mat4 &m, const V3 &v) { return {m[0] * v.x + m[4] * v.y + m[8] * v.z + m[12], m[1] * v.x + m[5] * v.y + m[9] * v.z + m[13], m[2] * v.x + m[6] * v.y + m[10] * v.z + m[14]}; }
 V3 turn(const Mat4 &m, const V3 &v) { return {m[0] * v.x + m[4] * v.y + m[8] * v.z, m[1] * v.x + m[5] * v.y + m[9] * v.z, m[2] * v.x + m[6] * v.y + m[10] * v.z}; }
@@ -40,7 +59,7 @@ bool glassy(int m) { return m == 6 || m == 20 || m == 61 || m == 65 || m == 66 |
 bool engineMat(int m) { return m == 3 || (m >= 37 && m <= 39) || (m >= 70 && m <= 77) || m == 86; }
 }
 struct SurfaceBake {
-  std::vector<std::unique_ptr<Piece>> ps; Bvh fix, gear; size_t part = 0, at = 0; bool done = false; double fade = 0, cost = 0, prep = 0; int tris0 = 0, tris1 = 0, corners = 0; std::vector<V3> dir; double cell = .2;
+  std::vector<std::unique_ptr<Piece>> ps; Bvh fix, gear; bool done = false, begun = false; double prep = 0, born = 0; struct Chunk { int p, a, b, s; double d; }; std::vector<Chunk> todo; Shared<size_t> next{0}; Shared<int> open{0}, over{0}; BakeFile file; std::vector<std::vector<int8_t>> bytes; int tris0 = 0, tris1 = 0, corners = 0; std::vector<V3> dir; double cell = .2;
   // no edge longer than this; a cut edge is cut in both triangles that share it, so no gaps open
   static void refine(std::vector<float> &v, double L, double Lc) {
     for (int it = 0; it < 7; it++) { std::unordered_set<uint64_t> cut; auto ek = [&](size_t t, int e) { const uint64_t a = key(&v[t + size_t(e) * 9], 1, 3, 4096), b = key(&v[t + size_t((e + 1) % 3) * 9], 1, 3, 4096); return (a ^ b) + (a < b ? a : b) * 31; };
@@ -89,42 +108,74 @@ struct SurfaceBake {
     auto at = [&](size_t i) { const float *q = &P.v[i * 9]; return apply(P.m, {q[0], q[1], q[2]}); }; for (size_t t = 0; t < P.v.size() / 9; t += 3) { const float *q = &P.v[t * 9]; if (glassy(int(q[8] + .5f))) continue; const auto &e = box[root(int(t))]; if (std::max({e[3] - e[0], e[4] - e[1], e[5] - e[2]}) < small) continue; const V3 a = at(t), e1 = at(t + 1) - a, e2 = at(t + 2) - a; if (V::len(V::cross(e1, e2)) < 1e-10) continue; const V3 n{q[3] + q[12] + q[21], q[4] + q[13] + q[22], q[5] + q[14] + q[23]}; b.t.push_back({a, e1, e2, turn(P.m, n), q[6] < -8}); } }
   void start(const Plane &p, const std::map<std::string, std::vector<float>> &cpu, bool full) { // not full: cut only where the light changes a lot over a short way, and half the rays
     const auto ac = makeAircraft(p); std::map<std::string, Mat4> up, down; ac->gearPos = 1; for (auto &q : planeParts(p, *ac, false)) down[q.k] = q.m; ac->gearPos = 0; for (auto &q : planeParts(p, *ac, false)) up[q.k] = q.m; const Rig &rig = rigOf(p); const double sz = p.look.size > 0 ? p.look.size : 20, L = clamp(sz * .022, .28, 1) * (full ? 1 : 3), Lc = clamp(sz * .0045, .08, .20) * (full ? 1 : 2.5); cell = Lc * 1.5;
-    for (auto &[k, v] : cpu) { if (v.empty() || (!down.count(k) && !up.count(k))) continue; auto P = std::make_unique<Piece>(); P->k = k; P->v = v; P->m = down.count(k) ? down[k] : up[k]; tris0 += int(v.size() / 27); wheels(P->v); if (auto w = wires(P->v); w.size()) thin[k] = std::move(w); refine(P->v, L, Lc); tris1 += int(P->v.size() / 27); reach(*P);
+    std::vector<const std::vector<float> *> src; for (auto &[k, v] : cpu) { if (v.empty() || (!down.count(k) && !up.count(k))) continue; auto P = std::make_unique<Piece>(); P->k = k; P->v = v; P->m = down.count(k) ? down[k] : up[k]; ps.push_back(std::move(P)); src.push_back(&v); }
+    std::vector<std::vector<float>> wi(ps.size()); each(ps.size(), [&](size_t i) { Piece &P = *ps[i]; wheels(P.v); wi[i] = wires(P.v); refine(P.v, L, Lc); reach(P); });
+    for (size_t i = 0; i < ps.size(); i++) { Piece *P = ps[i].get(); const std::string &k = P->k; const std::vector<float> &v = *src[i]; if (wi[i].size()) thin[k] = std::move(wi[i]); tris0 += int(v.size() / 27); tris1 += int(P->v.size() / 27);
       const bool gr = !down.count(k) || !up.count(k) || memcmp(&down[k], &up[k], sizeof(Mat4)); bool mv = false, eng = false; for (auto &m : rig.mv) if (m.part == k && !m.op.empty()) mv = true; for (size_t i = 8; i < v.size(); i += 27) eng |= engineMat(int(v[i] + .5f)); P->kind = gr ? 1 : !mv ? 0 : eng ? 2 : 3; if (k == "prop") P->kind = 3;
-      if (k.compare(0, 4, "hole")) { if (P->kind == 0) add(fix, *P, L * .8); else if (P->kind == 1) add(gear, *P, .1); else { add(P->own, *P, .05); P->own.build(); } }
-      std::unordered_map<uint64_t, int> at; const size_t n = P->v.size() / 9; P->ix.resize(n); for (size_t i = 0; i < n; i++) { const float *q = &P->v[i * 9]; auto [e, neu] = at.emplace(key(q + 3, key(q, q[6] < -8 ? 3 : 5, 3, 4096), 3, 64), int(P->u.size())); if (neu) { Corner c; c.p = apply(P->m, {q[0], q[1], q[2]}); c.n = V::norm(turn(P->m, {q[3], q[4], q[5]})); c.skin = q[6] < -8; P->u.push_back(c); } P->ix[i] = e->second; } corners += int(P->u.size()); ps.push_back(std::move(P)); }
+      if (k.compare(0, 4, "hole")) { if (P->kind == 0) add(fix, *P, L * .8); else if (P->kind == 1) add(gear, *P, .1); else add(P->own, *P, .05); } }
+    each(ps.size(), [&](size_t i) { Piece &P = *ps[i]; P.own.build(); darkFirst(P); std::unordered_map<uint64_t, int> at; const size_t n = P.v.size() / 9; P.ix.resize(n); for (size_t j = 0; j < n; j++) { const float *q = &P.v[j * 9]; auto [e, neu] = at.emplace(key(q + 3, key(q, q[6] < -8 ? 3 : 5, 3, 4096), 3, 64), int(P.u.size())); if (neu) { Corner c; c.p = apply(P.m, {q[0], q[1], q[2]}); c.n = V::norm(turn(P.m, {q[3], q[4], q[5]})); c.skin = q[6] < -8; P.u.push_back(c); if (j < P.cut) P.dark = P.u.size(); } P.ix[j] = e->second; } });
+    for (auto &P : ps) corners += int(P->u.size());
     fix.build(); gear.build(); const int N = full ? 96 : 48; for (int j = 0; j < N; j++) { const int i = j * 37 % N; const double y = 1 - 2 * (i + .5) / N, r = std::sqrt(1 - y * y), a = i * 2.399963229728653; dir.push_back({r * std::cos(a), y, r * std::sin(a)}); }
+  }
+  static void darkFirst(Piece &P) { // the triangles of pipes, wells and gear to the front
+    const size_t n = P.v.size() / 27; std::vector<int> o(n); for (size_t i = 0; i < n; i++) o[i] = int(i); auto dark = [&](int i) { const int m = int(P.v[size_t(i) * 27 + 8] + .5f); return P.kind == 1 || engineMat(m) || m == 81; }; P.cut = size_t(std::stable_partition(o.begin(), o.end(), dark) - o.begin()) * 3; if (!P.cut || P.cut == n * 3) return;
+    std::vector<float> v(P.v.size()), c(P.c.size()); for (size_t i = 0; i < n; i++) { memcpy(&v[i * 27], &P.v[size_t(o[i]) * 27], 108); memcpy(&c[i * 12], &P.c[size_t(o[i]) * 12], 48); } P.v.swap(v); P.c.swap(c);
   }
   void corner(const Piece &P, Corner &c) const { // the same rays for every corner: neighbours get neighbouring values
     double sum[2] = {}, open[2] = {}; int in[2] = {}, nr[2] = {}, k = 0, hits = 0; const int most = dir.size() > 48 ? 41 : 25; const double e = .006; for (const V3 &d : dir) { if (++k == most && !hits && P.kind != 1) { for (int s = 0; s < 2; s++) c.w[s] = 1, c.b[s] = c.n * (s ? -1 : 1); return; } /* nothing in the first 40 (24 of 48): open */ const double q = V::dot(d, c.n); const int s = q < 0; if (s && c.skin) continue; const double w = std::fabs(q); sum[s] += w; nr[s]++; const V3 o = V::mad(V::mad(c.p, c.n, s ? -e : e), d, .002); int h = P.kind != 3 ? fix.hit(o, d) : 0; if (!h && P.kind == 1) h = gear.hit(o, d); if (!h && P.kind >= 2) h = P.own.hit(o, d); if (h) { hits++; in[s] += h == 2; continue; } open[s] += w; c.b[s] = V::mad(c.b[s], d, w); }
     for (int s = 0; s < 2; s++) if (sum[s] > 0) { c.w[s] = float(open[s] / sum[s]); const double l = V::len(c.b[s]); c.b[s] = l > 1e-6 ? c.b[s] * (1 / l) : V3{}; c.bad[s] = in[s] * 3 > nr[s]; }
   }
-  bool step(double secs) { // true when everything is known
-    const double t0 = platNow(); while (part < ps.size()) { Piece &P = *ps[part]; while (at < P.u.size()) { for (size_t e = std::min(at + 64, P.u.size()); at < e; at++) corner(P, P.u[at]); if (platNow() - t0 > secs) { cost += platNow() - t0; return false; } } mend(P); deep(P); part++; at = 0; } cost += platNow() - t0; return done = true;
+  void plan(const V3 &eye) { // what has to be done, nearest to the camera first within the dark places and within the rest
+    const int N = 128; for (size_t p = 0; p < ps.size(); p++) { Piece &P = *ps[p]; const int n = int(P.u.size()), d = int(P.dark); for (int s = 0; s < 2; s++) { const int a = s ? d : 0, b = s ? n : d, m = (b - a + N - 1) / N; double w = 1e9; for (int i = a; i < b; i += 16) w = jsMin(w, V::len(P.u[size_t(i)].p - eye)); /* a piece can only be shown as a whole */ for (int i = a; i < b; i += N) todo.push_back({int(p), i, std::min(i + N, b), s, w}); if (!s) P.left = m; P.rest += m; } if (n) open += 1; else P.ready = 2; }
+    std::stable_sort(todo.begin(), todo.end(), [](const Chunk &a, const Chunk &b) { return a.s != b.s ? a.s < b.s : a.d < b.d; }); if (todo.empty()) over = 1; bytes.resize(ps.size());
   }
-  static void mend(Piece &P) { // a corner inside another body would pull darkness out into the visible part: it takes the value of its neighbours
-    for (int s = 0; s < 2; s++) for (int it = 0; it < 4; it++) { std::vector<V4> q(P.u.size()); bool any = false; for (size_t t = 0; t < P.ix.size(); t += 3) for (int e = 0; e < 3; e++) { Corner &a = P.u[size_t(P.ix[t + size_t(e)])]; if (!a.bad[s]) continue; any = true; for (int f = 1; f < 3; f++) { const Corner &b = P.u[size_t(P.ix[t + size_t((e + f) % 3)])]; if (!b.bad[s]) { V4 &o = q[size_t(P.ix[t + size_t(e)])]; o.x += b.b[s].x * b.w[s]; o.y += b.b[s].y * b.w[s]; o.z += b.b[s].z * b.w[s]; o.w += b.w[s]; o.n++; } } } if (!any) break; for (size_t i = 0; i < q.size(); i++) if (q[i].n) { Corner &a = P.u[i]; a.w[s] = float(q[i].w / q[i].n); const V3 b{q[i].x, q[i].y, q[i].z}; const double l = V::len(b); a.b[s] = l > 1e-6 ? b * (1 / l) : a.n * (s ? -1 : 1); a.bad[s] = false; } }
+  bool work() { // one bundle; false: nothing left to do. Any number of threads
+    const size_t i = next++; if (i >= todo.size()) return false; const Chunk &c = todo[i]; Piece &P = *ps[size_t(c.p)]; for (int k = c.a; k < c.b; k++) corner(P, P.u[size_t(k)]);
+    if (!c.s && --P.left == 0 && P.dark < P.u.size()) { std::vector<Corner> u(P.u.begin(), P.u.begin() + long(P.dark)); mend(P, u, P.cut); deep(P, u, P.cut); P.out[0] = spread(P, packed(P, u), P.cut); P.ready = 1; }
+    if (--P.rest == 0) { const size_t n = P.ix.size(); mend(P, P.u, n); deep(P, P.u, n); bytes[size_t(c.p)] = packed(P, P.u); P.out[1] = spread(P, bytes[size_t(c.p)], n); P.ready = 2; if (--open == 0) { save(); over = 1; } } return true;
+  }
+  void save() const { if (file.name.empty()) return; std::string d; for (auto &b : bytes) { const uint32_t n = uint32_t(b.size()); d.append(reinterpret_cast<const char *>(&n), 4); d.append(reinterpret_cast<const char *>(b.data()), n); } bakeSave(file, d); }
+  bool load() { // the result of an earlier start
+    std::string d; if (!bakeLoad(file, d)) return false; size_t at = 0; std::vector<std::vector<int8_t>> l; for (auto &P : ps) { uint32_t n; if (at + 4 > d.size()) return false; memcpy(&n, &d[at], 4); at += 4; if (n != P->u.size() * 8 || at + n > d.size()) return false; l.emplace_back(d.begin() + long(at), d.begin() + long(at + n)); at += n; }
+    for (size_t i = 0; i < ps.size(); i++) { ps[i]->out[1] = spread(*ps[i], l[i], ps[i]->ix.size()); ps[i]->ready = 2; } over = 1; return true;
+  }
+  static std::vector<int8_t> packed(const Piece &P, const std::vector<Corner> &u) { std::vector<int8_t> d(u.size() * 8); const Mat4 &m = P.m; for (size_t i = 0; i < u.size(); i++) { const Corner &c = u[i]; for (int s = 0; s < 2; s++) { V3 b = c.b[s]; b = {m[0] * b.x + m[1] * b.y + m[2] * b.z, m[4] * b.x + m[5] * b.y + m[6] * b.z, m[8] * b.x + m[9] * b.y + m[10] * b.z}; int8_t *o = &d[i * 8 + size_t(s) * 4]; for (int k = 0; k < 3; k++) o[k] = int8_t(std::lround(clamp(b[k], -1, 1) * 127)); o[3] = int8_t(std::lround(std::sqrt(clamp(c.w[s], 0, 1)) * 127)); } } return d; } // 8 numbers per place, in the axes of the part
+  static std::vector<int8_t> spread(const Piece &P, const std::vector<int8_t> &b, size_t n) { std::vector<int8_t> d(n * 8); for (size_t i = 0; i < n; i++) memcpy(&d[i * 8], &b[size_t(P.ix[i]) * 8], 8); return d; } // and per corner of the triangles
+  static void mend(const Piece &P, std::vector<Corner> &u, size_t n) { // a corner inside another body would pull darkness out into the visible part: it takes the value of its neighbours
+    for (int s = 0; s < 2; s++) for (int it = 0; it < 4; it++) { std::vector<V4> q(u.size()); bool any = false; for (size_t t = 0; t < n; t += 3) for (int e = 0; e < 3; e++) { Corner &a = u[size_t(P.ix[t + size_t(e)])]; if (!a.bad[s]) continue; any = true; for (int f = 1; f < 3; f++) { const Corner &b = u[size_t(P.ix[t + size_t((e + f) % 3)])]; if (!b.bad[s]) { V4 &o = q[size_t(P.ix[t + size_t(e)])]; o.x += b.b[s].x * b.w[s]; o.y += b.b[s].y * b.w[s]; o.z += b.b[s].z * b.w[s]; o.w += b.w[s]; o.n++; } } } if (!any) break; for (size_t i = 0; i < q.size(); i++) if (q[i].n) { Corner &a = u[i]; a.w[s] = float(q[i].w / q[i].n); const V3 b{q[i].x, q[i].y, q[i].z}; const double l = V::len(b); a.b[s] = l > 1e-6 ? b * (1 / l) : a.n * (s ? -1 : 1); a.bad[s] = false; } }
   }
   // Deep in a pipe or a well no ray finds the way out any more, but light still gets there from wall to wall: in cubes of space it is handed on from the bright ones to their neighbours, weaker each time
-  void deep(Piece &P) const {
-    std::vector<char> in(P.u.size()); bool any = false; for (size_t i = 0; i < P.ix.size(); i++) if (const int m = int(P.v[i * 9 + 8] + .5f); engineMat(m) || m == 81) in[size_t(P.ix[i])] = 1, any = true; if (!any) return;
+  void deep(const Piece &P, std::vector<Corner> &u, size_t n) const {
+    std::vector<char> in(u.size()); bool any = false; for (size_t i = 0; i < n; i++) if (const int m = int(P.v[i * 9 + 8] + .5f); engineMat(m) || m == 81) in[size_t(P.ix[i])] = 1, any = true; if (!any) return;
     auto id = [](int x, int y, int z) { return (int64_t(x + 4096) << 40) | (int64_t(y + 4096) << 20) | int64_t(z + 4096); }; auto fl = [&](double v) { return int(std::floor(v / cell)); }; std::unordered_map<int64_t, std::array<double, 3>> g; // sum, number, light
-    for (size_t i = 0; i < P.u.size(); i++) if (in[i]) for (int s = 0; s < 2; s++) { const Corner &c = P.u[i]; if (c.w[s] > .6 || c.w[s] <= 0) continue; auto &q = g[id(fl(c.p.x), fl(c.p.y), fl(c.p.z))]; q[0] += c.w[s]; q[1]++; } for (size_t i = 0; i < P.u.size(); i++) if (in[i]) g[id(fl(P.u[i].p.x), fl(P.u[i].p.y), fl(P.u[i].p.z))]; for (auto &[k, q] : g) q[2] = q[1] ? q[0] / q[1] : 0;
+    for (size_t i = 0; i < u.size(); i++) if (in[i]) for (int s = 0; s < 2; s++) { const Corner &c = u[i]; if (c.w[s] > .6 || c.w[s] <= 0) continue; auto &q = g[id(fl(c.p.x), fl(c.p.y), fl(c.p.z))]; q[0] += c.w[s]; q[1]++; } for (size_t i = 0; i < u.size(); i++) if (in[i]) g[id(fl(u[i].p.x), fl(u[i].p.y), fl(u[i].p.z))]; for (auto &[k, q] : g) q[2] = q[1] ? q[0] / q[1] : 0;
     for (int it = 0; it < 14; it++) { auto h = g; for (auto &[k, q] : h) { double b = 0; for (int x = -1; x < 2; x++) for (int y = -1; y < 2; y++) for (int z = -1; z < 2; z++) if (const auto f = g.find(k + (int64_t(x) << 40) + (int64_t(y) << 20) + z); f != g.end()) b = jsMax(b, f->second[2] * (1 - .17 * std::sqrt(double(x * x + y * y + z * z)))); q[2] = jsMax(q[2], b); } g = std::move(h); }
-    for (size_t i = 0; i < P.u.size(); i++) if (in[i]) { Corner &c = P.u[i]; const V3 q{c.p.x / cell - .5, c.p.y / cell - .5, c.p.z / cell - .5}; const int x = int(std::floor(q.x)), y = int(std::floor(q.y)), z = int(std::floor(q.z)); double a = 0, n = 0; for (int e = 0; e < 8; e++) if (const auto f = g.find(id(x + (e & 1), y + (e >> 1 & 1), z + (e >> 2))); f != g.end()) { const double w = (e & 1 ? q.x - x : 1 - q.x + x) * (e >> 1 & 1 ? q.y - y : 1 - q.y + y) * (e >> 2 ? q.z - z : 1 - q.z + z) + 1e-6; a += f->second[2] * w; n += w; } if (n > 0) for (int s = 0; s < 2; s++) c.w[s] = float(jsMax(c.w[s], a / n * .3)); }
+    for (size_t i = 0; i < u.size(); i++) if (in[i]) { Corner &c = u[i]; const V3 q{c.p.x / cell - .5, c.p.y / cell - .5, c.p.z / cell - .5}; const int x = int(std::floor(q.x)), y = int(std::floor(q.y)), z = int(std::floor(q.z)); double a = 0, n = 0; for (int e = 0; e < 8; e++) if (const auto f = g.find(id(x + (e & 1), y + (e >> 1 & 1), z + (e >> 2))); f != g.end()) { const double w = (e & 1 ? q.x - x : 1 - q.x + x) * (e >> 1 & 1 ? q.y - y : 1 - q.y + y) * (e >> 2 ? q.z - z : 1 - q.z + z) + 1e-6; a += f->second[2] * w; n += w; } if (n > 0) for (int s = 0; s < 2; s++) c.w[s] = float(jsMax(c.w[s], a / n * .3)); }
   }
   struct V4 { double x = 0, y = 0, z = 0, w = 0; int n = 0; };
 };
 static void upload(GMesh &g, const Piece &P, GLuint ao) {
   g.vao = newVao(); g.buf = mkBuf(P.v.data(), P.v.size() * 4); attr(0, 3, 36, 0); attr(1, 3, 36, 12); attr(2, 2, 36, 24); attr(3, 1, 36, 32); if (P.c.size()) { mkBuf(P.c.data(), P.c.size() * 4); attr(6, 4, 16, 0); } glBindBuffer(GL_ARRAY_BUFFER, ao); for (int k : {4, 5}) { glEnableVertexAttribArray(GLuint(k)); glVertexAttribPointer(GLuint(k), 4, GL_BYTE, GL_TRUE, 8, reinterpret_cast<const void *>(size_t((k - 4) * 4))); } glBindVertexArray(0); g.n = int(P.v.size() / 9);
 }
-static std::vector<int8_t> packed(const Piece &P, bool known) { std::vector<int8_t> d(P.ix.size() * 8); const Mat4 &m = P.m; for (size_t i = 0; i < P.ix.size(); i++) { const Corner &c = P.u[size_t(P.ix[i])]; for (int s = 0; s < 2; s++) { V3 b = c.b[s]; b = {m[0] * b.x + m[1] * b.y + m[2] * b.z, m[4] * b.x + m[5] * b.y + m[6] * b.z, m[8] * b.x + m[9] * b.y + m[10] * b.z}; int8_t *o = &d[i * 8 + size_t(s) * 4]; if (!known) { o[0] = o[1] = o[2] = 0; o[3] = 127; } else { for (int k = 0; k < 3; k++) o[k] = int8_t(std::lround(clamp(b[k], -1, 1) * 127)); o[3] = int8_t(std::lround(std::sqrt(clamp(c.w[s], 0, 1)) * 127)); } } } return d; }
-void Renderer::surfaceTick(double dt) { // once per picture
-  for (auto &[p, o] : types) { if (!o.p || p->look.u[75 * 4] < .5f) continue; auto &b = bakes[p]; if (!b) { const double t0 = platNow(); b = std::make_shared<SurfaceBake>(); b->start(*p, o.cpu, full); b->prep = platNow() - t0; for (auto &P : b->ps) if (P->blades) blades[{p, P->k}] = P->blades; for (auto &[k, v] : b->thin) { Thin &t = thin[p][k]; t.g.vao = newVao(); t.g.buf = mkBuf(v.data(), v.size() * 4); attr(0, 3, 64, 0); attr(1, 3, 64, 12); attr(2, 2, 64, 24); attr(3, 1, 64, 32); attr(7, 4, 64, 36); attr(4, 3, 64, 52); glBindVertexArray(0); t.g.n = int(v.size() / 16); for (size_t i = 12; i < v.size(); i += 16) t.r = jsMin(t.r, v[i]); if (surfAll) platLog(fmt("%s: wires in %s: %d triangles", p->id.c_str(), k.c_str(), t.g.n / 3).c_str()); } b->thin.clear(); for (auto &P : b->ps) { const auto d = packed(*P, false); o.coarse[P->k] = o.m[P->k]; surfBuf[{p, P->k}] = mkBuf(d.data(), d.size(), GL_ARRAY_BUFFER, GL_DYNAMIC_DRAW); upload(o.m[P->k], *P, surfBuf[{p, P->k}]); } } }
-  double left = surfAll ? 1e9 : full ? .006 : .004; for (int own = 1; own >= 0; own--) for (auto &[p, b] : bakes) { if ((&*types[p].p == ty->p) != (own == 1) || !b) continue; if (!b->done && left > 0) { const double t0 = platNow(); if (b->step(left)) { for (auto &P : b->ps) { const auto d = packed(*P, true); glBindBuffer(GL_ARRAY_BUFFER, surfBuf[{p, P->k}]); glBufferSubData(GL_ARRAY_BUFFER, 0, GLsizeiptr(d.size()), d.data()); } b->ps.clear(); b->fix = {}; b->gear = {}; if (surfAll) platLog(fmt("%s: %d -> %d triangles, %d corners, %.2f + %.2f s", p->id.c_str(), b->tris0, b->tris1, b->corners, b->prep, b->cost).c_str()); } left -= platNow() - t0; } else if (b->done) b->fade = surfAll ? 1 : jsMin(b->fade + dt * .8, 1); if (b->done && surfAll) b->fade = 1; }
+void Renderer::surfaceTick(double dt, const V3 &eye, bool wait) { // once per picture. eye: the camera in the axes of the own plane; wait: do not begin yet, something else is more urgent
+  for (auto &[p, o] : types) { if (!o.p || p->look.u[75 * 4] < .5f) continue; auto &b = bakes[p]; if (!b) { const double t0 = platNow(); b = std::make_shared<SurfaceBake>(); b->start(*p, o.cpu, full); b->prep = platNow() - t0; for (auto &P : b->ps) if (P->blades) blades[{p, P->k}] = P->blades; for (auto &[k, v] : b->thin) { Thin &t = thin[p][k]; t.g.vao = newVao(); t.g.buf = mkBuf(v.data(), v.size() * 4); attr(0, 3, 64, 0); attr(1, 3, 64, 12); attr(2, 2, 64, 24); attr(3, 1, 64, 32); attr(7, 4, 64, 36); attr(4, 3, 64, 52); glBindVertexArray(0); t.g.n = int(v.size() / 16); for (size_t i = 12; i < v.size(); i += 16) t.r = jsMin(t.r, v[i]); if (surfAll) platLog(fmt("%s: wires in %s: %d triangles", p->id.c_str(), k.c_str(), t.g.n / 3).c_str()); } b->thin.clear();
+      for (auto &P : b->ps) { std::vector<int8_t> d(P->ix.size() * 8, 0); for (size_t i = 3; i < d.size(); i += 4) d[i] = 127; o.coarse[P->k] = o.m[P->k]; surfBuf[{p, P->k}] = mkBuf(d.data(), d.size(), GL_ARRAY_BUFFER, GL_DYNAMIC_DRAW); upload(o.m[P->k], *P, surfBuf[{p, P->k}]); P->vao = o.m[P->k].vao; }
+      if (!surfAll) b->file = bakeFile(*p, "aussen", 0, full); if (!b->load()) b->plan(&*p == ty->p ? eye : V3{0, 0, -1e3}); } }
+  bool busy = false; for (int own = 1; own >= 0; own--) for (auto &e : bakes) if (const Plane *const p = e.first; auto b = e.second) if (!b->done && (p == ty->p) == (own == 1) && !busy && (!wait || b->begun)) { // one plane after the other, the own one first
+    busy = true; const bool first = !b->begun; if (first) { b->begun = true; b->born = platNow(); } if (surfAll) each(size_t(threads(0)), [&](size_t) { while (b->work()) {} });
+#ifdef __EMSCRIPTEN__
+    else for (const double t0 = platNow(), t1 = t0 + (full ? .006 : .004); platNow() < t1 && b->work();) {}
+#else
+    else if (first) { for (int i = threads(2); i > 0; i--) std::thread([b] { while (b->work()) {} }).detach(); } // they own all they need, so nobody waits for them, not even the end of the program
+#endif
+    bool all = true; for (auto &P : b->ps) { const int r = P->ready; if (r > P->up) { const auto &d = P->out[r - 1]; glBindBuffer(GL_ARRAY_BUFFER, surfBuf[{p, P->k}]); glBufferSubData(GL_ARRAY_BUFFER, 0, GLsizeiptr(d.size()), d.data()); P->up = r; } for (int i = 0; i < 2; i++) if (P->up > i) P->k01[i] = surfAll ? 1 : jsMin(P->k01[i] + dt * .8, 1); if (P->up == 2) P->k01[0] = jsMax(P->k01[0], P->k01[1]); all &= P->k01[1] >= 1 && P->k01[0] >= 1; }
+    if (all && b->over) { b->done = true; platLog(fmt("%s: %d -> %d triangles, %d corners, shading outside after %.2f + %.2f s", p->id.c_str(), b->tris0, b->tris1, b->corners, b->prep, platNow() - b->born).c_str()); b->ps.clear(); b->fix = {}; b->gear = {}; b->todo = {}; b->bytes = {}; } }
 }
 void Renderer::surfaceFar(bool on) { if (!on || !ty->coarse.empty()) for (auto &[k, g] : ty->coarse) std::swap(ty->m[k], g); }
-double Renderer::surfaceKnown(const Plane *p) const { auto b = bakes.find(p); return b == bakes.end() || !b->second ? 0 : b->second->fade; }
+double Renderer::surfaceKnown(const Plane *p) const { auto b = bakes.find(p); return b == bakes.end() || !b->second || !b->second->done ? 0 : 1; }
+bool Renderer::surfaceGrow(const PartDraw &p, const GMesh &g) { // while the shading of the plane fades in piece by piece. true: has drawn it
+  const auto b = bakes.find(ty->p); if (b == bakes.end() || !b->second || b->second->done) return false; const GLint l = useProg(P_ac)["uAoK"]; for (auto &P : b->second->ps) if (P->k == p.k && P->vao == g.vao) { const int c = int(P->cut); const double *k = P->k01; glUniform1f(l, float(k[c ? 0 : 1])); if (!c || c >= g.n || k[0] == k[1]) return false; glBindVertexArray(g.vao); glDrawArrays(GL_TRIANGLES, 0, c); glUniform1f(l, float(k[1])); glDrawArrays(GL_TRIANGLES, c, g.n - c); return true; } glUniform1f(l, 1); return false;
+}
 // A wire gets at least about 1.5 pixels wide, with soft edges, and lets through what is behind it by as much as it has grown: a line that gets fainter with the distance, not a row of dots. Drawn after the sky, because it is blended
 void Renderer::drawThin(const std::vector<PartDraw> &ps, const Mat4 &model, int pass, double inside, const V3 &base, double ambIn, double curv, double sunV) {
   const auto l = thin.find(ty->p); if (l == thin.end()) return; const double a = 1.15 * 2 * winT / jsMax(h, 1), L = hyp(hyp(model[12], model[13]), model[14]); if (!pass) { beginAc(model, 0, inside, base, ambIn, curv, sunV); glUniform1f(useProg(P_ac)["uThin"], float(a)); glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA); }
@@ -133,6 +184,7 @@ void Renderer::drawThin(const std::vector<PartDraw> &ps, const Mat4 &model, int 
 }
 // A fan that turns: each of the samples of a pixel sees the blades at another moment while the shutter is open, and the four pixels (blocks of 2 x 2, so that the shader can work out slopes) next to each other see four sets of moments: 16 in all, which is no longer a row of single blades. Browsers cannot choose the samples: there it stays sharp
 bool Renderer::drawFan(const PartDraw &p, const GMesh &g, int pass, double inside) {
+  if (!pass && surfaceGrow(p, g)) return true;
   if (WEB || pass || inside > .5 || fanA < .02 || q.msaa < 4 || msN < 4 || p.k.compare(0, 3, "fan")) return false; const auto b = blades.find({ty->p, p.k}); if (b == blades.end() || b->second < 5) return false; constexpr int N = 16; const double T = 2 * PI / b->second, st = jsMin(fanA, T) / N, gaps = jsMax(fanA / T - 1, 0) / N; /* evenly over the gap between two blades; what it turns beyond that in whole gaps, which only blurs what is painted on the spinner */
   const GLint u = useProg(P_ac)["uMsk"]; glBindVertexArray(g.vao); for (int i = 0; i < N; i++) { uM(uPart, M4::mul(p.m, M4::rot({0, 0, 1}, st * (i - (N - 1) * .5) + T * jsRound(gaps * (i - (N - 1) * .5))))); glUniform1i(u, 1 << (i >> 2) | ((i & 3) + 1) << 4); glDrawArrays(GL_TRIANGLES, 0, g.n); } glUniform1i(u, 0); return true;
 }
