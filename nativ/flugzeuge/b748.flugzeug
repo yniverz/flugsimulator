@@ -1955,12 +1955,14 @@ spoilers W .735 .838 36
   4.2 6.4
   6.45 8.6
   8.65 10.8
+hinge sp% W 4.2 10.8 .735 top=7
+part spo% # outer spoilers: a hinge line of their own, the wing has a kink between them
 spoilers W .69 .796 36
   13.5 15.8
   15.85 18.1
   18.15 20.4
   20.45 22.6
-hinge sp% W 4.2 22.6 .715 top=13
+hinge spo% W 13.5 22.6 .69 top=18
 part el%
 skin T .9 9.42 8 .73 1 31 nose=.06
 hinge el% T .9 9.42 .735
@@ -5601,7 +5603,8 @@ move ao% H ao% ail% 20d
 move ka% H ka% lead 118d
 move kb% H kb% lead 118d
 move kc% H kc% lead 118d
-move sp% H sp% brake -24d H sp% ground -45d H sp% rsp% -24d
+move sp% H sp% brake -24d H sp% ground -45d
+move spo% H spo% brake -24d H spo% ground -45d H spo% rsp% -24d
 move el% H el% ele
 move enga%
 move engb%
