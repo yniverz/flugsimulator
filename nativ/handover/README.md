@@ -119,3 +119,11 @@ Separate commits, verdict per item by whoever did the work:
 - `5cef32a` turning 747 fan: streaks gone, fine grain close up, seen only at idle speed. Merge.
 - `88a7756` cockpit light and outside shading on threads, fading in, kept on disk: compiles only, never run the way a player meets it. Do NOT merge before running the 747 outside and the A320 cockpit with the new test option `surf=0`, each twice with the same settings folder; if that fails, leave this commit out.
 Not finished: `--check`, both `functest.sh` runs, pictures of all seven planes, `q=0`, `detail=0`.
+
+### Added after the cockpit windows report (`claude/wip-cockpit-windows`, notes `nativ/handover/cockpit_windows_from_outside.md`, design in `nativ/PLAN.md` section 24)
+Verdict: NOT YET. Before any merge: prove the pilot's view is pixel-identical (no result yet), run `functest.sh` for A320 and 747, compare the change to painted windows at distance.
+Works in pictures from outside: A320 and 747 by day close up (crisp frame, seal, reveal, straight interior, view out through the far windows), A320 in low sun, both at night with the dome light off and on; Concorde and Cessna by day from the same mechanism. No plane file edits.
+The owner's two observations, causes found: the rippled view inside was not the glass (the shader has no refraction); the copy of the cockpit behind the windows was bent while being fitted to the hull (a hull radius table read without interpolation, a corner pull reaching 50 cm, panes assigned triangle by triangle), all three fixed. The ragged outline was the edge and back of the cockpit lining; each window now has a traced seal and a smooth reveal.
+Thresholds (width of a cockpit window in the picture): own plane from 12 px, other planes from 30 px; with reduced detail 40 and 90 px; lowest quality stays painted. Cost near: about 300,000–330,000 triangles and 4 draw calls, plus 2–3 into the shadow map.
+Untested: the last fix (bright strip behind the A320's left seat at night), 747 in low sun, reduced detail, other planes in the picture, real GPU, browser. New close-ups are needed once the A320 and 747 are remodelled.
+Pitfall when several builds run on one machine: `pkill -f "make -j2 linux"` matches every working copy's build.
