@@ -272,5 +272,33 @@ float clearTo(vec3 rel,float j){ if(uHaze.z<.01) return 1.; float L=length(rel),
   ['const FS_LENS = GL_HEAD', `const VS_WAKE = GL_HEAD + \`layout(location=0) in vec2 aX; layout(location=1) in vec4 aA; layout(location=2) in vec4 aB; uniform vec4 uQ; out vec4 vA,vB; void main(){ vA=aA; vB=aB; gl_Position=vec4((aX-uQ.xy)/uQ.z,0.,1.); }\`;
 const FS_WAKE = GL_HEAD + \`in vec4 vA,vB; layout(location=0) out vec4 o; layout(location=1) out vec4 oB; void main(){ o=vA; oB=vB; }\`;
 const FS_LENS = GL_HEAD`]);
+// ---------------------------------------------------------------- Cirrus: a layer of ice crystals between 8.7 and 10.3 km that one can climb through and look down on. Averages for 45 degrees north (Wikipedia, Cirrus cloud): 9.5 km high, 1.5 km thick.
+// The sky shader draws it behind everything (FS_SKY), the composition in front of the ground, the low clouds and aircraft (FS_COMP); ciUp decides, the same way in both, which of the two a ray of the empty sky belongs to
+R['shaders.js'].push(['const FS_SKY = L =>', `const GL_CIR = \`
+const float CB=8700.,CT=10300.;
+vec2 ciSh(float dy,float hz,float H){ float a=hz*hz/12742e3, c=uCam.y-H, D=dy*dy-4.*a*c; if(D<0.) return vec2(-1.); D=sqrt(D); float q=-.5*(dy+(dy>=0.?D:-D)), t1=q/max(a,1e-12), t2=c/(abs(q)<1e-9?1e-9:q); return vec2(min(t1,t2),max(t1,t2)); } // where a ray meets a height above the round earth
+bool ciUp(vec3 d){ return uCam.y<CB||d.y>-sin(uAmbUp.w); }
+float ciN(vec2 p,vec2 s,vec2 k,vec2 o){ return textureLod(uNoise,p*k+o,log2(max(length(s*k)*512.,1.))).r; } // s: length of a step, the noise is averaged over it, so no step leaves lines behind
+// colour and what still comes through, along d up to the distance tm; px: size of a pixel at the distance 1
+vec4 cirrus(vec3 d,float tm,float px){ vec4 no=vec4(0,0,0,1); if(uHaze.w<.01) return no; float hz=length(d.xz),y=uCam.y,t0=0.,t1; vec2 b=ciSh(d.y,hz,CB),c=ciSh(d.y,hz,CT); if(y<CB){ t0=b.y; t1=c.y; } else { if(y>CT){ if(c.y<=0.) return no; t0=c.x; } t1=b.x>0.?b.x:c.y; }
+  t1=min(t1,min(tm,t0+160000.)); if(t1-t0<20.) return no;
+  // in and near the layer it is looked through in steps that grow with the distance; from far away one look at its middle is enough and shows the finest streaks. The number of steps is no whole one: the last step is cut off, so nothing jumps while climbing
+  float fa=smoothstep(50.,1500.,max(CB-y,y-CT)), n=mix(11.,1.,fa), x=log(t0+150.), dx=(log(t1+150.)-x)/n, T=1., ta=0., tw=0.; vec2 dh=d.xz/max(hz,1e-4), w0=uCam.xz-uCloudP.zw*1.5-vec2(uMisc.z,uLLDir.w)*.5; const mat2 M=mat2(.83,.55,-.55,.83);
+  for(int i=0;i<11;i++){ float f=float(i); if(f>=n) break; float a=exp(x+dx*f)-150., e=min(exp(x+dx*min(f+1.,n))-150.,t1), t=.5*(a+e), ds=e-a, h=(y+d.y*t+hz*hz*t*t/12742e3-CB)/(CT-CB);
+    vec2 p=w0+d.xz*t, s=dh*max(ds*hz*.5*(1.-fa),t*px/max(abs(d.y),.03)); float w=ciN(p,s,vec2(1./90000.),vec2(0)); vec2 q=M*p, u=M*s; q.y+=h*2600.; q.x+=h*500.; // the crystals fall into slower air: every streak hangs back below
+    float m=ciN(q,u,vec2(1./26000.,1./95000.),vec2(w*.25))*.6+ciN(q,u,vec2(1./7000.,1./30000.),vec2(w*.6))*.4; m=m*(.55+.65*w)+.13; if(m<.45) continue;
+    m+=(ciN(q,u,vec2(1./2300.,1./13000.),vec2(w))-.5)*.16; float k=smoothstep(.53,.88,m)*smoothstep(170000.,50000.,t); if(k<=0.) continue;
+    float hc=clamp(.5+(ciN(p,s,vec2(1./31000.),vec2(.37))-.5)*1.6,.3,.7), v=(h-hc)/.3; k*=mix(max(1.-v*v,0.),.4,fa); // a streaky sheet of about 900 m, higher in one place and lower in another
+    v=exp(-k*uHaze.w*.0021*ds); ta+=t*T*(1.-v); tw+=T*(1.-v); T*=v; }
+  if(tw<.0005) return no; float cs=max(dot(d,uLight.xyz),0.); vec3 r=d*(ta/tw), A=aerialT(r), S=uLightCol.rgb*(.06+.35*pow(cs,12.)+.05*cs*cs)+uAmbUp.rgb*.75;
+  return vec4((S*A+hzc(skyCol(normalize(vec3(d.x,max(d.y,0.)+.01,d.z)))*(1.-A),r+vec3(0.,dot(r.xz,r.xz)/12742e3,0.),A))*(1.-T),T); }
+\`;
+const FS_SKY = L =>`],
+  [t => { const f = t.indexOf('const FS_SKY = L =>'), a = t.indexOf('  if(uHaze.w>.01&&d.y>.01){ float t=max(9000.', f), b = t.indexOf('\n', a), e = t.indexOf('o=vec4(min(c,vec3(400.)),1.); }`;', b); if (f < 0 || a < 0 || e < 0) throw new Error('cirrus not found'); // sun, moon and stars shine through it, so it comes last
+    return t.slice(0, f) + t.slice(f, a).replace('GL_ATMO + L +', 'GL_ATMO + GL_CIR + L +') + '  float cpx=length(fwidth(d));' + t.slice(b, e) + 'if(ciUp(d)){ vec4 ci=cirrus(d,1e6,cpx); c=min(c,vec3(400.))*ci.a+ci.rgb; }\n  ' + t.slice(e); }, ''],
+  ['const FS_COMP = GL_HEAD + GL_FRAME + GL_ATMO + GL_CLD + `', 'const FS_COMP = GL_HEAD + GL_FRAME + GL_ATMO + GL_CLD + GL_CIR + `'],
+  ['  if(uHaze.z>.01){ vec2 cs=vec2(textureSize(uCloud,0)); vec2 p=U*cs-.5;', `  vec4 ci=vec4(0,0,0,1); { float z=textureLod(uDepth,U,0.).r; vec4 q=uInvVP*vec4(U*2.-1.,z<1.?z*2.-1.:.5,1.); vec3 r=q.xyz/q.w, d=normalize(r); float px=length(fwidth(normalize((uInvVP*vec4(vUV*2.-1.,.5,1.)).xyz))); if((z<1.||!ciUp(d))&&(uAc<.5||a.a<.99)) ci=cirrus(d,z<1.?length(r):1e6,px); if(uCam.y<CB) c=c*ci.a+ci.rgb; }
+  if(uHaze.z>.01){ vec2 cs=vec2(textureSize(uCloud,0)); vec2 p=U*cs-.5;`],
+  ['  if(uTrOn>.5){', '  if(uCam.y>=CB) c=c*ci.a+ci.rgb;\n  if(uTrOn>.5){']);
 require('./patches_real.js')(R);
 module.exports.programs.push(['terrR', 'VS_TERR_R', 'FS_TERR_R'], ['surfR', 'VS_FULL', 'FS_SURF_R'], ['treeR', 'VS_TREE_R', 'FS_TREE'], ['treeDR', 'VS_TREE_R', 'FS_TREED'], ['skyR', 'VS_FULL', 'FS_SKY_R'], ['clip', 'VS_CLIP', 'FS_CLIP']); // these six have to stay the last ones: they are only compiled when a server with a map is used

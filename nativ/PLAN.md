@@ -558,3 +558,21 @@ The user wants to plan a route over radio beacons and the autopilot to fly it as
 **Protocol:** no new version. `D`: flight plan, from a game to the server (`Game::planText`, checked in `server/plan.js`) and on to the others with the number of the player in front; empty: none. `N`: radio beacons of the real world, from `server/navaids.txt`. Older games and servers ignore both.
 
 **Tests:** `make route && build/route [plane] [flight] [v]` flies whole routes in seconds without a world: storm, heights, no ILS, changes on the way, circuit, no copilot and so on. `--route [plane]` does it in the game with keys and knobs. `make panels && build/panels <plane> <out.bmp> page=FPLN` draws the displays without a graphics card. `node server/tools/test_radar.js`. `--net ... flight=<file>`: a player with a plan. `--real`: `to=`, `via=` in the file of views.
+
+## 23. Cirrus at its real height, free camera up to 100,000 ft (user's wish, 2026-12-27)
+
+**Before:** the cirrus was a picture in the sky shader that always stayed 8 km above the camera (18 km up for an A320, 25 km for the Concorde). Nobody could reach it or look down on it.
+
+**Now** (`GL_CIR` in `tools/patches.js`): a layer between 8.7 and 10.3 km. Averages for 45 degrees north: 9.5 km high, 1.5 km thick (Wikipedia, Cirrus cloud). In it lies a streaky sheet of about 900 m that is higher in one place and lower in another; the streaks hang back below.
+
+- One function `cirrus()`, called in two places: `FS_SKY` for the empty sky, `FS_COMP` for what lies in front of the ground, the low clouds and aircraft. `ciUp()` decides which of the two a ray of the empty sky belongs to and has to be the same in both.
+- In and near the layer up to 11 steps that grow with the distance, from more than 1.5 km away one look. The number of steps is a fraction and the last one is cut off, so nothing jumps while climbing. No random shift of the steps: the sky is not averaged over frames, it would show as grain. Instead the noise is averaged over the length of a step.
+- Sun, moon and stars shine through it, so it comes last in `FS_SKY`.
+- Weather: also above *Bedeckt*, *Regen* and *Gewitter* now (`WX` in `game.cpp`, `WXT` in `app.cpp`), to be seen from above the low clouds.
+- Cost (sky and composition), software renderer at 544 x 340: from the ground 3 ms more, in the layer 45 ms more, from 17 km 1 ms more. Not measured on a graphics card.
+
+*Not modelled:* shadow of the cirrus on the ground, contrails behind cirrus stay at full strength, humidity of the contrails does not know the layer, anvils (the storm clouds still end at 5.2 km), halo.
+
+**Free camera:** up to 30,480 m instead of 14,000 (`Game::fcCam`). Sky table and light were worked out for at most 12 km, now 31: the sky gets darker further up, also for the Concorde. *Open:* low clouds are only drawn up to about 60 km away, from that high one sees where they end.
+
+Test pictures: `--shot x list=<file>` with `alt=5000`, `8000`, `9500`, `11000`, `17000`, `30480`; for jumps a row of pictures every 100 m, differences from one to the next.

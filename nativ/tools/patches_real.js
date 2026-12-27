@@ -84,5 +84,5 @@ treeR = cutR(treeR, '{ float s; vec2 wp=rwarp(w);', 'bool main_=', \`{ { vec2 q=
 treeR = fixR(patR(treeR), [['ivec2(floor(aT.xy/aT.z+.5))*n,', 'ivec2(floor((aT.xy+uOrg)/aT.z+.5))*n,'], ['if(any(greaterThan(abs(w),vec2(HALF-100.)))) return;', 'if(inR(uWin,w,1.)<1.) return;'], ['vec2 q=(w+vec2(textureLod(', 'vec2 q=(W+vec2(textureLod('],
   ['m.b>.5?.95:', 'm.b>.4?.22:'], ['if(h<1.5) return;', 'if(m.a>.3) return;'], ['m.a<.01&&r2.x<.62', 'm.a<.1&&r2.x<.62'], ['(r2.x>lone||m.a>.01)', '(r2.x>lone||m.a>.1)'], ['if(ed&&m.a>.01) return;', '']]);
 const VS_TREE_R = treeR;
-const FS_SKY_R = fixR(cutR(FS_SKY('#define NT 0\\n#define uOrg vec2(uMisc.z,uLLDir.w)\\n'), 'for(int i=0;i<NT;i++){ vec3 t=vec3(TW[i].x', 'c+=stars(', ''), [['p-=uCloudP.zw*1.5;', 'p-=uCloudP.zw*1.5+uOrg*.5;'], ['s=aerial(uAmbUp.rgb*vec3(.012,.030,.040)+skyCol(normalize(vec3(d.x,.06,d.z)))*.30,seaP(g));', 's=aerial((uAmbUp.rgb+uLightCol.rgb*max(uLight.y,0.)*.3)*vec3(.062,.078,.045),seaP(g));']]);
+const FS_SKY_R = fixR(cutR(FS_SKY('#define NT 0\\n#define uOrg vec2(uMisc.z,uLLDir.w)\\n'), 'for(int i=0;i<NT;i++){ vec3 t=vec3(TW[i].x', 'c+=stars(', ''), [['s=aerial(uAmbUp.rgb*vec3(.012,.030,.040)+skyCol(normalize(vec3(d.x,.06,d.z)))*.30,seaP(g));', 's=aerial((uAmbUp.rgb+uLightCol.rgb*max(uLight.y,0.)*.3)*vec3(.062,.078,.045),seaP(g));']]);
 `]);
