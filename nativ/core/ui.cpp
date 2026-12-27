@@ -128,7 +128,7 @@ void Ui::draw(double now) {
   end();
 }
 // ---------------------------------------------------------------- input
-std::vector<int> Ui::open() const { std::vector<int> o; if (L[ASK].shown) return {ASK}; if (L[HELP].shown) return {HELP}; if (L[WAIT].shown) return {WAIT}; if (L[MAIN].shown) { for (int i : {MPOP, MTOP, MZOOM, PROF, MAIN, MMAP}) if (L[i].shown) o.push_back(i); return o; } for (int i : {POP, MENU, END, ATC, LIST, SMK, FC, MAP, MINI, FOC}) if (L[i].shown) o.push_back(i); return o; }
+std::vector<int> Ui::open() const { std::vector<int> o; if (L[ASK].shown) return {ASK}; if (L[HELP].shown) return {HELP}; if (L[WAIT].shown) return {WAIT}; if (L[MAIN].shown) { for (int i : {MPOP, MTOP, MZOOM, PROF, MAIN, MPLN, MMAP}) if (L[i].shown) o.push_back(i); return o; } for (int i : {POP, MENU, END, ATC, LIST, SMK, FC, MAP, MINI, FOC}) if (L[i].shown) o.push_back(i); return o; }
 const UiHit *Ui::at(double x, double y, int *lay) const { for (int i : open()) for (size_t k = L[i].hits.size(); k-- > 0;) { const UiHit &h = L[i].hits[k]; if (x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h) { if (lay) *lay = i; return &h; } } return nullptr; }
 const UiHit *Ui::find(const std::string &id) const { for (int i : open()) for (auto &h : L[i].hits) if (h.id == id) return &h; return nullptr; }
 double Ui::slider(const std::string &id, double &a, double &b, double &st) const { const Opt &o = g->opt; a = 0; if (id == "sHour") { b = 23.75; st = .25; return o.hour; } if (id == "sWind") { b = 30; st = 1; return o.wind; } if (id == "sDir") { b = 350; st = 10; return o.wdir; } if (id == "sTurb") { b = 1; st = .05; return o.turb; }

@@ -58,10 +58,11 @@ server-check:
 	@clang++ --target=wasm32-wasi -mexec-model=reactor -std=c++20 -Oz -flto -fno-exceptions -fno-rtti -ffp-contract=off -ffunction-sections -fdata-sections -Wall -Wno-misleading-indentation -Wno-parentheses platform/server/traffic.cpp $(SRVSRC) -Wl,--gc-sections -Wl,--strip-all -Wl,-z,stack-size=1048576 -o $@; node tools/server_sum.js ../server/traffic.src write $(SRVALL); echo "$@: $$(wc -c < $@ | tr -d ' ') bytes"
 # make web     build/web/Flugsimulator-Browser.html: the same core as WebAssembly in one page; needs Emscripten 3.1.6 or later (Debian, Ubuntu: emscripten)
 web: build/web/Flugsimulator-Browser.html
-BFLAGS  := -std=c++20 -O2 -flto -msimd128 -fno-exceptions -fno-rtti -ffp-contract=off -Wall -Wno-misleading-indentation -Wno-parentheses
+# -fno-slp-vectorize, -vectorize-slp=false: with -msimd128 the clang of Emscripten 3.1.6 moves reads behind writes in this pass (MapView::zoom then saw the new scale twice and forgot the mouse)
+BFLAGS  := -std=c++20 -O2 -flto -msimd128 -fno-slp-vectorize -fno-exceptions -fno-rtti -ffp-contract=off -Wall -Wno-misleading-indentation -Wno-parentheses
 # While loading, the page has to be shown now and then: only these functions can be interrupted, everything else runs at full speed. The list has to name all functions between webMain or webLoad and platPresent.
 WASYNC  := ["webMain","webLoad","appInit*","appLoad*","progress*","platPresent*","world*","Game::build*","Renderer::init*","MapGen::run*","platSleep*","*realTest*"]
-BLINK   := -sSINGLE_FILE=1 -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2 -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=268435456 -sTOTAL_STACK=8388608 -sENVIRONMENT=web -sEXIT_RUNTIME=0 -sASYNCIFY=1 -sEXPORTED_RUNTIME_METHODS=ccall,FS -sEXPORTED_FUNCTIONS=_malloc,_free --no-entry -sMINIFY_HTML=0
+BLINK   := -sSINGLE_FILE=1 -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2 -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=268435456 -sTOTAL_STACK=8388608 -sENVIRONMENT=web -sEXIT_RUNTIME=0 -sASYNCIFY=1 -sEXPORTED_RUNTIME_METHODS=ccall,FS -sEXPORTED_FUNCTIONS=_malloc,_free --no-entry -sMINIFY_HTML=0 -Wl,-mllvm,-vectorize-slp=false
 build/web/%.o: core/%.cpp $(HDR)
 	@mkdir -p build/web; em++ $(BFLAGS) $(if $(filter canvas unpack,$*),-O3 -fno-math-errno) -c $< -o $@
 build/web/update.o: build/gen/version.h
