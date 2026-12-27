@@ -398,7 +398,7 @@ The user asked for a Eurofighter of the current generation and for what was miss
 
 | Where | What |
 |---|---|
-| `tools/shape_ef2000.py`, `cockpit_ef2000.py`, `head_ef2000.txt` | write the plane file: `python3 tools/shape_ef2000.py flugzeuge/ef2000.flugzeug`. The wing is built from own lofts, because slats and flaperons have the same depth along the whole span |
+| `tools/shape_ef2000.py`, `interior_ef2000.py`, `cockpit_ef2000.py`, `head_ef2000.txt` | write the plane file: `python3 tools/shape_ef2000.py flugzeuge/ef2000.flugzeug`. `interior_ef2000.py`: canopy, sills, tub, seat and glareshield, seen from inside and through the glass from outside; `cockpit_ef2000.py`: panels, controls and what only the pilot sees. The wing is built from own lofts, because slats and flaperons have the same depth along the whole span |
 | `Jet::fighter` | control law: load factor and roll rate, limits of +9/-3 g and 25 degrees, unstable plane (the moment of the air is measured and cancelled, `aeroM`), rolls around the flight path |
 | `Jet::forces` | tables over Mach number (`mach`, `wave`, `clm`, `acm`), thrust after Mattingly, reheat (`ab`), parachute (`chuteOn`, shown through `rev`) |
 | `casOf`, `tasFrom` | shock in front of the pitot tube above Mach 1; below nothing changed |

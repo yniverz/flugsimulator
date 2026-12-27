@@ -69,29 +69,11 @@ fin = [(.45, 1.38, 3.98, .050), (3.12, 4.80, 1.40, .040)]
 w('# height, x, leading edge, chord, thickness, camber, twist', 'fin F', *[nums(y, 0, z, c, t, 0, 0) for y, z, c, t in fin], 'skin F .45 .86 2 0 1 60', 'skin F .86 2.86 8 0 .77 60', 'skin F 2.86 3.12 1 0 1 60', 'foils 60 0 1 upright=1', nums(0, 3.12, 4.80, 1.40, .040), nums(0, 3.17, 4.90, 1.27, .034), nums(0, 3.205, 5.06, 1.05, .024))
 w('hinge rud F .86 2.86 .775', loft([egg(0, 2.98, .040, .050, 6.10, 10), egg(0, 2.98, .040, .050, 6.33, 10)], 60, caps=2, crease=.6), tube([(0, 2.98, 6.33), (0, 2.98, 6.36)], .024, 14, 10))
 # ---------------------------------------------------------------- canopy in one piece behind a wrapped windscreen
-def arch(z, hw, yt, yb=None, n=18, e=.80, k=.78):
-    yb = surf(z, hw) if yb is None else yb; r = []
-    for i in range(n + 1): a = math.pi * (i / n - .5); s, c = math.sin(a), math.cos(a); r.append((math.copysign(abs(s) ** e, s) * hw, yb + (yt - yb) * abs(c) ** k if abs(c) > 1e-9 else yb, z))
-    return r
-W = [arch(-7.08, .10, .515), arch(-6.96, .250, .620), arch(-6.72, .360, .815), arch(-6.44, .428, 1.000), arch(-6.14, .466, 1.150), arch(-5.90, .482, 1.232)]
-K = [W[-1], arch(-5.60, .492, 1.300), arch(-5.20, .494, 1.340), arch(-4.80, .484, 1.335), arch(-4.40, .452, 1.282), arch(-4.00, .390, 1.190), arch(-3.65, .28, 1.080), arch(-3.38, .11, .965)]
-w(loft(W, 61, closed=False), loft(K, 61, closed=False)); fr = lambda p, r, m=60: tube(p, r, m, 6)
-w(fr(W[-1], .017, 3), fr([r[0] for r in W + K[1:]], .020), fr([r[-1] for r in W + K[1:]], .020), fr(W[0], .014), fr(arch(-4.28, .430, 1.245), .016, 3), fr(K[-1], .014))
+exec(open(__file__.replace('shape_ef2000.py', 'interior_ef2000.py'), encoding='utf-8').read()) # also tub, seat and glareshield
 # infrared sensor on the port side in front of the windscreen, probes on the nose, aerials
 w(loft([egg(-.22, .455, .10, .10, -7.34, 16), egg(-.22, .465, .115, .115, -7.14, 16), egg(-.23, .48, .10, .10, -6.74, 16), egg(-.24, .50, .04, .04, -6.42, 16)], 60, crease=.5), loft([egg(-.22, .455, .10 * math.cos(a * D), .10 * math.cos(a * D), -7.34 - .10 * math.sin(a * D), 16) for a in (0, 25, 50, 75, 89)], 3, crease=.2, caps=2))
 for s in (-1, 1): w(tube([(.27 * s, -.16, -8.10), (.33 * s, -.17, -8.14), (.335 * s, -.17, -8.32)], [.016, .012, .006], 4, 8))
 w(slab((0, .93, -2.9), (0, 1.13, -2.72), (0, 1.13, -2.60), (0, .93, -2.52), .012, 60), slab((0, -1.0, -.4), (0, -1.15, -.25), (0, -1.15, -.12), (0, -1.0, 0), .012, 60))
-# ---------------------------------------------------------------- inside, also seen through the glass
-def tub(z):
-    r = sorted([p for p in Hull(hull.rows).ring(z, -.03, 44) if p[0] > 0 and -.36 < p[1] < surf(z, .43) - .02], key=lambda p: -p[1]); pts = [(.43, surf(z, .43) - .004, z)] + r; n = 12; o = []
-    for i in range(n): k = i / (n - 1) * (len(pts) - 1); j = min(int(k), len(pts) - 2); o.append(mix(pts[j], pts[j + 1], k - j))
-    return [(p[0], p[1], z) for p in o] + [(-p[0], p[1], z) for p in reversed(o)]
-w(loft([tub(z) for z in (-6.50, -6.2, -5.8, -5.4, -5.0, -4.6, -4.32)], 40, closed=False, crease=.6), loft([tub(-4.33), [add(p, (0, 0, .004)) for p in tub(-4.33)]], 40, caps=3), loft([tub(-6.49), [add(p, (0, 0, -.004)) for p in tub(-6.49)]], 3, caps=3))
-w('box 41 0 -.345 -5.4 .92 .012 2.1')
-# ejection seat: pan, back, head box with the guides, harness
-w(slab((-.23, .16, -5.42), (.23, .16, -5.42), (.22, .12, -4.93), (-.22, .12, -4.93), .10, 49), slab((-.22, .18, -4.92), (.22, .18, -4.92), (.20, .80, -4.70), (-.20, .80, -4.70), .07, 49), 'rbox 3 0 .97 -4.60 .30 .25 .17 round=.25', 'rbox 49 0 .96 -4.695 .24 .15 .07 round=.3', 'box 44 0 -.09 -5.18 .44 .40 .50')
-for s in (-1, 1): w(slab((.25 * s, -.2, -4.95), (.25 * s, 1.0, -4.52), (.25 * s, 1.0, -4.42), (.25 * s, -.2, -4.80), .03 * s, 3), tube([(.09 * s, .80, -4.76), (.11 * s, .50, -4.87), (.14 * s, .20, -5.02)], .014, 52, 6, 2.6))
-w(tube([(-.05, .22, -5.45), (-.05, .27, -5.47), (.05, .27, -5.47), (.05, .22, -5.45)], .010, 18, 8))
 # ---------------------------------------------------------------- engines: petals of the nozzle narrow and wide, the inside glows
 EX, EY = .465, -.115
 both('part noz%', ['lathe 72 seg=40 at=%s,%s,0' % (f(EX), f(EY))] + [nums(*p) for p in ((5.30, .425), (5.62, .428), (5.72, .420))], ['lathe 86 seg=32 at=%s,%s,0' % (f(EX), f(EY))] + [nums(*p) for p in ((5.72, .400), (5.2, .385), (4.4, .36))], ['lathe 3 seg=32 caps=2 at=%s,%s,0' % (f(EX), f(EY))] + [nums(4.41, .36), nums(4.40, .10)], ['lathe 73 seg=24 caps=2 at=%s,%s,0' % (f(EX), f(EY))] + [nums(4.42, .20), nums(4.60, .17), nums(4.78, .05)])
