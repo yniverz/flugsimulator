@@ -65,19 +65,19 @@ void skinM(int m,inout vec3 N,vec3 vd,float w,inout vec3 a,inout float ro,inout 
 void main(){ COVER(-1,1.); vec3 N=normalize(vN);`);
   // a skin that is seen from its back, for instance the inside of a duct: here it is no edge of the outline that has to be bent, the normal is simply turned round
   P('int m=int(vM+.5); vec3 a=vec3(.6); float ro=.4,me=0.;', 'if(uG[75].x>.5&&uAcP.x<.5&&vUV.x<-8.&&dot(fn,vN)<-.5*length(fn)) N=-normalize(vN); vec4 O=dot(N,vN)>=0.?vOp:vOm; O.w=mix(1.,O.w*O.w,uAoK); int m=int(vM+.5); vec3 a=vec3(.6); float ro=.4,me=0.;');
-  P('bool in0=uAcP.x>.5;', 'bool in0=uAcP.x>.5; fin=uG[75].x>.5&&(!in0||m>=70||(m>=30&&m<=39)); if(!fin||in0) O=vec4(0.,0.,0.,1.);');
+  P('bool in0=uAcP.x>.5;', 'bool in0=uAcP.x>.5; fin=uG[75].x>.5&&(!in0||m>=70||(m>=30&&m<=39)||((m==60||m==62)&&abs(vL.x)>1.)); if(!fin) O=vec4(0.,0.,0.,1.);');
   P('if(uG[73].x>.5&&m==60){', 'if(uG[73].x>.5&&m==60&&!fin){');
   P('f=smoothstep(-.10,.10,h-(n1-.5)*1.5', 'f=smoothstep(fin?-.34:-.10,fin?.34:.10,h-(n1-.5)*1.5'); // mottling: sprayed, not cut out
   P('float ch=abs(uAcP.x)<.25?1.-uAcP.w:0.;', 'if(fin) skinM(m,N,vd,O.w,a,ro,me,coat,em,gN); float ch=abs(uAcP.x)<.25?1.-uAcP.w:0.;');
   P('vec3 er=cu&&!gloss?mirror(', 'vec3 er=cu&&!gloss&&!fin?mirror('); P('if(gloss){ vec2 wv=', 'if(gloss&&!fin){ vec2 wv=');
-  P('if(cu){ vec3 od=vec3(0),os=vec3(0);', `if(fin){ float g=clamp(coat,0.,1.), gls=step(1.5,coat), w=O.w, rs=me>.5?ro:mix(max(ro,.2),.075+gls*-.03,g), wet=uWx.x*(1.-me)*(in0?0.:1.)*smoothstep(.2,.8,w); rs=clamp(rs+gR*(me>.5?0.:.8),.04,.95); rs=mix(rs,min(rs,.14),wet*.6); dif*=1.-.18*wet*(1.-g);
+  P('if(cu){ vec3 od=vec3(0),os=vec3(0);', `if(fin){ vec3 d0=dif,s0=sp,r0=re; float g=clamp(coat,0.,1.), gls=step(1.5,coat), w=O.w, rs=me>.5?ro:mix(max(ro,.2),.075+gls*-.03,g), wet=uWx.x*(1.-me)*(in0?0.:1.)*smoothstep(.2,.8,w); rs=clamp(rs+gR*(me>.5?0.:.8),.04,.95); rs=mix(rs,min(rs,.14),wet*.6); dif*=1.-.18*wet*(1.-g);
     vec3 G=N; if(g>.3&&gls<.5){ vec2 wv=texture(uNoise,vec2(vL.z*.21+vL.x*.07,vL.y*.33+vL.x*.11)).ba-.5; G=normalize(N+vec3(wv.x,wv.y,-wv.x)*.020*g); if(uAcP.x<.5) G=fc(G,vd); }
     float nv=max(dot(G,V),0.), nl2=max(dot(N,uLight.xyz),0.), eng=m==3||(m>=37&&m<=39)||(m>=70&&m<=77)||m==86?1.:0.; vec3 dx=dFdx(N),dy=dFdy(N); float al2=rs*rs; al2=sqrt(al2*al2+min(.5*(dot(dx,dx)+dot(dy,dy)),.12)); float r2=sqrt(al2); // a strong bend inside a pixel is like roughness: no sparkling
     vec3 B=dot(O.xyz,O.xyz)>.01?normalize(O.xyz):N, sun=uLightCol.rgb*sh*(uAcP.x<-.5?smoothstep(.02,.22,w):1.), sky=amb(normalize(mix(B,N,w)+N*.01)), fill=(uAmbUp.rgb+uAmbDn.rgb)*.5*w*(eng>.5?.15:.42)+sun*w*(1.-w)*(eng>.5?.015:.05); // fill: what the neighbouring parts throw back
     a*=1.-.17*g*(1.-me)*smoothstep(.25,.65,dot(a,vec3(.33))); if(gls>.5) a+=vec3(.009,.011,.013); vec3 F0=mix(vec3(gls>.5?.11:.042),a,me); vec2 ab=ebr(max(r2,.05),nv); vec3 R2=reflect(vd,G); R2=normalize(mix(R2,N,r2*r2*.6)); float op=1.; if(w<.97){ float c0=acos(sqrt(clamp(1.-w,0.,1.))), ph=acos(clamp(dot(R2,B),-1.,1.)), lo=.10+r2*.55; op=mix(1.-smoothstep(c0-lo,c0+lo,ph),1.,smoothstep(.80,.97,w)); }
     vec3 Fr=F0*ab.x+ab.y; dif=a*(1.-me)*(1.-min(Fr.g,.6)*(me>.5?0.:1.))*(uLightCol.rgb*0.+sun*nl2/PI+sky*w+fill)*(1.-.18*wet*(1.-g));
     vec3 H=normalize(V+uLight.xyz); vec3 Fs=F0+(1.-F0)*pow(1.-max(dot(H,V),0.),5.); sp=sun*Fs*(ggx(G,V,uLight.xyz,max(r2,.055))*(g>.3&&me<.5?.8:1.)+(g>.3&&me<.5?.2*ggx(N,V,uLight.xyz,.28):0.));
-    re=blurred(G,R2,vd,r2,m>=70&&m<=77?4:m,op,fill)*Fr; od_k=smoothstep(0.,.5,w); }
+    re=blurred(G,R2,vd,r2,m>=70&&m<=77?4:m,op,fill)*Fr; od_k=smoothstep(0.,.5,w); if(in0&&(m==60||m==62)){ float k=smoothstep(1.,1.7,abs(vL.x)); dif=mix(d0,dif,k); sp=mix(s0,sp,k); re=mix(r0,re,k); } } // from the cockpit the painted skin close to it keeps the light of the cockpit
   if(cu){ vec3 od=vec3(0),os=vec3(0);`);
   P('dif+=a*od*(1.-me); sp+=os; }', 'dif+=a*od*(1.-me)*od_k; sp+=os*od_k; }');
   P('float sh=uAcP.y; if(uAcP.x>-.5)', 'float od_k=1.; float sh=uAcP.y; if(uAcP.x>-.5)');
