@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 # Cabin of the Cessna 172 (lining, windows, doors, glareshield, floor, pedals, seats, baggage area): writes the lines between "# cabin" and "# cabin end" in [cockpit] of the plane file. Everything else in that file is edited by hand and stays.
 # Usage: python3 tools/cabin_c172.py flugzeuge/c172.flugzeug
+# Shapes and colours follow photos of the cabins of 172 S: beige moulded plastic, brown leather, black carpet, a wide post behind the wrapped-round windscreen, plain door panels, the map pockets in front of the doors.
 # x right, y up, z to the back. The lining above the belt line is one surface: a cross-section for every z (section()), which turns from the boxy cabin into the round tail. Windows are holes in it. Patches share their border points, "smooth" joins their normals.
 import sys, numpy as np
 A = lambda *p: np.array(p, float)
 OUT = []
-WALL, WARM, SEAL, DARK, PLASTIC, FABRIC, CARPET, METAL, GREY, RED, WHITE, FELT, FLOOR, GLASS, ALU = 50, 7, 3, 52, 44, 51, 49, 4, 19, 18, 45, 9, 19, 61, 7
+WALL, WARM, SEAL, DARK, PLASTIC, FABRIC, CARPET, METAL, GREY, RED, WHITE, FELT, FLOOR, GLASS, ALU, LEATHER = 46, 46, 3, 52, 44, 64, 49, 4, 19, 18, 45, 9, 49, 61, 7, 64  # 46: plasticcolour in [paint]
 
 def num(v, d=3):
     s = ('%.*f' % (d, v)).rstrip('0').rstrip('.') if d else '%.0f' % v
@@ -98,7 +99,9 @@ HR = h_of_y(0, .8835)            # border between side and roof
 def rail(z): return H(z)-(H(0)-HR)+.022*np.clip((z-.5)/.55, 0, 1)  # nearly the same distance from the middle everywhere: room for the mouldings of the side windows and of the rear window
 def rear(h):                     # border between cabin roof and rear window, z over h
     k = np.clip((h-HR)/(H(1.2)-HR), 0, 1); return 1.215+.075*np.sin(k*np.pi/2)
-ZM = .4085                       # door post
+ZM = .540                        # rear door post
+YS = .385                        # lower edge of the part of the windscreen that lies on the side
+def zp(h): return -.385+.050*np.clip((h-.11)/.48, 0, 1)  # rear edge of the windscreen on the side: the post begins here
 
 class Win:  # hole with rounded corners in the plane z, h; p: corners, r: radius, ns: points on the straight parts
     def __init__(s, p, r, ns, nc=8):
@@ -128,8 +131,8 @@ def window(w, border, P, m, f=None, T=(.12, .5, .9)):  # border: points in z, h 
 
 # door window: corners low front, low rear, top rear, top front
 ZH = lambda z, y: (z, h_of_y(z, y))
-DW = Win([ZH(-.842, .405), ZH(.352, .405), ZH(.352, .844), ZH(-.402, .844)], .050, (8, 4, 6, 12))
-SW = Win([ZH(.466, .410), ZH(1.262, .428), ZH(1.094, .826), ZH(.466, .844)], .062, (6, 4, 5, 4))
+DW = Win([ZH(-.262, .405), ZH(.484, .405), ZH(.484, .844), ZH(-.222, .844)], .058, (8, 4, 8, 6))
+SW = Win([ZH(.598, .410), ZH(1.290, .428), ZH(1.115, .826), ZH(.598, .844)], .070, (6, 4, 5, 4))
 def xw(z, x): return (z, h_of_x(z, x))
 _c = lambda z, x: H(z)-h_of_x(z, x)
 RW = Win([(1.365, -_c(1.365, .355)), (1.365, _c(1.365, .355)), (2.055, _c(2.055, .300)), (2.055, -_c(2.055, .300))], .070, (12, 5, 12, 5))  # rear window: z and length from the middle, right side negative
@@ -138,20 +141,24 @@ def on_c(z, c, o=0.): return on(z, H(z)+c, o)
 def seq(a, b, t): a, b = A(*a), A(*b); return [a+(b-a)*x for x in t]
 def shell():
     zc = rear(HR); sill = (-.90, 0); lowf = (EDGE[0, 0], HL)
-    # borders of the door cell: bottom, post, top, windscreen
-    t = DW.share(0); k = (sill[0]-lowf[0])/(ZM-lowf[0]); bot = [A(lowf[0]+(ZM-lowf[0])*x, HL*max(0, 1-x/k)) for x in t]
-    hs = DW.share(1); post = [A(ZM, rail(ZM)*x) for x in hs]
+    # borders of the door cell: bottom, post, top, windscreen; in front of it a strip below the side of the windscreen
     zt = front(HR); zf = zt
     for _ in range(20): zf = front(rail(zf))
-    tz = DW.share(2); top = [A(ZM+(zf-ZM)*x, rail(ZM+(zf-ZM)*x)) for x in tz]
-    fr = DW.share(3); scr = [A(front(h), h) for h in (rail(zf)+(HL-rail(zf))*x for x in fr)]
-    P = lambda Q: np.array([on(*q) for q in Q]); bD = bot[:-1]+post[:-1]+top[:-1]+scr[:-1]
+    zt = -.3
+    for _ in range(20): zt = zp(rail(zt))
+    fr = DW.share(3); hv = rail(zt)*(1-fr); j = int(np.argmin(abs(hv-h_of_y(-.385, YS)))); hs = h_of_y(-.385, YS); hv = np.where(hv > hv[j], hs+(hv-hv[j])*(rail(zt)-hs)/(rail(zt)-hv[j]), hv*hs/hv[j]); scr = [A(zp(h), h) for h in hv]
+    n = 12; za, zc0 = front(hs), zp(0); k = (sill[0]-lowf[0])/(zc0-lowf[0]); f = np.linspace(0, 1, n+1); lo = [A(lowf[0]+(zc0-lowf[0])*x, HL*max(0, 1-x/k)) for x in f]
+    t = DW.share(0); bot = [A(zc0+(ZM-zc0)*x, 0) for x in t]
+    hs_ = DW.share(1); hsv = hs_; post = [A(ZM, rail(ZM)*x) for x in hs_]
+    tz = DW.share(2); top = [A(ZM+(zt-ZM)*x, rail(ZM+(zt-ZM)*x)) for x in tz]
+    P = lambda Q: np.array([on(*q) for q in Q]); bD = bot[:-1]+post[:-1]+top[:-1]+scr[:-1]; v = hv[::-1][:len(hv)-j]/hs
+    strip = [[lo[i]*(1-w)+A(za+(zp(hs)-za)*f[i], hs)*w for i in range(n)]+[A(zp(hs*w), hs*w)] for w in v]; hs = hsv; global SIDE; SIDE = za, zt, zf, v[-1]
     # borders of the rear cell
-    ze = 1.215; zl = 1.40; t = SW.share(0); bot2 = [A(ZM+(zl-ZM)*x, 0) for x in t]; hb = SW.share(1); back = [A(zl+(ze-zl)*x, rail(zl+(ze-zl)*x)*x) for x in hb]; tz2 = SW.share(2); top2 = [A(ze+(ZM-ze)*x, rail(ze+(ZM-ze)*x)) for x in tz2]; bS = bot2[:-1]+back[:-1]+top2[:-1]+post[::-1][:-1]
+    ze = 1.215; zl = 1.415; t = SW.share(0); bot2 = [A(ZM+(zl-ZM)*x, 0) for x in t]; hb = SW.share(1); back = [A(zl+(ze-zl)*x, rail(zl+(ze-zl)*x)*x) for x in hb]; tz2 = SW.share(2); top2 = [A(ze+(ZM-ze)*x, rail(ze+(ZM-ze)*x)) for x in tz2]; bS = bot2[:-1]+back[:-1]+top2[:-1]+post[::-1][:-1]
     assert SW.m[3] == DW.m[1]  # both cells share the points on the post
     smooth(40)
     # roof: columns along z, rows across, the borders are those of the cells
-    zs = [q[0] for q in top[::-1]]+[q[0] for q in top2[::-1]][1:]; g = [(z-zf)/(ze-zf) for z in zs]; nr = RW.m[0]; fc = RW.share(0, .05)*2-1; J = [abs(x) for x in fc[:nr//2+1]]
+    zs = list(np.linspace(zf, zt, 5)[:-1])+[q[0] for q in top[::-1]]+[q[0] for q in top2[::-1]][1:]; g = [(z-zf)/(ze-zf) for z in zs]; nr = RW.m[0]; fc = RW.share(0, .05)*2-1; J = [abs(x) for x in fc[:nr//2+1]]
     half = []
     for f in J:  # f 1 at the rail, 0 in the middle
         def h_at(z): return rail(z)*f+H(z)*(1-f)
@@ -164,11 +171,11 @@ def shell():
     c0 = [A(e(abs(f)), f*(H(e(abs(f)))-rail(e(abs(f))))) for f in fc]; zr = [ze+(ZEND-ze)*x for x in rs]; s1 = [A(z, H(z)-rail(z)) for z in zr]; c1 = [A(ZEND, -f*(H(ZEND)-rail(ZEND))) for f in fb]; s2 = [A(z, -(H(z)-rail(z))) for z in zr[::-1]]; bR = c0[:-1]+s1[:-1]+c1[:-1]+s2[:-1]
     PR = np.array([on_c(*q) for q in bR]); PR[:nr+1] = np.r_[half[:, -1], half[-2::-1, -1]*A(-1, 1, 1)]; window(RW, bR, PR, lambda p: p, on_c)
     def side(m, q):
-        window(DW, bD, P(bD), m, None, (.08, .28, .5, .75, .92)); window(SW, bS, P(bS), m)
+        window(DW, bD, P(bD), m, None, (.08, .28, .5, .75, .92)); loft([m(P(q)) for q in strip], WALL); quarter(m); window(SW, bS, P(bS), m)
         C = [[on(zb+(ZEND-zb)*x, rail(zb+(ZEND-zb)*x)*v) for x in rs] for v, zb in zip(hb, [b[0] for b in back])]; loft([m(r) for r in C], WALL)  # panel behind the rear side window
         # wall below the belt line down to the floor, runs behind the door panels
-        lo = lambda z, h: at(z, h); top_ = bot+bot2[1:]+[A(z, 0) for z in np.linspace(zl, ZEND, 6)[1:]]; R = [[at(*p) for p in top_]]
-        for y in (.28, .10, -.10, -.35, -.53): R.append([A(np.interp(p[0], *T_A)*(1 if y > -.3 else .995)*(1-.05*np.clip(1-(p[0]-zw(.5, y))*.63/.12, 0, 1)**2), y, p[0]) if p[0] > -9 else 0 for p in top_])
+        top_ = lo+bot[1:]+bot2[1:]+[A(z, 0) for z in np.linspace(zl, ZEND, 6)[1:]]; R = [[at(*p) for p in top_]]
+        for y in (.28, .10, -.10, -.35, -.54): R.append([A(XW(y, p[0]), y, p[0]) for p in top_])
         loft([m(r) for r in R], WALL)
     both(side)
     # bulkhead behind the baggage area
@@ -176,13 +183,22 @@ def shell():
     smooth(0)
     return bot, zf
 
+def quarter(m):  # side of the windscreen: glass on the surface of the lining, moulding on three sides; in front it runs into the big pane without a post
+    za, zt, zf, _ = SIDE; h0 = h_of_y(-.385, YS); h1 = rail(zt); C = [(za, h0), (zp(h0), h0), (zp(h1), h1), (zf, h1)]; w, s = Win(C, .055, (12, 9, 5, 6)), Win(C, .0005, (12, 9, 5, 6)); i0, i1 = w.b[0]+w.nc//2, w.b[3]-w.nc//2+1
+    cl = lambda q: (max(q[0], front(q[1])), q[1]); row = lambda W, a, o: np.array([on(*cl(q), o) for q in W.ring(a)[i0:i1]])
+    loft([m(row(s, .014, .0004)), m(row(s, .008, .004))]+[m(row(w, a, o)) for a, o in ((-.004, .005), (-.013, .004), (-.018, 0), (-.0195, -.005), (-.0195, -.018))], WALL, 4, .3); loft([m(row(w, a, o)) for a, o in ((-.019, -.013), (-.0225, -.0125), (-.025, -.015), (-.026, -.024))], SEAL, 4, .2)
+    G = []
+    for v in np.linspace(-.02, 1.02, 10): h = h0+(h1-h0)*v; a, b = front(h), zp(h)+.012; G.append([on(a+(b-a)*t, h, -.019*min(1, t*3)) for t in (0, .08, .2, .4, .7, 1)])
+    loft([m(g) for g in G], GLASS, 4, .2)
 def screen():  # moulding along the windscreen, seal, glass, foot
-    e = [edge_at(f) for f in np.r_[np.linspace(0, .36, 9), np.linspace(.39, .70, 22), np.linspace(.75, 1, 6)]]; G = np.array([at(*q) for q in e]); G[-1, 0] = 0; G = np.r_[G, G[-2::-1]*A(-1, 1, 1)]
+    F = np.r_[np.linspace(0, .36, 9), np.linspace(.39, .70, 22), np.linspace(.75, 1, 6)]; e = [edge_at(f) for f in F]; top = next(i for i, q in enumerate(e) if q[1] > rail(SIDE[1])-.012); G = np.array([at(*q) for q in e]); G[-1, 0] = 0; G = np.r_[G, G[-2::-1]*A(-1, 1, 1)]
     T = np.gradient(G, axis=0); E = norm(np.cross(T, NW)); c = A(0, .62, -.74); E *= np.sign(((c-G)*E).sum(1))[:, None]
-    row = lambda p: np.array([G+E*a-NW*b for a, b in p]).transpose(1, 0, 2)
-    loft(row([(-.030, .040), (-.012, .034), (.003, .0285), (.012, .023), (.0165, .016), (.0175, .008), (.0175, -.004)]), WALL, 4, .3); loft(row([(.017, .008), (.0205, .0085), (.023, .006), (.0245, .002), (.025, -.004)]), SEAL, 4, .2)
+    N = len(G)
+    def bead(p, mat, cr):  # along the roof only; on the sides the glass goes round the corner
+        for i, j in ((top, N-top),): loft(np.array([(G+E*a-NW*b)[i:j] for a, b in p]).transpose(1, 0, 2), mat, 4, cr)
+    bead([(-.030, .040), (-.012, .034), (.003, .0285), (.012, .023), (.0165, .016), (.0175, .008), (.0175, -.004)], WALL, .3); bead([(.017, .008), (.0205, .0085), (.023, .006), (.0245, .002), (.025, -.004)], SEAL, .2)
     a, b = G[0], G[-1]; x = np.linspace(a[0], b[0], 13); base = np.array([(u, YL-.02, zw(u, YL-.02)) for u in x[1:-1]]); R = np.r_[G, base[::-1]]; c = A(0, .62); L = []
-    for k in (1.02, .8, .5, .2):
+    for k in (1.002, .8, .5, .2):
         r = []
         for p in R: q = c+(p[:2]-c)*k; r.append((q[0], q[1], zw(*q)+(p[2]-zw(*p[:2]))*k*k))
         L.append(r)
@@ -224,39 +240,40 @@ def doors():
         u, v = A(0, 0, q), A(0, 1, 0)  # u x v points into the cabin on both sides
         def panel(y0, y1, z0, z1, t, mat, r, e, o=0., k=3, back=.002): c = s((y0+y1)/2, (z0+z1)/2, o); pad(m(c), u, v, z1-z0, y1-y0, t, mat, r, e, 4, k, back)
         # gap of the door and its frame
-        r = DW.ring(.039); hc = DW.nc//2; r = r[DW.b[1]+hc:DW.b[3]+hc+DW.ns[3]+1]; d = norm(r[-1]-r[-2]); r = np.r_[[A(r[0][0], h) for h in np.linspace(-.02, r[0][1], 9)[:-1]], r, [r[-1]+d*k for k in ((.012-r[-1][1])/d[1]*x for x in (.5, 1))]]
+        r = DW.ring(.039); hc = DW.nc//2; r = r[DW.b[1]+hc:DW.b[3]+hc+DW.ns[3]+1]; d = norm(r[-1]-r[-2]); r = np.r_[[A(r[0][0], h) for h in np.linspace(-.46, r[0][1], 14)[:-1]], r, [r[-1]+d*k for k in ((-.02-r[-1][1])/d[1]*x for x in (.5, 1))]]
         strap(m([on(*p, .0018) for p in r]), m([nin(*p) for p in r]), .0045, SEAL, .0008)
-        # door panel: base, upper roll, cloth, pocket
-        panel(-.445, .292, -.752, .392, .010, WARM, .045, .005); panel(.02, .262, -.715, .355, .014, FABRIC, .035, .006); panel(-.425, .000, -.715, .355, .0125, WALL, .035, .004)
-        tube(m([s(.0095, z, .0125) for z in (-.700, -.2, .340)]), .0022, PLASTIC, 8)
-        # map pocket with a stiff upper edge
+        # door panel: one moulded plate with a raised field, below it a plain sheet with screws
+        panel(-.385, .300, -.322, .494, .008, WARM, .045, .005); panel(.030, .285, -.300, .472, .016, WARM, .040, .010, 0, 4); panel(-.365, .010, -.300, .472, .0105, WALL, .030, .003)
+        # map pocket of cloth on the wall in front of the door, open above
         R = []
-        for i, (y, d) in enumerate(((-.385, .002), (-.375, .016), (-.34, .027), (-.26, .036), (-.185, .041), (-.165, .042), (-.158, .040), (-.160, .034), (-.20, .026))):
-            R.append([s(y-(.045*abs(2*a-1)**5 if i > 2 else 0), -.60+.52*a, .012+(d-.0)*np.clip(1-abs(2*a-1)**9, 0, 1)) for a in (0, .008, .03, .07, .15, .5, .85, .93, .97, .992, 1)])
-        loft([m(r) for r in R], DARK, 4, .2); tube(m(R[5]), .0032, SEAL, 8, 0)
+        for i, (y, d) in enumerate(((-.372, .001), (-.365, .012), (-.33, .024), (-.26, .032), (-.17, .036), (-.125, .037), (-.120, .035), (-.122, .030), (-.17, .022))):
+            R.append([s(y-(.030*abs(2*a-1)**5 if i > 2 else 0), -.80+.40*a, .007+d*np.clip(1-abs(2*a-1)**9, 0, 1)) for a in (0, .008, .03, .07, .15, .5, .85, .93, .97, .992, 1)])
+        loft([m(r) for r in R], DARK, 4, .2); tube(m(R[5]), .0030, SEAL, 8, 0)
         # armrest
-        zc, L = .02, .235; Z = zc+L*np.sin(np.linspace(-1, 1, 17)*np.pi/2); t = np.linspace(0, 1, 15); R = []
+        zc, L = .150, .245; Z = zc+L*np.sin(np.linspace(-1, 1, 17)*np.pi/2); t = np.linspace(0, 1, 15); R = []
         for z in Z:
             a = max(1-((z-zc)/L)**6, 0)**(1/3) if abs(z-zc) < L*.9999 else .02; w, hh, y0 = .070*(.35+.65*a), .030*(.25+.75*a), .127+.012*((z-zc)/L)
             an = -np.pi/2+np.pi*t; sg = lambda c, e: np.sign(c)*np.abs(c)**e; R.append([s(y0+hh*sg(np.sin(b), .62), z, .008+(w-.0)*sg(np.cos(b), .55)*(1 if a > .03 else .3)) for b in an])
-        loft([m(r) for r in R], DARK, 4, .2)
+        loft([m(r) for r in R], WARM, 4, .2)
+        fbox(m(s(.150, zc-.03, .054)), (.026, .010, .150), DARK, .0048, 3)  # recess to pull the door shut
         tube(m([s(.127+.012*((z-zc)/L), z, .0785) for z in Z[3:-3]]), .0009, GREY, 6, 0)
         # inner handle: dish, hub, lever
-        o = s(.196, -.300, .013); n = m(A(-1, 0, 0)); lathe(m(o), n, [(-.002, .036), (.004, .0355), (.007, .033), (.0075, .029), (.004, .026), (.003, .010)], PLASTIC, 32, .45); lathe(m(o), n, [(0, .014), (.013, .0135), (.017, .011), (.018, .004)], METAL, 24)
+        o = s(.215, -.205, .016); n = m(A(-1, 0, 0)); lathe(m(o), n, [(-.002, .036), (.004, .0355), (.007, .033), (.0075, .029), (.004, .026), (.003, .010)], PLASTIC, 32, .45); lathe(m(o), n, [(0, .014), (.013, .0135), (.017, .011), (.018, .004)], METAL, 24)
         R = []
         for a in np.linspace(0, 1, 11):
-            p = s(.196-.010*a**2, -.300+.118*a, .025+.012*np.sin(a*np.pi*.75)); w = .0095-.0015*a if a < .97 else .005; b = np.linspace(0, 2*np.pi, 14, endpoint=False); R.append([p+A(-.0042*np.sin(c), w*np.cos(c), 0) for c in b])
+            p = s(.215-.010*a**2, -.205+.118*a, .028+.012*np.sin(a*np.pi*.75)); w = .0095-.0015*a if a < .97 else .005; b = np.linspace(0, 2*np.pi, 14, endpoint=False); R.append([p+A(-.0042*np.sin(c), w*np.cos(c), 0) for c in b])
         loft([m(r) for r in R], PLASTIC, 3, .2)
         # lock button, screws of the panel
-        lathe(m(s(.258, .325, .010)), n, [(0, .010), (.003, .0095), (.004, .006), (.012, .0055), (.013, .003)], METAL, 16)
-        for y, z in ((.27, -.725), (.27, .365), (-.425, -.725), (-.425, .365), (-.08, -.728), (-.08, .368), (.27, -.18)): lathe(m(s(y, z, .0098)), n, [(0, .0048), (.0012, .0042), (.0016, .002)], METAL, 12)
+        lathe(m(s(.262, .440, .015)), n, [(0, .010), (.003, .0095), (.004, .006), (.012, .0055), (.013, .003)], METAL, 16)
+        for y, z in ((-.345, -.280), (-.345, .452), (-.345, .09), (-.17, -.283), (-.17, .455)): lathe(m(s(y, z, .0098)), n, [(0, .0048), (.0012, .0042), (.0016, .002)], METAL, 12)
         # latch of the window that can be opened, on its lower frame
-        hz = DW.p[0][1]-.017; b = at(-.02, hz); nn = nin(-.02, hz); w = norm(np.cross(nn, A(0, 0, 1))); w = w if w[1] > 0 else -w; Q = lambda z, up, out: b+A(0, 0, z)+w*up+nn*(out+.004); sgn = 1 if np.cross(m(A(0, 0, 1)), m(w))@m(nn) > 0 else -1
+        hz = DW.p[0][1]-.017; b = at(.13, hz); nn = nin(.13, hz); w = norm(np.cross(nn, A(0, 0, 1))); w = w if w[1] > 0 else -w; Q = lambda z, up, out: b+A(0, 0, z)+w*up+nn*(out+.004); sgn = 1 if np.cross(m(A(0, 0, 1)), m(w))@m(nn) > 0 else -1
         pad(m(Q(0, 0, -.001)), A(0, 0, sgn), m(w), .058, .020, .005, PLASTIC, .008, .002); lathe(m(Q(.014, 0, .003)), m(nn), [(0, .008), (.008, .0075), (.011, .005)], METAL, 18); bow(m([Q(.014, 0, .011), Q(-.01, .002, .014), Q(-.045, .008, .013), Q(-.062, .012, .010)]), [.0045, .0045, .0042, .003], ALU, 10, 4)
         # side wall in front of the door: kick panel with an air outlet
-        panel(-.43, .25, -.985, -.775, .008, WARM, .03, .004, .0);
+        panel(-.385, .285, -.975, -.352, .007, WARM, .04, .004, .0)
+        for y, z in ((.25, -.94), (.26, -.38), (-.35, -.94), (-.35, -.38), (.0, -.38)): lathe(m(s(y, z, .0068)), n, [(0, .0048), (.0012, .0042), (.0016, .002)], METAL, 12)
         # rear side wall, lower part: panel, armrest
-        panel(-.40, .275, .43, 1.30, .009, WARM, .04, .005, .003); panel(.04, .24, .47, 1.26, .0135, FABRIC, .03, .005, .003)
+        panel(-.385, .275, .585, 1.30, .009, WARM, .04, .005, .003); panel(.04, .245, .62, 1.26, .0155, WARM, .035, .008, .003, 4)
         # scuff plate and carpet edge along the floor
         zz = np.r_[-.98, -.93, -.85, -.7, .5, 1., 1.6]; loft(np.array([[m(s(-.518+a, z, b)) for a, b in ((.075, -.001), (.075, .006), (.070, .009), (.012, .012), (0, .020))] for z in zz]), FLOOR, 4, .5)
         # belt along the door post: roller above, loop, strap, lower fitting
@@ -284,7 +301,10 @@ def roof():
         def vent(z, h, s=1.):
             o = on(z, h, .010); n = norm(nin(z, h)+A(0, 0, .55)+A(-.15, 0, 0)); L = lambda p, mat, sg=28: lathe(m(o), m(n), [(a*s, b*s) for a, b in p], mat, sg, .45)
             L([(-.012, .040), (.004, .039), (.008, .036), (.009, .031)], WALL); L([(-.01, .030), (.022, .0295), (.030, .028), (.033, .0245), (.032, .021), (.020, .018)], PLASTIC, 32); L([(.018, .0195), (.0185, .012), (.026, .011), (.029, .008), (.030, .002)], SEAL, 20)
-        vent(-.290, h_of_x(0, .427), .86); vent(.66, h_of_x(0, .427), .86)
+        vent(.66, h_of_x(0, .427), .86)
+        # air outlet in front: a black ball in a bulge of the post, in front of the head
+        z, h = -.335, h_of_y(-.335, .715); o = on(z, h, -.012); n = norm(nin(z, h)*.75+A(0, .02, .62)); Q = lambda p, mat, sg=36, cr=.2: lathe(m(o), m(n), [(a*.82, b*.82) for a, b in p], mat, sg, cr)
+        Q([(-.030, .083), (-.012, .078), (.004, .070), (.018, .060), (.030, .053), (.039, .049), (.044, .045), (.044, .040), (.020, .037)], WALL); Q([(.036, .0385), (.046, .0375), (.050, .0345), (.051, .029), (.046, .025), (.034, .021)], PLASTIC, 36, .45); Q([(.034, .022), (.0345, .012), (.040, .011), (.043, .007), (.044, .001)], SEAL, 20, .45)
         # sun visor on its rod, folded up
         yv = lambda x, z: at(z, h_of_x(z, abs(x)))[1]; rod = [A(x, .866, -.372) for x in (.085, .25, .40)]; tube(m(rod), .0050, METAL, 12); T = quat(A(1, 0, 0), -.075)
         cushion(m(A(.240, .8705, -.300)), A(-1, 0, 0), norm(A(0, .075, -1)), .275, .134, .012, DARK, .020, .0055, .0015, 5, 4, .001); fbox(m(A(.240, .8665, -.369)), (.275, .017, .020), DARK, .007, 4)
@@ -296,7 +316,9 @@ def roof():
     # overhead console: light, loudspeaker
     y = lambda z: at(z, H(z))[1]; c = A(0, y(0)+.001, .105); u, v = A(1, 0, 0), A(0, 0, 1); D = lambda x, z, d: A(x, y(0)-d, z)
     cushion(c, u, v, .186, .66, .021, WALL, .045, .013, .001, 6, 5)
-    pad(D(0, .06, .0205), u, v, .118, .178, .004, PLASTIC, .020, .002); cushion(D(0, .06, .0235), u, v, .100, .160, .009, WHITE, .016, .006, .002, 5, 4)
+    pad(D(0, .075, .0205), u, v, .078, .118, .004, PLASTIC, .016, .002); cushion(D(0, .075, .0235), u, v, .064, .104, .007, WHITE, .012, .005, .002, 5, 4)
+    for q in (-1, 1):  # two reading lights in round wells
+        o = D(q*.045, -.115, .0200); lathe(o, A(0, -1, 0), [(0, .034), (.003, .0335), (.0042, .031), (.0035, .028), (.001, .026)], PLASTIC, 32, .45); lathe(o, A(0, -1, 0), [(.0005, .027), (.001, .001)], SEAL, 24); a = norm(A(q*.10, -.55, -.80)); lathe(o+A(0, -.004, .012), a, [(-.012, .006), (-.008, .012), (.004, .0155), (.022, .0165), (.030, .0165), (.031, .0145), (.027, .013)], PLASTIC, 24, .45); lathe(o+A(0, -.004, .012), a, [(.0275, .0135), (.0285, .001)], WHITE, 20)
     fbox(D(0, .182, .025), (.026, .009, .014), SEAL, .003, 3); fbox(D(-.045, .182, .0235), (.018, .008, .012), PLASTIC, .003, 2); fbox(D(.045, .182, .0235), (.018, .008, .012), PLASTIC, .003, 2)
     s = D(0, .305, .0205); lathe(s, A(0, -1, 0), [(0, .068), (.004, .067), (.0055, .064), (.0045, .060), (.003, .058)], PLASTIC, 40, .45); lathe(s, A(0, -1, 0), [(.002, .0585), (.0032, .057), (.0045, .03), (.005, .004)], SEAL, 32, .1)
     for i in range(-5, 6): w = np.sqrt(.0585**2-(i*.0102)**2); tube([s+A(-w, -.0048, i*.0102), s+A(w, -.0048, i*.0102)], .0018, PLASTIC, 6)
@@ -330,13 +352,21 @@ def pedestal():
     R = []
     for a in np.linspace(-1, 1, 13):  # handle, points to BOTH
         w = .0105*max(1-abs(a)**5, .0)**.5+.0015; hh = .013*max(1-abs(a)**6, 0)**.5+.002; R.append([A(w*np.sign(np.cos(b))*abs(np.cos(b))**.7*(1-.35*max(a, 0)), -.4625+hh+hh*np.sign(np.sin(b))*abs(np.sin(b))**.7, -.608-.045*a) for b in np.linspace(0, 2*np.pi, 16, endpoint=False)])
-    loft(R, RED, 3, .2); fbox((0, -.4357, -.640), (.0025, .0012, .018), WHITE, .0005, 1)
+    loft(R, WHITE, 3, .2); fbox((0, -.4357, -.640), (.0025, .0012, .018), RED, .0005, 1)
     for x in (-.075, .075):
         for z in (-.50, -.69): lathe((x, -.4735, z), (0, 1, 0), [(0, .0055), (.0015, .005), (.002, .002)], METAL, 12)
-    # shut-off knob on the pedestal, microphone with its cord
+    # fuel shut-off, a red knob low on the pedestal
+    lathe((.030, -.418, -.700), (0, 0, 1), [(0, .013), (.004, .012), (.005, .0065), (.014, .0065), (.016, .0125), (.030, .0135), (.034, .012), (.0345, .001)], RED, 24)
+    # microphone with its cord
     fbox((.045, -.300, -.688), (.040, .062, .024), SEAL, .008, 4); fbox((.045, -.300, -.6755), (.026, .034, .003), GREY, .001, 2)
     for i in range(-3, 4): tube([(.034, -.300+i*.0045, -.6737), (.056, -.300+i*.0045, -.6737)], .0009, SEAL, 6)
     t = np.linspace(0, 1, 120); c = spline([(.045, -.331, -.688), (.050, -.40, -.665), (.066, -.43, -.672), (.078, -.36, -.697), (.080, -.29, -.705)], 40); k = np.linspace(0, len(c)-1, 100); P = np.array([[np.interp(i, range(len(c)), c[:, j]) for j in range(3)] for i in k]); W = np.arange(100)*2*np.pi/6; tube(P+np.c_[np.cos(W)*.0042, np.zeros(100), np.sin(W)*.0042], .0016, SEAL, 5, 1, 3)
+
+def trim_beads():  # the rim of the trim wheel has knobs all round; the mark of the wheel stays free
+    put('mesh trimW')
+    for k in range(1, 18):
+        a = 2*np.pi*k/18; c = A(-.052, -.24+.0585*np.cos(a), -.722+.0585*np.sin(a)); u = A(0, np.cos(a), np.sin(a)); lathe(c, u, [(-.004, .0062), (0, .0066), (.0035, .0056), (.0058, .0034), (.0066, .0006)], SEAL, 10, .2)
+    put('mesh cabin')
 
 def flap_plate():  # surround of the flap lever: raised rim with notches for the four positions
     R = []
@@ -349,7 +379,8 @@ def pedals():
     t = 2*np.arcsin(.1494381); up, nz = A(0, np.cos(t), np.sin(t)), A(0, -np.sin(t), np.cos(t))
     for x in (-.335, -.185, .185, .335):
         c = A(x, -.355, -.965); pad(c-nz*.009, (1, 0, 0), up, .085, .112, .018, SEAL, .016, .005, 6, 4)
-        for i in range(-3, 4): o = c+up*i*.0142+nz*.0088; tube([o-A(.034, 0, 0), o+A(.034, 0, 0)], .0026, PLASTIC, 8)
+        for i in range(4):
+            for k in (-1, 0, 1): pad(c+up*(i-1.5)*.0245+A(k*.0245, 0, 0)+nz*.0080, (1, 0, 0), up, .0195, .0195, .0030, PLASTIC, .003, .001, 2, 1)
         o = c-up*.052; tube([o-A(.046, 0, 0)-nz*.004, o+A(.046, 0, 0)-nz*.004], .0065, METAL, 12); bow([c-nz*.012+up*.02, c-nz*.03-up*.03, A(x, -.45, -1.0), A(x, -.515, -1.005)], [.008, .009, .009, .010], ALU, 12, 4)
     for q in (-1, 1): tube([(q*.14, -.49, -1.0), (q*.38, -.49, -1.0)], .011, ALU, 16)
     put('mesh cabin')
@@ -358,17 +389,17 @@ def pedals():
 def seat(q):
     X = .27*q; u = A(1, 0, 0); tb, tk = .07, .19; f, n = A(0, -np.sin(-tb), -np.cos(tb)), None
     f = A(0, np.sin(tb), -np.cos(tb)); n = A(0, np.cos(tb), np.sin(tb)); C = lambda x, y, z: A(X+x, -.205, .14)+n*y-f*z  # seat pan: x, height, back
-    cushion(C(0, -.055, 0), u, f, .455, .475, .100, DARK, .055, .032, .004, 6, 6, .02)          # base with the side rolls
+    cushion(C(0, -.055, 0), u, f, .455, .475, .100, LEATHER, .055, .032, .004, 6, 6, .02)          # base with the side rolls
     cushion(C(0, .030, -.012), u, f, .335, .440, .030, FABRIC, .040, .022, .010, 6, 5)           # middle
     for z in (-.09, .03): P = [C(x, .0697-.0022*(x/.16)**2, z) for x in np.linspace(-.155, .155, 7)]; tube(P, .0016, DARK, 6, 0)
     b = A(0, np.cos(tk), np.sin(tk)); nb = A(0, np.sin(tk), -np.cos(tk)); D = lambda x, y, z: A(X+x, .12, .405)+b*y+nb*z        # back: x, up, forward
-    cushion(D(0, .012, -.045), -u, b, .455, .600, .078, DARK, .095, .034, .004, 8, 6, .012)       # shell and side rolls, faces forward (b x u)
+    cushion(D(0, .012, -.045), -u, b, .455, .600, .078, LEATHER, .095, .034, .004, 8, 6, .012)       # shell and side rolls, faces forward (b x u)
     cushion(D(0, -.02, .022), -u, b, .315, .490, .030, FABRIC, .055, .022, .012, 7, 5)
     for y in (-.12, .06): tube([D(x, y, .0628-.003*(x/.15)**2) for x in np.linspace(-.146, .146, 7)], .0016, DARK, 6, 0)
     pad(D(0, 0, -.053), u, b, .39, .50, .012, WARM, .07, .006, 6, 3)
-    cushion(D(0, -.10, -.066), u, b, .30, .20, .016, DARK, .03, .010, .004, 5, 4)               # pocket on the back
+    cushion(D(0, -.10, -.066), u, b, .30, .20, .016, LEATHER, .03, .010, .004, 5, 4)               # pocket on the back
     # head rest: stays where it was
-    cushion(D(0, .372, -.020), -u, b, .245, .150, .046, DARK, .050, .030, .004, 6, 5, .030); cushion(D(0, .372, .012), -u, b, .165, .092, .020, FABRIC, .035, .015, .006, 6, 4)
+    cushion(D(0, .372, -.020), -u, b, .245, .150, .046, LEATHER, .050, .030, .004, 6, 5, .030); cushion(D(0, .372, .012), -u, b, .165, .092, .020, FABRIC, .035, .015, .006, 6, 4)
     for x in (-.06, .06): tube([D(x, .26, -.012), D(x, .33, -.012)], .006, METAL, 12); lathe(D(x, .309, -.012), b, [(0, .013), (.004, .012), (.006, .007)], PLASTIC, 16)
     # legs, frame, handle for sliding, hinge covers
     for x in (-.155, .155):
@@ -383,23 +414,26 @@ def seat(q):
 
 def bench():
     u = A(1, 0, 0); t = .06; f, n = A(0, np.sin(t), -np.cos(t)), A(0, np.cos(t), np.sin(t)); tk = .16; b, nb = A(0, np.cos(tk), np.sin(tk)), A(0, np.sin(tk), -np.cos(tk))
-    cushion(A(0, -.215, 1.06), u, f, .985, .49, .105, DARK, .05, .032, .003, 5, 4)
+    cushion(A(0, -.215, 1.06), u, f, .985, .49, .105, LEATHER, .05, .032, .003, 5, 4)
     for q in (-1, 1):
         cushion(A(q*.245, -.118, 1.055), u, f, .400, .45, .026, FABRIC, .045, .020, .012, 5, 4)
-        D = lambda x, y, z: A(q*.240+x, .155, 1.315)+b*y+nb*z; cushion(D(0, 0, -.045), -u, b, .470, .575, .085, DARK, .075, .034, .004, 5, 4, .02); cushion(D(0, -.02, .028), -u, b, .340, .455, .030, FABRIC, .05, .022, .012, 5, 4)
+        D = lambda x, y, z: A(q*.240+x, .155, 1.315)+b*y+nb*z; cushion(D(0, 0, -.045), -u, b, .470, .575, .085, LEATHER, .075, .034, .004, 5, 4, .02); cushion(D(0, -.02, .028), -u, b, .340, .455, .030, FABRIC, .05, .022, .012, 5, 4)
         for y in (-.10, .07): tube([D(x, y, .0692-.003*(x/.16)**2) for x in np.linspace(-.155, .155, 5)], .0016, DARK, 6, 0)
         # lap belts lying on the bench
         P = spline([A(q*.245-.20, -.105, 1.27), A(q*.245-.19, -.085, 1.15), A(q*.245-.10, -.0765, 1.04), A(q*.245+.02, -.0755, 1.02)], 5); strap(P, n, .044, SEAL, .0018); fbox(A(q*.245+.045, -.070, 1.018), (.06, .012, .048), PLASTIC, .004, 3)
     loft([[A(x, y, z) for x in (-.5, .5)] for y, z in ((-.13, .83), (-.20, .845), (-.53, .87))], DARK, 4, .5)
 
-def baggage():  # shelf behind the rear seats up to the bulkhead
-    Z = [1.43, 1.438, 1.462, 1.50, 2.0, ZEND+.004]; w = lambda z: float(np.interp(.43, section(z)[1], section(z)[0]))+.006; yy = [.390, .416, .4275, .430, .430, .432]
-    loft([[A(w(z)*s, y, z) for s in np.linspace(-1, 1, 9)] for z, y in zip(Z, yy)], FLOOR); loft([[A(w(1.43)*s, y, z) for s in (-1, 1)] for y, z in ((.400, 1.43), (-.53, 1.50))], DARK)
-    both(lambda m, q: [lathe(m(A(.31, .432, z)), (0, 1, 0), [(0, .016), (.004, .015), (.005, .010), (.003, .008)], METAL, 20) for z in (1.62,)])
+def baggage():  # bay behind the rear seats with a low floor, behind it a wall and the shelf in the tail
+    w = lambda y, z: float(np.interp(y, section(z)[1], section(z)[0]) if y > YB else XW(y, z))+.008; ZB = 1.86; f = np.linspace(-1, 1, 9)
+    loft([[A(w(.0, z)*s, y, z) for s in f] for z, y in ((1.40, -.53), (1.405, -.24), (1.42, -.225), (1.46, -.22), (1.65, -.22), (ZB+.01, -.22))], FLOOR, 4, .3)
+    loft([[A(w(max(y, .0), z)*s, y, z) for s in f] for y, z in ((-.23, ZB), (.0, ZB+.004), (.30, ZB+.010), (.372, ZB+.014), (.386, ZB+.020), (.392, ZB+.034), (.392, 2.0), (.392, ZEND+.004))], WALL, 4, .5)
+    both(lambda m, q: [lathe(m(A(.31, -.219, z)), (0, 1, 0), [(0, .016), (.004, .015), (.005, .010), (.003, .008)], METAL, 20) for z in (1.52, 1.78)])
+    # bar in the middle of the rear window
+    zz = np.linspace(1.32, 2.10, 12); loft([[on_c(z, x, o) for x, o in ((-.026, -.030), (-.026, .000), (-.022, .003), (.022, .003), (.026, .000), (.026, -.030))] for z in zz], WALL, 4, .5)
 
 def main(f):
     s = open(f, encoding='utf8').read(); a, b = '# cabin\n', '# cabin end\n'
     if s.count(a) != 1 or s.count(b) != 1: sys.exit('no "# cabin" and "# cabin end" in '+f)
-    put('mesh cabin'); bot, _ = shell(); screen(); glareshield(); panel_edges(bot); doors(); roof(); floor(); pedestal(); flap_plate(); pedals(); seat(-1); seat(1); bench(); baggage()
+    put('mesh cabin'); bot, _ = shell(); screen(); glareshield(); panel_edges(bot); doors(); roof(); floor(); pedestal(); trim_beads(); flap_plate(); pedals(); seat(-1); seat(1); bench(); baggage()
     open(f, 'w', encoding='utf8').write(s[:s.index(a)+len(a)]+'\n'.join(OUT)+'\n'+s[s.index(b):]); print(f, len(OUT), 'lines,', sum(map(len, OUT)), 'characters')
 if __name__ == '__main__': main(sys.argv[1])
