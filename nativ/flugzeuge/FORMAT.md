@@ -126,6 +126,8 @@ Light inside. The game works out once per plane, by sending rays through the fin
 - material 61 anywhere (also in `[cockpit]`) is glass. From inside it shows faint reflections and a little dust and lets light through. If the cockpit has none, the `pane` lines are used. One layer is enough, inside the frame.
 - parts of the shell have to overlap: a slit shows as a line of sun.
 
+Seen from outside. Near by, the painted windscreen of a hull with material 30 (`cockpit`, `panes1`, `panes2`) or 0 (`window1a` ... `rearpane`) is cut out of the hull, and this cockpit is drawn behind real glass. There is no statement for it: the windows are those of `[paint]`, and the cockpit is moved, narrowed and pulled at the corners so that its own panes (material 61, otherwise the `pane` lines) meet them. The closer the two fit from the start, the less is bent. What would still stand outside the hull is pressed below the skin and turns black. Canopies made of material 61 in `[shape]` are not touched.
+
 ## Round gauges (`[gauges]`)
 
 With `displays dials` or `liner` the panel is drawn from this section, in millimetres from its top left corner. It lies in the panel texture, which the cockpit shows with material 8 (`quaduv`: u = x * scale / 2048, v = y * scale / 1024).

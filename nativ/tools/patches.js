@@ -273,6 +273,7 @@ float clearTo(vec3 rel,float j){ if(uHaze.z<.01) return 1.; float L=length(rel),
 const FS_WAKE = GL_HEAD + \`in vec4 vA,vB; layout(location=0) out vec4 o; layout(location=1) out vec4 oB; void main(){ o=vA; oB=vB; }\`;
 const FS_LENS = GL_HEAD`]);
 require('./patches_cabin.js')(R, module.exports.programs);
+require('./patches_deck.js')(R, module.exports.programs); // after the cabin: it counts on its cov and uWin
 require('./patches_surface.js')(R);
 require('./patches_real.js')(R);
 module.exports.programs.push(['terrR', 'VS_TERR_R', 'FS_TERR_R'], ['surfR', 'VS_FULL', 'FS_SURF_R'], ['treeR', 'VS_TREE_R', 'FS_TREE'], ['treeDR', 'VS_TREE_R', 'FS_TREED'], ['skyR', 'VS_FULL', 'FS_SKY_R'], ['clip', 'VS_CLIP', 'FS_CLIP']); // these six have to stay the last ones: they are only compiled when a server with a map is used

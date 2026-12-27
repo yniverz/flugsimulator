@@ -75,10 +75,10 @@ double Renderer::windowPx(const Mat4 &m, int pass, double inside) {
 }
 void Renderer::windowsOpen(double px, int pass) { const Program &u = useProg(pass ? P_acD : P_ac); if (pass && px > 0) glUniform4fv(u["uG[0]"], NUG, ty->p->look.u); u4(u["uWin"], px > 0 ? 1 : 0, msN, px, 0); }
 const Program &Renderer::cabinBegin(const CabinDraw &d) {
-  const Program &u = useProg(P_cab); uM(u["uModel"], d.m); glUniform1f(u["uCurv"], float(d.curv)); glUniform1f(u["uAerial"], float(d.curv)); u4(u["uAcP"], d.inside, d.sun, 0, 1); glUniform4fv(u["uG[0]"], NUG, d.p->look.u); float cb[12]; memcpy(cb, d.c->cb, sizeof cb); cb[2] = .085f; glUniform4fv(u["uCb[0]"], 3, cb); u4(u["uEnvM"], d.env, envU.g, env3.n, q.envS); if (d.env) glUniform3fv(u["uEnvP[0]"], 6, envU.P); u4(u["uWin"], 1, msN, d.px, 0); return u;
+  const Program &u = useProg(P_cab); uM(u["uModel"], d.m); glUniform1f(u["uCurv"], float(d.curv)); glUniform1f(u["uAerial"], float(d.curv)); u4(u["uAcP"], d.inside, d.sun, 0, 1); glUniform4fv(u["uG[0]"], NUG, d.p->look.u); float cb[12]; memcpy(cb, d.c->cb, sizeof cb); cb[2] = .085f; glUniform4fv(u["uCb[0]"], 3, cb); u4(u["uEnvM"], d.env, envU.g, env3.n, q.envS); if (d.env) glUniform3fv(u["uEnvP[0]"], 6, envU.P); u4(u["uWin"], 1, msN, d.px, 0); { const auto k = decks.find(d.p); const bool open = k != decks.end() && k->second.on && d.deck; glUniform2f(u["uCz"], open ? float(k->second.back) : -1e9f, open ? float(k->second.eye.y - 1.3) : 1e9f); } return u;
 }
 void Renderer::drawCabin(const Mat4 &m, double px, int pass, double inside, double curv, double sunV) {
-  const CabinGfx &c = cabinOf(*ty->p); const CabinDraw d{&c, ty->p, m, px, inside, curv, sunV, envOn}; cabinBegin(d); glBindVertexArray(c.in.vao); glDrawArrays(GL_TRIANGLES, 0, c.in.n); if (!pass) glassQ.push_back(d);
+  const CabinGfx &c = cabinOf(*ty->p); const CabinDraw d{&c, ty->p, m, px, inside, curv, sunV, envOn, deckPx(m, inside, winT, winH) > 0}; cabinBegin(d); glBindVertexArray(c.in.vao); glDrawArrays(GL_TRIANGLES, 0, c.in.n); if (!pass) glassQ.push_back(d);
 }
 void Renderer::drawPanes() { // after everything behind the windows has been drawn; the far side first
   if (glassQ.empty()) return; glEnable(GL_DEPTH_TEST); glEnable(GL_BLEND); glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA); glDepthMask(GL_FALSE); for (auto &d : glassQ) { cabinBegin(d); const int far_ = eyeIn(d.m).x > 0 ? 0 : 1; for (int i : {far_, 1 - far_}) { glBindVertexArray(d.c->pane[i].vao); glDrawArrays(GL_TRIANGLES, 0, d.c->pane[i].n); } } glDepthMask(GL_TRUE); glDisable(GL_BLEND); glassQ.clear();
