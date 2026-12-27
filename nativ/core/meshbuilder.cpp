@@ -62,7 +62,7 @@ std::vector<float> floraMesh(int kind, int seed) {
   }
   return v;
 }
-MB &MB::rbox(const V3 &c, const V3 &s, double m, double r, const Quat *rot) { // box with soft edges
-  const V3 h = s * .5; Mat3 q; if (rot) q = Q::mat(*rot); std::vector<Ring> rs; const int N = 36, L = 18; const double e = 2 * r; auto sp = [e](double v) { return sgn(v) * std::pow(std::fabs(v), e); }; for (int i = 0; i <= L; i++) { const double a = (double(i) / L - .5) * PI, y = sp(std::sin(a)), k = std::pow(std::fabs(std::cos(a)), e); Ring o; for (int j = 0; j < N; j++) { const double b = double(j) / N * 6.28318; const V3 p{sp(std::cos(b)) * k * h.x, y * h.y, sp(std::sin(b)) * k * h.z}; o.push_back(c + (rot ? R3::mul(q, p) : p)); } rs.push_back(std::move(o)); } return loft(rs, m, {.crease = .25});
+MB &MB::rbox(const V3 &c, const V3 &s, double m, double r, const Quat *rot, int N) { // box with soft edges, N: sides
+  const V3 h = s * .5; Mat3 q; if (rot) q = Q::mat(*rot); std::vector<Ring> rs; const int L = N / 2; const double e = 2 * r; auto sp = [e](double v) { return sgn(v) * std::pow(std::fabs(v), e); }; for (int i = 0; i <= L; i++) { const double a = (double(i) / L - .5) * PI, y = sp(std::sin(a)), k = std::pow(std::fabs(std::cos(a)), e); Ring o; for (int j = 0; j < N; j++) { const double b = double(j) / N * 6.28318; const V3 p{sp(std::cos(b)) * k * h.x, y * h.y, sp(std::sin(b)) * k * h.z}; o.push_back(c + (rot ? R3::mul(q, p) : p)); } rs.push_back(std::move(o)); } return loft(rs, m, {.crease = .25});
 }
 MB &MB::sq(const V3 *p, double m, const V2 *uv, const V3 &n0, const V3 &n1) { static const int I[6] = {0, 1, 2, 0, 2, 3}; for (int i : I) vtx(p[i], i < 2 ? n0 : n1, uv[i].x, uv[i].y, m); return *this; }

@@ -71,7 +71,7 @@ const CabinGfx &Renderer::cabinOf(const Plane &p) {
 }
 // How wide a window of the plane is in the picture, in pixels; 0: draw it painted
 double Renderer::windowPx(const Mat4 &m, int pass, double inside) {
-  if (!winOn || inside > .5 || (pass && pass != 3) || qi == 0) return 0; const CabinGfx &c = cabinOf(*ty->p); if (!c.on) return 0; const V3 e = eyeIn(m); const double L = hyp(e.x, e.y - c.y, e.z - clamp(e.z, c.z0, c.z1)), px = c.w / jsMax(L, 1) / winT * winH; return px < 1.5 ? 0 : px;
+  if (!winOn || inside > .5 || (pass && pass != 3) || qi == 0) return 0; const CabinGfx &c = cabinOf(*ty->p); if (!c.on) return 0; const V3 e = eyeIn(m); const double L = hyp(e.x, e.y - c.y, e.z - clamp(e.z, c.z0, c.z1)), px = c.w / jsMax(L, 1) / winT * winH; return px < (full ? 1.5 : 6) ? 0 : px;
 }
 void Renderer::windowsOpen(double px, int pass) { const Program &u = useProg(pass ? P_acD : P_ac); if (pass && px > 0) glUniform4fv(u["uG[0]"], NUG, ty->p->look.u); u4(u["uWin"], px > 0 ? 1 : 0, msN, px, 0); }
 const Program &Renderer::cabinBegin(const CabinDraw &d) {

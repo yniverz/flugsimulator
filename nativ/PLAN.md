@@ -564,3 +564,22 @@ The user wants to plan a route over radio beacons and the autopilot to fly it as
 **Protocol:** no new version. `D`: flight plan, from a game to the server (`Game::planText`, checked in `server/plan.js`) and on to the others with the number of the player in front; empty: none. `N`: radio beacons of the real world, from `server/navaids.txt`. Older games and servers ignore both.
 
 **Tests:** `make route && build/route [plane] [flight] [v]` flies whole routes in seconds without a world: storm, heights, no ILS, changes on the way, circuit, no copilot and so on. `--route [plane]` does it in the game with keys and knobs. `make panels && build/panels <plane> <out.bmp> page=FPLN` draws the displays without a graphics card. `node server/tools/test_radar.js`. `--net ... flight=<file>`: a player with a plan. `--real`: `to=`, `via=` in the file of views.
+
+## 23. Planes with less detail (user's wish, 2026-12-27)
+
+The user's decision: realism first and no limits, but whatever might cost a slower computer much gets a setting; on is the full detail. *Optionen → Flugzeuge mit allen Details* (`Opt::detail`, in `einstellungen.txt` as `detail=`), on at first. Like the quality it is read when the world is built (`Renderer::init`, `Renderer::full`), so it takes effect after a restart: meshes, light and occlusion are worked out once. The texts and the restart line are in `Ui::secGraphics`.
+
+What off changes. With it on, not one pixel is different from before:
+
+| Where | Off |
+|---|---|
+| `surface.cpp` | edges are cut only from 3 times the length on (engines and wheel wells: 2.5 times), 48 instead of 96 rays per corner, 4 instead of 6 ms of them per picture |
+| shadow maps of the own plane | drawn with the meshes as they are in the file: the finer cuts change no shadow |
+| light in the cockpit | the light grid of the lowest quality, no contact shadows, so the whole cockpit is drawn once less per picture (`qi` is 0 only while the cockpit is drawn; `cabin_gl.cpp` knows nothing of the setting) |
+| cockpits | knobs and cushions (`knob`, `rbox`) with half as many sides: closed bodies, so no gap can open. Only in `[cockpit]`: what breaks in a crash stays the same |
+| cabin behind the windows | only when a window is at least 6 pixels wide (on: 1.5), further away the painted windows |
+| other planes | the finer meshes only from 500 pixels on (on: 160) |
+
+Click zones, gauges, moving parts, physics and the plane files know nothing of it. It does not depend on the quality: *Niedrig* leaves the finer meshes on, *Hoch* can be used without them. *Niedrig* already has the coarse light, no contact shadows and only painted cabin windows.
+
+Tests: `detail=0` with `--fly`, `--shot` and `--menu`. Triangles and rays were counted with software OpenGL; what it saves on real graphics cards is not measured.

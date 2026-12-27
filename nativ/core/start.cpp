@@ -19,7 +19,7 @@ void Game::storeFlights() { if (test) return; std::vector<Flight> l{fl[0], fl[1]
 void Game::saveFlight(const std::string &n) { Flight f = flight(); f.name = n; for (auto &q : saved) if (q.name == n && q.real == f.real) { q = f; storeFlights(); return; } saved.push_back(f); storeFlights(); }
 // ---------------------------------------------------------------- into the air
 void Game::build(void (*progress)(const char *, double)) { // takes a moment and stays for all further flights
-  loadDue = false; if (built) return; state = Load; qLoaded = opt.q; R.init(opt.q, progress); W = R.world; built = true; ac->init(W); if (const std::string &e = R.type(pl()).err; !e.empty()) toast(e, 12); applyWeather(); meet(); state = Menu;
+  loadDue = false; if (built) return; state = Load; qLoaded = opt.q; dLoaded = opt.detail; R.init(opt.q, progress, opt.detail); W = R.world; built = true; ac->init(W); if (const std::string &e = R.type(pl()).err; !e.empty()) toast(e, 12); applyWeather(); meet(); state = Menu;
 }
 void Game::meet() { for (auto &p : net.peers) netPlane(*p); if (online() && !rw) { makeAir(); air->start(net.w.ai, mathRandom() * 1e6); net.botT.clear(); net.routes.clear(); for (auto &b : air->b) R.type(*b->pl); } } // the others and the planes of the computer, when the connection was there before the world
 void Game::go() { // the button "Flug starten"
