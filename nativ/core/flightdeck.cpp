@@ -14,7 +14,8 @@ void Game::navOn(bool on, bool say) {
 // ---------------------------------------------------------------- once per picture
 void Game::fmsTick(double dt) {
   Aircraft &a = *ac; Autopilot &P = *ap; if (fms.r.p.size() < 2 || !a.crashed.empty()) return; fms.update(a, dt); if (P.fms != &fms) return;
-  if (!fms.rw && fms.to && fms.r.end >= 0) { const ApEnd &e = fms.to->end(fms.r.end); const double h = e.hdg * DEG, x = e.p.x + std::sin(h) * e.disp, z = e.p.y - std::cos(h) * e.disp; double b = 400; for (auto &r : W->runways) if (std::fabs(wrapPi((r.hdg - e.hdg) * DEG)) < .3) if (const double d = hyp(r.x - x, r.z - z); d < b) { b = d; fms.rw = &r; } }
+  if (!fms.rw && fms.to && fms.r.end >= 0) { const ApEnd &e = fms.to->end(fms.r.end); const double h = e.hdg * DEG, x = e.p.x + std::sin(h) * e.disp, z = e.p.y - std::cos(h) * e.disp; double b = 400; for (auto &r : W->runways) if (std::fabs(wrapPi((r.hdg - e.hdg) * DEG)) < .3) if (const double d = hyp(r.x - x, r.z - z); d < b) { b = d; fms.rw = &r; }
+    if (fms.rw && P.nav && !P.appr.empty() && P.rw != fms.rw && !a.onGround) { P.appr.clear(); P.ver = "ALT"; copAppr = false; toast("Neue Landebahn: ILS der alten Piste aus" + std::string((opt.cop && P.vnav) || !fms.r.ils ? "" : ", Taste 6 schaltet das neue ein"), 5); } } // an ILS that was chosen before would lead to the old runway
   if (P.lost) { P.lost = false; P.vnav = false; P.alt = jsRound(a.pos.y / FT / 100) * 100; if (jet()) snd.chime("sc"); toast("Die Route ist zu Ende. Der Autopilot hält Kurs " + I(P.hdg) + "° und " + deNum(P.alt, 0) + " ft", 6); }
   if (P.on && P.nav && std::string(P.what) == "FINAL" && a.agl < 200 * FT && !a.onGround) { P.on = false; P.nav = P.vnav = false; snd.chime("ap"); toast("Minimum: ab hier landest du von Hand, diese Piste hat kein ILS", 6); }
   if ((copT -= dt) > 0) return; copT = .5; if (!fms.ready() || !fms.flown || !P.nav) return; const double s = fms.at(a), y = a.pos.y / FT; const Route &r = fms.r;
