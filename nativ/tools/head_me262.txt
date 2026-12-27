@@ -205,23 +205,23 @@ size 12.6
 debris .6
 
 [paint]
-finish 1 .5 .42                      # surfaces outside: new light and materials, dirt, wear
-heattint .55 .7
+finish 1 .5 .28                      # surfaces outside: new light and materials, dirt, wear
+heattint .55 .7 15 .20               # last number: grey of the intake duct and the wheel rims
 well .220 .235 .180 1                # wells and inner side of the doors: grey-green primer
-colour .034 .052 .021
+colour .056 .050 .036
 registration 8
-skintop .034 .052 .021 .16          # painted skin: main colour and gloss, second colour in splinters, lower colour and its height, engines
-skincamo .080 .125 .042 1
-skinlow .25 .32 .33 -.02
+skintop .056 .050 .036 .16          # painted skin: brown violet (81) and gloss, light green (82) in splinters, lower colour and its height, engines
+skincamo .050 .088 .036 1
+skinlow .27 .335 .315 -.02
 skinlow2 -.62 .60                   # ; from this distance on a level surface is wing
-skinnose .25 .32 .33 -99
+skinnose .27 .335 .315 -99
 skinline 0 0 0 0
 mottle .85 .36                      # spots along the sides: strength, width of the border
 crosshull 2.12 .02 .72              # Balkenkreuz on the hull: z, height, size; on the wings: x, z, size, black core below
 crosswing 4.45 .72 .92 1
 reghull -4.55 -2.55 -.24 .26        # number on the hull: z from, to, height from, to
 letters .80 .42 .01 1
-panelcolour .040 .043 .046 1        # inside of the cockpit
+panelcolour .072 .077 .085 1        # inside of the cockpit
 plasticcolour .020 .042 .032 1      # glass of the gunsight, seen from inside
 cabin -2 9
 
