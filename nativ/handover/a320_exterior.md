@@ -63,11 +63,11 @@ State of the pictures from the game: see "Pictures" at the end of this section. 
 `functest.sh` and `--check` were not run on this branch (the plane file changed only outside `[cockpit]`, but a merge should be followed by both). `make server-check` will fail until `server/traffic.wasm` is rebuilt. Crash pieces were moved with the parts but not tried. Flight behaviour: no number of `[physics]` except contact points (`touch`) was changed.
 
 ### Pictures
-No picture of the new model from the running game had been looked at when this was written. An earlier series turned out to show the old plane (see the pitfall in section 6).
+Only two pictures of the new model from the running game were seen, at midday: the whole plane from the right, and the main gear from behind with bay, stay, leg door, pylon and flap track fairings. Both look sound, nothing floats or pokes through. All other views (engine from close, nose, tail, belly, gear up and in mid travel, reverser, flaps, low sun, night) were not seen. An earlier series turned out to show the old plane (see the pitfall in section 6).
 
 ## 3. Safe to merge?
 
-No, not before the views of section 2 have been looked at in the game. The file loads, flies and is consistent, and nothing outside the exterior changed, but no one has seen it with light and materials yet.
+No, not before the views of section 2 have been looked at in the game. The file loads, flies and is consistent, and nothing outside the exterior changed, but only two views at midday have been seen with light and materials.
 
 ## 4. What still differs from the real aircraft, in order of importance
 
