@@ -45,6 +45,10 @@ If something is wrong in a file, the game names the line. A name that exists alr
 | `hinge NAME SURFACE from to chord` | hinge line for `[move]` |
 | `spoilers`, `wingtip`, `foils`, `bulge`, `door` | spoiler panels, bent-up tips, free wing sections, belly fairing, gear doors that follow the hull |
 | `tube`, `lathe`, `rings`, `loft`, `box`, `rbox`, `wheel`, `quad`, `fan`, `prop` | general shapes; `at=x,y,z` moves them |
+| `cut x x y y z z` | takes everything inside this box (from, to) out of the part, as far as it has been drawn up to this line: an opening for a wheel well or an air inlet. Give it walls behind, otherwise one looks into the empty hull |
+
+Options for all of these shapes: `axis=x` or `axis=y` turns the shape from the z axis to another one around the point of `at` (a `lathe` with `axis=x` is a wheel: its rows are then x and radius, x counts to the outside on both sides of the plane), `around=n,first,step` draws it n times around that axis, beginning at the angle `first`, `step` degrees apart (evenly round if missing).
+`lathe ... chevron=depth,teeth` cuts teeth into the last row; with a third number the teeth begin at that z and grow to the rear, over as many rows as there are, also those of the rim and the inside. `prop MATERIAL radius z blades metal=1` makes the blades of a fixed metal propeller, with a thick root, a flat back and a round tip.
 
 Materials: 0 propeller-plane hull, 1 white, 2 main colour, 3 black, 4 metal, 5 tyre, 12 red light, 13 green light, 14 lamp, 20 propeller disc,
 30 jet hull with windows, 31 grey, 32 wing tip, 33 engine cowling, 34 bright leading edge, 35 fin, 36 spoiler, 37 intake, 38 fan blades, 39 spinner,
@@ -138,6 +142,7 @@ With `displays dials` or `liner` the panel is drawn from this section, in millim
 
 Values: `ias` (km/h) `alt` (m) `vsi` (m/s) `rpm rpm1 rpm2 egt1 egt2 fuel` (kg) `fuelpct flow oilt oilp flaps gear hour min sec trim hdg turn slip load loc glide dist` (km) `throttle park ground lowfuel one`, and for jets `mach alpha` (degrees) `radio` (ft above ground) `cg` (% of the chord `c`, 53.5 without pumped fuel) `tat` (total temperature, °C) `vmo` (kt) `n1a n1b n1c n1d` (%) `reheat reverse` (0 to 1) `mass` (t) `selspd selmach selhdg selalt` (values of the autopilot) `ap athr ils`.
 
+`tools/outside_a320.py`, `tools/outside_b748.py` and `tools/outside_c172.py` (with `tools/outside_kit.py`) write the engines, the landing gear and the wheel wells between the lines `# outside NAME` and `# outside NAME end` of those three files; the rest of the files is edited by hand.
 `tools/shape_bu131.py` and `tools/shape_me262.py` wrote the biplane and the jet fighter; `tools/plane_kit.py` has the parts they share, among them hulls with real cockpit openings.
 
 ## Engines, fuel and limits in `[physics]`
