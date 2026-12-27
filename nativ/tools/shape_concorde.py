@@ -147,12 +147,13 @@ exec(open(__file__.replace('shape_concorde.py', 'cockpit_concorde.py'), encoding
 cockpit = out; shape += ['part vis', *VIS, 'part cabin', *D, 'both', *SIDE, 'end'] # lining, frames and seats of the flight deck, only seen from inside; dark inner side of the visor's frames
 HEAD = open(__file__.replace('shape_concorde.py', 'head_concorde.txt'), encoding='utf-8').read()
 MOVE = '''[move]
-curve visor flapdeg 0 0 7 1
+curve visz flapdeg 0 0 2.8 1 # the visor first slides forward, clear of the windscreen ...
+curve visy flapdeg 0 0 3.5 0 7 1 # ... and only then sinks and tilts into the nose
 curve nosea flapdeg 7 0 12 5 19.5 12.5
 move body
 move tip R 0 -.62 -26.7 1 0 0 nosea -1d
-move vis R 0 -.62 -26.7 1 0 0 nosea -1d T 0 -.20 -1.30 visor R 0 .37 -29.35 1 0 0 visor 11.6d
-move vig R 0 -.62 -26.7 1 0 0 nosea -1d T 0 -.20 -1.30 visor R 0 .37 -29.35 1 0 0 visor 11.6d
+move vis R 0 -.62 -26.7 1 0 0 nosea -1d T 0 0 -1.30 visz T 0 -.20 0 visy R 0 .37 -29.35 1 0 0 visy 11.6d
+move vig R 0 -.62 -26.7 1 0 0 nosea -1d T 0 0 -1.30 visz T 0 -.20 0 visy R 0 .37 -29.35 1 0 0 visy 11.6d
 both
 move el1% H el1% one 2d H el1% trimi 1 H el1% ele 1 H el1% ail% 6d
 move el2% H el2% one 2d H el2% trimi 1 H el2% ele 1 H el2% ail% 9d
