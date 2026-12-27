@@ -157,10 +157,10 @@ lo(O2, [[(AR(z)[0] + a, AR(z)[1] + b, z) for a, b in ((-.003, .015), (.012, .016
 BK = .004; US = [0, .45, .75, .92, 1]; VS = [-1, -.92, -.75, -.4, 0, .4, .75, .92, 1]
 lo(O2, [[(u * .216, ct_(u * .216, -.410 + v * .214) - BK, -.410 + v * .214) for u in US] for v in VS], 52, crease=.15); lo(O2, [[(bw(y) * u * .99, y, bf(bw(y) * u, y) + BK) for u in US] for y in [.235 + .318 * v for v in VS]], 64, crease=.15); lo(O2, [[(ph(u, v)[0] * .98, ph(u, v)[1], ph(u, v)[2] + BK) for u in US] for v in VS], 64, crease=.15)
 lo(O2, [[(p[0] + .002 * (p[0] > 0), p[1] - .003, p[2] + .003) for p in r] for r in S_[::3]], L40, crease=.3); lo(O1, [ring2(.003, d) for d in (.0065, .0025)], 52, 1, 3, .6)
-for q, up, wd in ((sb, lambda p: norm((0, .5, -1)), .042), (lb, lambda p: (0, 1, 0), .042)): lo(O2, sweep([add(p, mul(up(p), -.0028)) for p in q], [(-wd / 2, 0), (-wd / 2, .0012), (wd / 2, .0012), (wd / 2, 0)], [up(p) for p in q]), 81, crease=.9, k=4) # belts
+for q, up, wd in ((sb, lambda p: norm((0, .5, -1)), .042), (lb, lambda p: (0, 1, 0), .042)): lo(O2, sweep([add(p, mul(up(p), -.0050)) for p in q], [(-wd / 2, 0), (-wd / 2, .0012), (wd / 2, .0012), (wd / 2, 0)], [up(p) for p in q]), 81, crease=.9, k=4) # belts
 lo(O2, [[(0, flo(z) - .006, z), (.16, flo(z) - .006, z), (.34 if z > -1.0 else .52, flo(z) - .006, z)] for z in (.33, -.86, -1.0, -1.12, -1.32)], 52)
 for m, zs_ in ((1, (-1.0, -.6, -.2, .09)), (-1, (-1.0, -.7, ZT[0] - .01)), (-1, (ZT[1] + .01, .09))): lo(O1, [[(m * p[0], p[1] - .005, p[2]) for p in r] for r in cons(zs_, [CS[i] for i in (0, 2, 5, 7, 8)])], L40, crease=.5) # consoles, on the left with the notch for the trim wheel
-lo(O2, [[add(p, (0, -.003, 0)) for p in deck(z)[:-2]] for z in (-1.68, -1.61, -1.54, -1.46, -1.38, -1.31, -1.26, -1.20, -1.14, -1.045)], 3, crease=.3)
+lo(O2, [[add(p, (0, -.003 if z < -1.2 else -.006, 0)) for p in deck(z)[:-2]] for z in (-1.70, -1.62, -1.54, -1.46, -1.38, -1.31, -1.26, -1.22, -1.18, -1.14, -1.10, -1.06)], 3, crease=.3)
 bd = O[::2] if len(O) % 2 else O; lo(O1, [[P.at(x, y, -h) for x, y in bd] for h in (9, 14)], 3, 1, 1, .6)
 for x, y, r in ((145, 112, 34), (229, 112, 34), (313, 112, 34), (145, 214, 34), (229, 214, 34), (313, 214, 34), (437, 98, 31), (517, 98, 31), (437, 177, 26), (517, 177, 26), (591, 214, 29), (598, 138, 22)): tu(O1, [P.at(x, y, -9), P.at(x, y, -4), P.at(x, y, -3.5)], [r / 1000, r / 1000, r / 1150], 41, 20)
 shape += ['part body'] + O1 + ['both'] + O2 + ['end']
