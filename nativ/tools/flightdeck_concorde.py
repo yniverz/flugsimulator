@@ -47,12 +47,12 @@ def pane(k, d, g, t=0): # the same on the skin g; t: this far on the way to the 
 def V_(a): return math.sqrt(sum(x * x for x in a))
 for k in range(4): # frames in the paint of the panels, black seal, metal behind
     wide_ = (.75, .5, .25) if k == 3 else (.5,)
-    lo(SIDE, [pane(k, None, GI)] + [pane(k, .018, GI, t) for t in wide_] + [pane(k, d, GI + h) for d, h in ((.018, 0), (.0165, -.0005), (.0162, -.003), (.0155, -.007), (.0145, -.0093), (.0125, -.0105), (.006, -.0105), (.0035, -.0095), (.002, -.0075), (0, -.001), (.001, .012))], 40, 1, crease=.2)
+    lo(SIDE, [pane(k, None, GI)] + [pane(k, .018, GI, t) for t in wide_] + [pane(k, d, GI + h) for d, h in ((.018, 0), (.0165, -.0005), (.0162, -.003), (.0155, -.007), (.0145, -.0093), (.0125, -.0105), (.006, -.0105), (.0035, -.0095), (.002, -.0075), (0, -.001), (.001, .012))], 52, 1, crease=.2)
     lo(SIDE, [pane(k, .001, GI + .010), pane(k, -.005, GI + .013), pane(k, -.005, GI + .018), pane(k, .003, GI + .022)], 3, 1, crease=.2)
     lo(SIDE, [pane(k, .001, GI + .020), pane(k, .008, GO - .001), pane(k, .012, GO)] + [pane(k, .012, GO, 1 - t) for t in wide_[:-1]] + [pane(k, None, GO)], 44, 1, crease=.5, k=3)
     end = lambda y: REAR_EDGE(y) + .004 if k == 3 else AZ[k + 1] - (.006 if k == 0 else .008); a0 = AZ[k] + (.008 if k else .006); m = 8 if k < 2 else 6
     lo(SIDE, [[onh(lerp(a0, end(y), i / m), y, GI + .0155) for i in range(m + 1)] for y in span(SILL + .008, HEAD_Y - .014, 6)], 61, crease=.2) # glass, seen from inside; its edge lies in the seal
-tu(SIDE, [onh(AE, lerp(BOT, TOP, i / 28), GI - .0005) for i in range(29)], .0045, 40, 8, 0) # bead over the joint with the lining behind the windows
+tu(SIDE, [onh(AE, lerp(BOT, TOP, i / 28), GI - .0005) for i in range(29)], .0045, 52, 8, 0) # bead over the joint with the lining behind the windows
 FZ, FEZ = -26.25, (-24.375, -23.045)
 def low(g, ys, azs): # wall below the windows, from the front bulkhead to the end of the last window
     o = []
@@ -65,7 +65,9 @@ def fan(g, azs, n): # roof above the windows: a line from the head of the window
     for a in azs: _, _, z = onh(a, TOP, g); p = phi_of(z, TOP, g); o.append([onh(a, TOP, g)] + [sect(z, p * (1 - t), g) for t in n])
     return o
 RT = [.04, .2, .37, .55, .74, .97, 1]
-lo(SIDE, fan(GI, [.0, .02, .15, .3, .45, .6, .75, .9, 1.05, 1.2, 1.35, 1.5, 1.65, 1.78, 1.885, AE], RT), 50); lo(SIDE, fan(GO, [0, .3, .6, .9, 1.2, 1.5, AE], [.25, .5, .75, 1]), 44, k=3)
+def quilt(a, t): # stitched padding: how far it bulges
+    e = clamp(t / .10, 0, 1) * clamp((1 - t) / .12, 0, 1) * clamp((a - .12) / .10, 0, 1) * clamp((AE - a) / .08, 0, 1); u, v = a * .62 / .105, t * .86 / .105; return .009 * e * (abs(math.sin(math.pi * (u + v)) * math.sin(math.pi * (u - v))) ** .55)
+lo(SIDE, [[(fan(GI - quilt(a, t), [a], [t])[0][1]) for t in [0] + [.04 + .96 * j / 34 for j in range(35)]] for a in [0, .02] + [.05 + (AE - .05) * i / 66 for i in range(67)]], 46, crease=.2); lo(SIDE, fan(GO, [0, .3, .6, .9, 1.2, 1.5, AE], [.25, .5, .75, 1]), 44, k=3)
 def aft(g, z0, z1, ts, y0=None, y1=None, n=17, sx=1): # wall and roof behind the windows; z0 None: begins at the last window, a t below 0 lies as a tongue behind its frame, so that the joint is not black
     o = []
     for t in ts:
@@ -82,9 +84,9 @@ def aft(g, z0, z1, ts, y0=None, y1=None, n=17, sx=1): # wall and roof behind the
         o.append(r)
     return o
 TS = [0, .02, .12, .26, .42, .58, .74, .88, 1]; ZR = lerp(onh(AE, TOP)[2], REAR, 0); SZ = [lerp(ZR, REAR, q) for q in TS]
-cl(aft(GI, None, REAR, [-.008] + TS, sx=-1), 50); cl(aft(GO, None, REAR + .06, [0, .33, .66, 1], n=8, sx=-1), 44, k=3)
+cl(aft(GI, None, REAR, [-.008] + TS, sx=-1), 46); cl(aft(GO, None, REAR + .06, [0, .33, .66, 1], n=8, sx=-1), 44, k=3)
 YF = 1.42 # the panel of the flight engineer is built into the right wall: the lining ends above it and beside it
-cl(aft(GI, None, FEZ[0], [-.045, 0, .05, .5, 1]), 50); cl(aft(GI, FEZ[0], FEZ[1], [0] + [(z - FEZ[0]) / (FEZ[1] - FEZ[0]) for z in SZ if FEZ[0] < z < FEZ[1]] + [1], YF, None, 9), 50); cl(aft(GI, FEZ[1], REAR, [0, .5, 1]), 50)
+cl(aft(GI, None, FEZ[0], [-.045, 0, .05, .5, 1]), 46); cl(aft(GI, FEZ[0], FEZ[1], [0] + [(z - FEZ[0]) / (FEZ[1] - FEZ[0]) for z in SZ if FEZ[0] < z < FEZ[1]] + [1], YF, None, 9), 46); cl(aft(GI, FEZ[1], REAR, [0, .5, 1]), 46)
 cl([[(side(z, y, GI), y, z) for y in (FLOOR - .02, -.04, .12, .28, .46)] for z in (FEZ[0], -23.9, -23.5, FEZ[1])], 50)
 XP = lambda y: .70 + .22 * (1.40 - y) # front of that panel
 def right(z, y): # skin outside that panel; the first row follows the edge of the last window
@@ -112,6 +114,15 @@ lo(SIDE, [hr(z, y0, y1, -.012) for z, y0, y1 in HR[:7:2]], 44, k=3)
 lo(D, [[(x, y, -25.72 + z) for x, y in rrect(.2875 - i, .0425 - i, .009)] for z, i in ((0, 0), (.128, 0), (.1335, .0015), (.135, .005))], 52, 1, 2, crease=.4)
 D[-4:] = [' '.join(rn(v + (.801 if j % 3 == 1 else 0), 4) for j, v in enumerate(map(float, l.split()))) for l in D[-4:]]
 lo(D, [[(-.279, .8435 + .0, -25.70), (-.279, .79, -25.80)], [(.279, .8435, -25.70), (.279, .79, -25.80)]], 52); lo(SIDE, [[(.2785, .8435, -25.70), (.2785, .79, -25.80)], [(.2875, .835, -25.70), (.2875, .76, -25.80)], [(.2875, .76, -25.70), (.2875, .74, -25.80)]], 52)
+# moulded shield round the strip of the autopilot: a shoulder beside it, further out a face with ribs against reflections
+YT = lambda x: smooth_table([(.28, .866), (.33, .866), (.40, .848), (.47, .826), (.56, .816), (.72, .803), (.86, .787), (.97, .765)], x)[0]
+hf = lambda z, x: [lerp(y0, y1, 1 - (x / hx(z, y0)) ** 3) for q, y0, y1 in HR if q == z][0]
+XG = [.289, .295, .33, .36, .40, .44, .47, .52, .56, .62, .68, .74, .80, .86, .92, .955]
+lo(SIDE, [[(x, y(x), z) for x in XG] for y, z in ((lambda x: hf(-25.586, x) + .004, -25.5865), (lambda x: hf(-25.587, x) + .010, -25.5855), (lambda x: YT(x) - .010, -25.600), (lambda x: YT(x) - .002, -25.606), (lambda x: YT(x), -25.616), (lambda x: YT(x) - .002, -25.66), (lambda x: lerp(YT(x), hf(-25.9, x), .55), -25.80), (lambda x: hf(-25.9, x) - .002, -25.91))], 46, crease=.3)
+lo(SIDE, [[(.289, y, z) for y, z in ((.738, -25.5865), (YT(.289) - .010, -25.600), (YT(.289), -25.616))], [(.289, y, z) for y, z in ((.735, -25.91), (.75, -25.80), (YT(.289) - .002, -25.66))]], 46, crease=.9)
+fz = lambda x, t: (lerp(hf(-25.587, x) + .011, YT(x) - .011, t), lerp(-25.5855, -25.600, t)) # point on the face
+for i in range(9): x = .47 + i * .048; lo(SIDE, [[(x + d + (t - .5) * .02, fz(x, t)[0], fz(x, t)[1] + h) for d, h in ((-.0022, 0), (-.0012, .011 * (1 - .35 * t)), (.0012, .011 * (1 - .35 * t)), (.0022, 0))] for t in (.02, .5, .98)], 46, crease=.8)
+for t in (.20, .50, .80): lo(SIDE, [[(x, fz(x, t)[0] + d, fz(x, t)[1] + h) for d, h in ((-.0018, 0), (-.0010, .009), (.0010, .009), (.0018, 0))] for x in (.45, .55, .65, .75, .865)], 46, crease=.8)
 # instrument board from wall to wall with a rolled lower edge, below it the wells of the pedals
 def wide(rows, m, crease=.3, dx=.006): lo(SIDE, [[(x * (side(z, y, GI) + dx), y, z) for x in (0, .2, .4, .6, .8, .93, 1)] for y, z in rows], m, crease=crease)
 wide([(.735, -25.669), (.55, -25.637), (.350, -25.602), (.341, -25.602), (.332, -25.606), (.326, -25.614), (.325, -25.624), (.327, -25.70)], 40)
@@ -130,7 +141,7 @@ rb(SIDE, (.868, .385, -24.565), (.125, .036, .17), 46, .12); rb(SIDE, (.868, .40
 tu(SIDE, [(.835, .371, -24.72), (.835, .376, -24.72)], [.036, .034], 3, 24); tu(SIDE, [(.835, .3745, -24.72), (.835, .3775, -24.72)], .027, 44, 20) # cup holder
 rb(SIDE, (.915, .374, -24.76), (.05, .008, .075), 4, .15) # ashtray
 tu(SIDE, [(.835, .371, -25.31), (.835, .378, -25.31), (.835, .381, -25.31)], [.030, .029, .022], 52, 20, k=4); tu(SIDE, [(.835, .37, -25.31), (.835, .412, -25.31)], .009, 4, 12) # steering of the nose wheel
-tu(SIDE, [(.835 + .046 * math.cos(a * math.pi / 18), .412, -25.31 + .046 * math.sin(a * math.pi / 18)) for a in range(39)], .0075, 3, 10, 0); rb(SIDE, (.835, .414, -25.31), (.090, .010, .022), 3, .25); tu(SIDE, [(.835, .412, -25.264), (.835, .434, -25.264), (.835, .441, -25.264)], [.008, .010, .006], 3, 12)
+tu(SIDE, [(.812, .418, -25.31), (.818, .421, -25.31), (.835, .423, -25.31), (.858, .421, -25.31), (.866, .417, -25.31)], [.008, .014, .017, .015, .008], 3, 18) # handle across the post
 for s in (-1, 1): # audio, oxygen and lamp panel on the console, without function
     P_ = Pl((.785 if s > 0 else -.900, .3735, -25.215), X3, (0, 0, 1), 115, 330, 320 if s > 0 else 0, 2200, 2.5); w('paint 330 %s 0' % BG, 'face 0 0 115 330 0 42', 'block 0 0 115 330 -6 -.2 40 40')
     for y, h, t_ in ((8, 128, 'AUDIO'), (142, 86, 'OXYGEN'), (234, 88, 'MAP LIGHT')): w('frame 6 %d 103 %d %s .6' % (y, h, LINE)); P_.text(t_, 57.5, y + 8, 4)
@@ -173,10 +184,10 @@ def seat(o, M, full=1):
     lo(o, [[K(x, v, y + .006) for x, y in rrect(h, .044 - i, .034 - i, 5)] for v, h, i in spline([(.012, .188, .022), (.018, .205, .008), (.04, .217, 0), (.3, .225, 0), (.5, .217, 0), (.61, .203, 0), (.67, .182, .004), (.688, .165, .014), (.692, .15, .026)], 2)], 51, 1, 3, crease=.2)
     lo(o, [[M(x, y + c, z) for x, y in rrect(h, e, min(e - .001, .036), 5)] for z, h, c, e in spline([(-.262, .190, .352, .018), (-.256, .212, .355, .034), (-.236, .228, .358, .048), (-.19, .235, .362, .055), (0, .236, .359, .053), (.16, .235, .358, .052), (.20, .222, .358, .040)], 3)], 51, 1, 3, crease=.2)
     X_ = (-1, -.96, -.84, -.55, -.2, .2, .55, .84, .96, 1); hi = lambda x: 1 - x ** 6
-    lo(o, [[K(x * (.172 - .02 * max(0, v - .4)), v, .040 + e * (.026 * hi(x) + .018 * math.exp(-((v - .2) / .13) ** 2) * (1 - x * x)) - .014 * (abs(x) == 1)) for x in X_] for v, e in ((.045, 0), (.052, .6), (.075, 1), (.18, 1), (.3, 1), (.44, 1), (.57, 1), (.625, 1), (.65, .6), (.656, 0))], 48 if full else 47, crease=.2)
-    lo(o, [[M(x * .185, y + e * .024 * hi(x) - .016 * (abs(x) == 1), z) for x in X_] for z, y, e in ((-.262, .36, .2), (-.258, .392, .5), (-.235, .403, .8), (-.18, .412, 1), (-.05, .408, 1), (.08, .406, .9), (.15, .404, .6), (.165, .400, 0))], 48 if full else 47, crease=.2)
+    lo(o, [[K(x * (.172 - .02 * max(0, v - .4)), v, .040 + e * (.026 * hi(x) + .018 * math.exp(-((v - .2) / .13) ** 2) * (1 - x * x)) - .014 * (abs(x) == 1)) for x in X_] for v, e in ((.045, 0), (.052, .6), (.075, 1), (.18, 1), (.3, 1), (.44, 1), (.57, 1), (.625, 1), (.65, .6), (.656, 0))], 51, crease=.2)
+    lo(o, [[M(x * .185, y + e * .024 * hi(x) - .016 * (abs(x) == 1), z) for x in X_] for z, y, e in ((-.262, .36, .2), (-.258, .392, .5), (-.235, .403, .8), (-.18, .412, 1), (-.05, .408, 1), (.08, .406, .9), (.15, .404, .6), (.165, .400, 0))], 51, crease=.2)
     for s in (-1, 1): tu(o, [K(.062 * s, .66, -.045), K(.062 * s, .80, -.018)], .0065, 4, 8)
-    lo(o, [[K(x, .785 + v * k, q * k - .008) for v, q in rrect(.084, .040, .036, 6)] for x, k in [(s * .134 * a, b) for s, q_ in ((-1, 1), (1, -1)) for a, b in ((1, .3), (.998, .42), (.992, .54), (.980, .645), (.965, .73), (.94, .81), (.91, .872), (.87, .924), (.82, .962), (.75, .988), (.65, 1))[::q_]]], 51, 1, 3, crease=.2)
+    lo(o, [[K(x, .785 + v * k, q * k - .008) for v, q in rrect(.084, .040, .036, 6)] for x, k in [(s * .134 * a, b) for s, q_ in ((-1, 1), (1, -1)) for a, b in ((1, .3), (.998, .42), (.992, .54), (.980, .645), (.965, .73), (.94, .81), (.91, .872), (.87, .924), (.82, .962), (.75, .988), (.65, 1))[::q_]]], 46, 1, 3, crease=.2)
     c, d = M(0, .275, -.02), M(1, .275, -.02); turned = abs(c[0] - d[0]) < .5; box = lambda x, y, z, a, b, e, m, r=.1: rb(o, M(x, y, z), (e, b, a) if turned else (a, b, e), m, r)
     box(0, .285, -.02, .44, .060, .42, 46, .08); box(0, .225, -.02, .26, .07, .30, 44, .08); tu(o, [M(0, FLOOR + .03, -.02), M(0, .20, -.02)], .052, 52, 20); box(0, FLOOR + .045, -.02, .32, .040, .36, 44, .1)
     for s in (-1, 1): box(.13 * s, FLOOR + .011, -.02, .034, .022, .80 if full else .5, 4, .06)
@@ -185,7 +196,7 @@ def seat(o, M, full=1):
         st([(K(x * s, v, q), R1, n) for x, v, q, n in ((.105, .52, -.076, mul(FR_, -1)), (.105, .70, -.078, mul(FR_, -1)), (.104, .727, -.060, UP_), (.103, .731, -.02, UP_), (.102, .712, .030, UP_), (.10, .675, .060, FR_), (.095, .62, .071, FR_), (.08, .44, .073, FR_), (.062, .24, .092, FR_), (.045, .12, .090, FR_), (.030, .085, .108, UP_))])
         st([(M(x * s, y, z), norm(sub(M(0, 0, -1), M(.25 * s, 0, 0))), UP_) for x, y, z in ((.241, .33, .10), (.240, .40, .09), (.225, .420, .085), (.18, .431, .07), (.10, .437, .045), (.03, .440, .03))])
         if full: # arm rests on their hinges
-            lo(o, [[M(.285 * s + x * k, .565 + y * k, z) for x, y in rrect(.026, .019, .015, 5)] for z, k in ((-.150, .45), (-.1485, .64), (-.145, .80), (-.139, .91), (-.131, .98), (-.121, 1), (.17, 1), (.181, .97), (.189, .88), (.194, .74), (.196, .5))], 3, 1, 3, crease=.2); tu(o, spline([M(.235 * s, .47, .262), M(.265 * s, .50, .245), M(.284 * s, .545, .20), M(.285 * s, .553, .13)], 3), .011, 46, 10)
+            lo(o, [[M(.285 * s + x * k, .565 + y * k, z) for x, y in rrect(.026, .019, .015, 5)] for z, k in ((-.150, .45), (-.1485, .64), (-.145, .80), (-.139, .91), (-.131, .98), (-.121, 1), (.17, 1), (.181, .97), (.189, .88), (.194, .74), (.196, .5))], 51, 1, 3, crease=.2); tu(o, spline([M(.235 * s, .47, .262), M(.265 * s, .50, .245), M(.284 * s, .545, .20), M(.285 * s, .553, .13)], 3), .011, 46, 10)
             tu(o, spline([M(.225 * s, .29, -.16), M(.255 * s, .285, -.17), M(.262 * s, .275, -.25)], 3), .005, 4, 8); tu(o, [M(.262 * s, .276, -.25), M(.262 * s, .273, -.275)], .009, 3, 10)
     tu(o, [M(0, .432, .02), M(0, .447, .018), M(0, .451, .018)], [.027, .027, .020], 4, 20)
 seat(SIDE, lambda x, y, z: (.45 + x, y, -24.78 + z)); seat(D, lambda x, y, z: (.16 - z, y, -23.75 + x)); seat(D, lambda x, y, z: (-.66 + x, y, -23.42 + z), 0)
@@ -216,22 +227,11 @@ rb(D, (0, 1.665, -23.55), (.15, .05, .52), 41, .06); rb(D, (0, 1.640, -23.55), (
 for z in (-24.62, -23.35): # reading lamps: ball in a ring
     p = sect(z, phi_of(z, YF, GI) * .72, GI); n_ = norm((-.45, -1, 0)); tu(SIDE, [add(p, mul(n_, q)) for q in (-.004, .006, .010, .008)], [.038, .037, .031, .026], 52, 22, 0); tu(SIDE, [add(p, mul(n_, q)) for q in (0, .016, .026, .034, .036)], [.027, .026, .022, .016, .014], 3, 20); tu(SIDE, [add(p, mul(n_, q)) for q in (.035, .0368)], .0125, 45, 14)
 # desk of the flight engineer, cupboard below it, telephone
-rb(D, (.735, .430, -23.71), (.41, .030, 1.27), 46, .05); rb(D, (.5345, .430, -23.71), (.012, .036, 1.275), 3, .12)
+rb(D, (.735, .430, -23.71), (.41, .030, 1.27), 50, .05); rb(D, (.5345, .430, -23.71), (.012, .036, 1.275), 3, .12)
 lo(D, [[(x, y, z) for x, y in ((.80, FLOOR), (.80, -.09), (.775, -.08), (.775, .418), (1.10, .418))] for z in (FEZ[0] + .01, -23.71, FEZ[1] - .01)], 40, crease=.9)
 for z in (-24.05, -23.71, -23.37): lo(D, [[(.7738, y, z + q) for y in (-.07, .40)] for q in (-.0016, .0016)], 44)
 for z in (-24.21, -23.88, -23.54, -23.2): tu(D, [(.775, .36, z - .04), (.761, .36, z - .035), (.761, .36, z + .035), (.775, .36, z + .04)], .0035, 4, 8)
 # ---------------------------------------------------------------- inside of the visor: dark lining and round covers over its frames. They hang on the visor (part vis) and move with it
-VIS = []; AN = 80; A80 = {}
-def av(z, i): # point of the visor's skin, i 0 to AN from the left lower edge over the top to the right one
-    z = round(z, 5); a = A80.setdefault(z, arch(z, n=AN)); i = clamp(i, 0, AN); j = min(int(i), AN - 1); return mix(a[j], a[j + 1], i - j)
-def vn(z, i): a = clamp(i, 1.5, AN - 1.5); n = norm(cross(sub(av(z, a + 1.5), av(z, a - 1.5)), sub(av(min(z + .06, -25.30), i), av(max(z - .06, -29.35), i)))); c = sub((0, vs(z)[2] + .1, z), av(z, i)); return n if sum(p * q for p, q in zip(n, c)) > 0 else mul(n, -1)
-for a, b, n in ((-29.35, -28.55, 6), (-25.62, -25.30, 4)): lo(VIS, [[add(av(z, i), mul(vn(z, i), .005)) for i in range(0, AN + 1, 4)] for z in span(a, b, n)], 52, crease=.2, k=3)
-def cover(q, r): # half a pipe on the inside of a frame
-    rs = []
-    for j, (z, i) in enumerate(q):
-        a, b = q[max(j - 1, 0)], q[min(j + 1, len(q) - 1)]; t_ = norm(sub(av(*b), av(*a))); n = vn(z, i); n = norm(sub(n, mul(t_, sum(x * y for x, y in zip(n, t_))))); s = cross(t_, n); rs.append([add(av(z, i), add(mul(n, math.cos(c) * r), mul(s, math.sin(c) * r))) for c in [(k / 2.5 - 1) * 1.8 for k in range(6)]])
-    lo(VIS, rs, 52, crease=.2, k=3)
-IA = [0, 1.5, 3, 5, 7, 9, 11, 13.5, 16, 19, 23, 28, 34, 40]; IA += [AN - i for i in IA[-2::-1]]
-for z, r in ((-28.55, .025), (-27.0, .021), (-25.62, .0235), (-25.30, .016)): cover([(z, i) for i in IA], r)
-for i, r in ((0, .024), (80, .024), (40, .021), (20, .019), (60, .019)): cover([(z, i) for z in span(-29.35, -25.30, 16 if i in (0, 80) else 8)], r) # at the same places as the frames below them
-for i in (0, AN): rb(VIS, av(-25.30, i), (.05, .05, .05), 52, .5)
+VIS = []
+for k in (1, 0): lo(VIS, ends(-.006, k, 3), 52, crease=.2, k=3)
+for q, h in BARS: lo(VIS, band(q, h, FI_V), 52, crease=.5, k=3)

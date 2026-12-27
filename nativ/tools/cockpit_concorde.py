@@ -1,5 +1,5 @@
 # Cockpit of the Concorde, read by shape_concorde.py. Round gauges come from the list g ([gauges], one picture that several panels show parts of), everything else is written on plates in millimetres (see FORMAT.md, [cockpit])
-BG, INKW, LINE = '#6a6c6b', '#f0f3ee', '#b3b9b5'
+BG, INKW, LINE = '#626b71', '#f0f3ee', '#b3b9b5'
 X3 = (1, 0, 0)
 class Pl: # plate with lettering, knobs and switches
     n = 0
@@ -132,6 +132,11 @@ for r, (t_, y) in enumerate((('FLYING CONTROLS', 20), ('HYDRAULICS', 190), ('ANT
     w('frame 20 %d 620 150 %s .6' % (y, LINE)); O_.text(t_, 330, y + 12, 5)
     for i in range(10): O_.button(60 + i * 60, y + 46, ('ON', 'AUTO', 'NORM')[(i + r) % 3], '', '', 30, 18, 5)
     for i in range(8): w('knob %s %d 46 3 1.2 9 45' % (nums(75 + i * 73, y + 106, 13, 13), (i * 37 + r * 50) % 120 - 60))
+H_F = Pl((-.29, 1.402, -25.334), X3, (0, -.94, .34), 580, 74, 900, 2600, 2); w('paint 74 %s 0' % BG, 'face 0 0 580 74 0 42', 'block 0 0 580 74 -24 -.2 40 40') # handles that shut an engine off when it burns, without function
+for i in range(4):
+    x = 85 + i * 137; H_F.use(); w('fill %s #101213' % nums(x - 34, 12, 68, 34), 'frame %s %s .6' % (nums(x - 44, 5, 88, 64), LINE)); H_F.text('SHUT DOWN', x, 60, 5)
+    w('block %s 0 20 18 18' % nums(x - 15, 14, 30, 26)); H_F.text(str(i + 1), x - 25, 24, 9); w(c_tube([H_F.at(x + a, 33 - abs(a) * .10, 24) for a in (-37, -35, -12, 12, 35, 37)], [.003, .0045, .006, .006, .0045, .003], 18, 14))
+def bat(P_, x, y, k): w('cylinder %s 4 18 1 %s' % (nums(x, y, 5.5, 5, 0, 2.5), nums(x, y)), 'cylinder %s 45 16 1 %s' % (nums(x, y, 2.6, 4.0, 2, 19), nums(x, y + k * 7))) # switch with a white grip, without function
 # ---------------------------------------------------------------- flight engineer: wall of instruments on the right behind the co-pilot
 FW = .80; FX = lambda y: .80 - .16 * max(0, y - .55); FD = norm((.22, -1, 0)); FO_ = (.70, 1.40, -24.36)
 F_ = Pl(FO_, (0, 0, 1), FD, 1300, 960, 2250, 0, 1.4); w('paint 960 %s 0' % BG, 'face 0 0 1300 960 0 42', 'block 0 0 1300 960 -40 -.2 40 40')
@@ -140,24 +145,29 @@ w('frame 520 30 750 420 %s .8' % LINE); F_.text('FUEL', 895, 46, 9)
 TK = [('9', 560, 220), ('10', 640, 220), ('5', 740, 110), ('6', 830, 110), ('1', 740, 220), ('2', 830, 220), ('3', 950, 220), ('4', 1040, 220), ('7', 950, 110), ('8', 1040, 110), ('5A', 740, 330), ('7A', 1040, 330), ('11', 1200, 220)]
 w('line #d8b040 2 2 560 380 1200 380', 'line #d8b040 2 2 560 248 560 380', 'line #d8b040 2 2 1200 248 1200 380', 'line #d8b040 2 2 640 248 640 380', 'line #d8b040 2 2 785 248 785 380', 'line #d8b040 2 2 995 248 995 380')
 for t_, x, y in TK: w('circle %s #0b0c0d %s 1.2' % (nums(x, y, 30), LINE), 'arc %s -2.4 2.4 #e8ebe6 1.2' % nums(x, y, 23)); F_.text(t_, x, y + 13, 9); w('line #e8ebe6 1.6 2 %s' % nums(x, y, x + 15 * math.sin(len(t_) + x), y - 15 * abs(math.cos(x))))
-for i in range(11): F_.button(560 + i * 64, 416, ('PUMP', 'AUTO')[i % 2], '', '', 34, 20, 6)
+for i in range(11): F_.button(560 + i * 64, 416, ('PUMP', 'AUTO')[i % 2], '', '', 34, 20, 6, face='#4e3f14' if i % 2 else '#17191a')
 for r, (t_, y) in enumerate((('AIR CONDITIONING', 530), ('ELECTRICS', 670), ('ENGINE CONTROL', 810))):
     w('frame 30 %d 1240 125 %s .8' % (y, LINE)); F_.text(t_, 650, y + 12, 8)
-    for i in range(16): F_.button(80 + i * 76, y + 42, ('ON', 'OFF', 'AUTO', 'TRIP')[(i * 3 + r) % 4], '', '', 34, 20, 6)
+    for i in range(16): F_.button(80 + i * 76, y + 42, ('ON', 'OFF', 'AUTO', 'TRIP')[(i * 3 + r) % 4], '', '', 34, 20, 6, face=('#17191a', '#4e3f14', '#17191a', '#43130f')[(i * 3 + r) % 4])
+    for i in range(11): bat(F_, 150 + i * 100, y + 90, (i * 7 + r) % 3 - 1)
     for i in range(12): w('knob %s %d 46 3 1.2 12 45' % (nums(100 + i * 100, y + 90, 15, 14), (i * 41 + r * 30) % 140 - 70))
 w('mesh cabin')
 exec(open(__file__.replace('shape_concorde.py', 'flightdeck_concorde.py'), encoding='utf-8').read())
 # ---------------------------------------------------------------- columns with the curved wheels, pedals
-for s, n_ in ((-1, 'L'), (1, 'R')): # control column; the wheel is shaped like the horns of a ram
-    x = .45 * s; w('mesh yk' + n_); ct(spline([(x, FLOOR, -25.52), (x, .10, -25.492), (x, .30, -25.44), (x, .41, -25.393), (x, .47, -25.36)], 5), [lerp(.030, .026, max(0, i - 6) / 14) for i in range(21)], 3, 28); ct([(x, .43, -25.383), (x, .435, -25.380), (x, .455, -25.369), (x, .46, -25.366)], [.028, .031, .031, .028], 52, 20); w('pivot yk%s %s 0 1 0' % (n_, nums(x, .47, -25.35)))
-    H_ = lambda q: spline([(x + q * a, .47 + b, -25.33 + c, r) for a, b, c, r in ((0, 0, 0, .012), (.055, -.018, .012, .013), (.100, .000, .020, .0145), (.128, .045, .022, .016), (.135, .095, .018, .0165), (.122, .140, .010, .0165), (.096, .158, .004, .0155))], 6) + [(x + q * .090, .47 + .1595, -25.3275, .013), (x + q * .087, .47 + .160, -25.328, .007)]
-    w('mesh wh' + n_, c_rbox((x, .47, -25.335), (.085, .060, .035), 3, .2))
-    for q in (-1, 1): h = H_(q); ct([p[:3] for p in h], [p[3] for p in h], 3, 24)
-    w(c_rbox((x, .47, -25.3155), (.046, .023, .005), 45, .12)); ct([(x, .47, -25.36), (x, .47, -25.35), (x, .47, -25.345)], [.030, .030, .026], 52, 20); ct([(x - .118, .118 + .47, -25.312), (x - .118, .121 + .47, -25.306), (x - .118, .47 + .122, -25.304)], [.007, .007, .0045], 18, 12); w('pivot wh%s %s 0 0 1' % (n_, nums(x, .47, -25.33)))
+for s, n_ in ((-1, 'L'), (1, 'R')): # control column: a thick grey tube, in front of it a black boss with a white ring, from it two arms to the handles, together like an M
+    x = .45 * s; w('mesh yk' + n_); ct(spline([(x, FLOOR, -25.52), (x, .10, -25.498), (x, .30, -25.455), (x, .42, -25.418), (x, .468, -25.392)], 4), [.045] * 14 + [.044, .042, .037], 40, 28); w(c_box((x, .15, -25.4405), (.004, .50, .0015), 44)); w('pivot yk%s %s 0 1 0' % (n_, nums(x, .47, -25.35)))
+    w('mesh wh' + n_); ct([(x, .47, z) for z in (-25.385, -25.345, -25.335, -25.3315)], [.043, .046, .046, .0425], 3, 36); ct([(x, .47, z) for z in (-25.3335, -25.3290, -25.3285)], [.0455, .0445, .0415], 45, 36, 0); ct([(x, .47, z) for z in (-25.332, -25.3275, -25.3255)], [.0405, .040, .031], 3, 36)
+    cl([[(x + a, .47 + b, -25.347 + c) for a, c in rrect(hx_, hz, .010, 3)] for b, hx_, hz in ((.030, .034, .014), (.050, .031, .015), (.070, .034, .016), (.086, .040, .015), (.093, .036, .010))], 3, 1, 3, crease=.3); w(c_rbox((x, .47 + .092, -25.340), (.034, .012, .020), 4, .15))
+    for q in (-1, 1): # arm, handle across its upper end
+        P = [(x + q * a, .47 + b, -25.345 + c) for a, b, c in ((.018, .072, 0), (.046, .106, .004), (.071, .138, .010), (.087, .162, .015))]; ct(spline(P, 3), [.0155] * 10, 3, 20)
+        P = [(x + q * a, .47 + b, -25.330 + c) for a, b, c in ((.068, .171, .002), (.080, .168, .002), (.106, .152, .006), (.130, .126, .014), (.146, .097, .024), (.151, .086, .028))]; ct(spline(P, 3), [.010, .0135, .0145] + [.0145] * 11 + [.0135, .012], 3, 22)
+        w('box %s .024 .070 .020 %d 1 %s' % (nums(x + q * .066, .47 + .134, -25.322), 3, nums(0, 0, -q * math.sin(.36), math.cos(.36)))) # block with switches
+        if q == s: w('box %s .015 .034 .005 4 1 %s' % (nums(x + q * .073, .47 + .144, -25.3105), nums(0, 0, -q * math.sin(.36), math.cos(.36)))); ct([(x + q * .056, .47 + .117, -25.313), (x + q * .056, .47 + .117, -25.307), (x + q * .056, .47 + .117, -25.305)], [.006, .006, .004], 45, 14)
+    ct([(x - .072, .47 + .174, -25.332), (x - .067, .47 + .181, -25.329)], [.0055, .005], 18, 12); w('pivot wh%s %s 0 0 1' % (n_, nums(x, .47, -25.33)))
     MV.append('move yk%s R %s -.18 -25.52 1 0 0 yokep 9d' % (n_, f(x))); MV.append('move wh%s R %s -.18 -25.52 1 0 0 yokep 9d R %s .47 -25.33 0 0 1 yoker -60d' % (n_, f(x), f(x)))
 for n_, q in (('L', -1), ('R', 1)): # pedals hang on arms that come out of the ceiling of the well
     w('mesh ped' + n_)
     for x in (-.45 + .11 * q, .45 + .11 * q): w(c_rbox((x, -.02, -26.0), (.10, .13, .025), 52, .12), *[c_rbox((x, -.066 + i * .023, -25.987), (.086, .009, .008), 3, .25) for i in range(5)]); ct(spline([(x, -.01, -26.008), (x, .10, -26.03), (x, .40, -26.13)], 3), .013, 4, 10)
 w('mesh cabin')
-for x in (-.45, .45): cl([[(x + math.cos(a / 20 * 2 * math.pi) * r, y, -25.505 + math.sin(a / 20 * 2 * math.pi) * r * 1.15) for a in range(20)] for y, r in ((FLOOR, .088), (FLOOR + .012, .086), (FLOOR + .016, .072), (FLOOR + .030, .074), (FLOOR + .036, .060), (FLOOR + .050, .062), (FLOOR + .056, .050), (FLOOR + .068, .051), (FLOOR + .072, .034))], 3, 1, crease=.2) # gaiter
+for x in (-.45, .45): cl([[(x + math.cos(a / 20 * 2 * math.pi) * r, y, -25.505 + math.sin(a / 20 * 2 * math.pi) * r * 1.15) for a in range(20)] for y, r in ((FLOOR, .088), (FLOOR + .012, .086), (FLOOR + .018, .070), (FLOOR + .034, .076), (FLOOR + .042, .064), (FLOOR + .060, .070), (FLOOR + .070, .058), (FLOOR + .088, .063), (FLOOR + .098, .050), (FLOOR + .106, .046))], 51, 1, crease=.2) # leather gaiter
 w('move cabin', 'move pedL T 0 0 .05 pedal', 'move pedR T 0 0 -.05 pedal', *MV)

@@ -191,7 +191,7 @@ toFlaps 2
 vr 165
 
 [lights]
-landing 0 -2.4 -15.6
+landing 0 -1.36 -20.1
 wingtip 12.75 -1.42 12.0
 tail 0 1.24 27.95
 beacon 0 1.98 -4
@@ -232,7 +232,9 @@ debris 1.7
 
 [paint]
 finish 1 .5 0                        # surfaces outside: new light and materials, dirt, wear
-joints 1 .11 .003                   # joints of the skin: on, strength, half width
+joints 1 .08 .003                   # joints of the skin: on, strength, half width
+well .60 .595 .56 1                  # white inside of the intakes, a little dirty
+hubs 20                             # bolts on the wheels
 heattint .6 .5 24 .20                # nozzles: colours of the heat, soot, petals; grey of the intake
 colour .012 .045 .14
 colour2 .80 .30 .02
@@ -271,7 +273,7 @@ wing3 -13 2.55 26 12.8
 wing4 .9 12.8
 fin1 2 5.2 12.6 21.6
 fin2 11 2.8
-panelcolour .23 .235 .23 1          # inside of the cockpit
+panelcolour .155 .178 .195 1          # inside of the cockpit
 plasticcolour .11 .115 .115 1
 cabin -99 -99 .17 10.85             # light in the cockpit: how far it lies below and in front of that of the A320
 skintop .74 .75 .76 1               # nose, wings, nacelles: colour and gloss, lower colour and its height

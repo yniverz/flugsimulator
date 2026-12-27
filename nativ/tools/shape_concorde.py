@@ -18,12 +18,11 @@ NR = [(-33.00, .040, -.150, -.230, -.190, 2, 2), (-32.3, .150, -.060, -.330, -.1
 nose = Hull(NR)
 w(loft([[(x * k, -.15 + (y + .15) * k, z) for x, y, _ in nose.ring(-26.62)] for z, k in ((-27.5, .80), (-26.7, .955), (-26.55, .955))], 37, caps=1, crease=.4)) # sleeve that shows in the gap when the nose is down
 w('part tip', nose.skin(60, .25, n=48), loft([nose.ring(-26.62, 0, 48), [(x * .9, y * .9, -26.63) for x, y, _ in nose.ring(-26.62, 0, 48)]], 37, caps=2, crease=.8), tube([(0, -.19, -33.8), (0, -.19, -33.55), (0, -.19, -32.95)], [.012, .016, .036], 4, 12))
-w(loft([[nose.point(z, k * 7 * D, .004) for k in range(-6, 7)] for z in span(-28.7, -26.64, 8)], 44, closed=False, crease=.3)) # dark bay of the visor
 for s in (-1, 1): w(tube([(.36 * s, -.42, -30.2), (.42 * s, -.44, -30.24), (.425 * s, -.44, -30.5)], [.018, .014, .007], 4, 8)) # pitot tubes
 # ---------------------------------------------------------------- visor: glazed cover in front of the windscreen, sinks into the nose
 HB = Hull([(-26.6, .870, .66, -.980, -.12, 2.1, 2.1), (-26.2, .920, .95, -1.02, -.10, 2.15, 2.15), (-25.8, .965, 1.24, -1.05, -.06, 2.2, 2.2), (-25.4, 1.005, 1.46, -1.08, -.02, 2.25, 2.25), (-25.0, 1.045, 1.595, -1.115, .02, 2.3, 2.3)]) # front of the hull once more
 def inhull(z, x, y, g_=.022): hw, t, b, m, e, _ = HB.at(z); h = (t - m if y > m else m - b) + g_; return (abs(x) / (hw + g_)) ** e + (abs(y - m) / h) ** e < 1
-def vs(z): return smooth_table([(-29.35, .34, .37, .28), (-28.6, .47, .605, .31), (-27.6, .60, .905, .37), (-26.6, .72, 1.195, .46), (-25.8, .80, 1.415, .72), (-25.30, .80, 1.535, 1.02)], z) # half width, top, lower edge
+def vs(z): return smooth_table([(-28.40, .46, .482, .295), (-27.6, .585, .805, .325), (-26.6, .72, 1.175, .370), (-25.8, .80, 1.415, .72), (-25.30, .80, 1.535, 1.02)], z) # half width, top, lower edge
 def arch(z, g=0.0, n=20, e=.86, k=.72):
     hw, yt, yb = vs(z); r = []
     for i in range(n + 1): a = math.pi * (i / n - .5); s, c = math.sin(a), max(math.cos(a), 0); r.append((math.copysign(abs(s) ** e, s) * (hw + g), yb + (yt + g - yb) * c ** k, z))
@@ -33,10 +32,59 @@ def arch(z, g=0.0, n=20, e=.86, k=.72):
         while k < 1.6 and inhull(z, *lim(k)): k += .01
         r[i] = (*lim(k), z)
     return r
-zz = lambda a, b, n: [arch(z) for z in span(a, b, n)]
-w('part vis', loft(zz(-29.35, -28.55, 6), 60, closed=False, crease=.2), loft(zz(-25.62, -25.30, 4), 60, closed=False, crease=.2)); fr = lambda p, r, m=60: tube(p, r, m, 6)
-w(fr(arch(-29.35), .012), *[fr([arch(z)[i] for z in span(-29.35, -25.30, 16)], r) for i, r in ((0, .018), (20, .018), (10, .016), (5, .014), (15, .014))], fr(arch(-28.55), .018), fr(arch(-27.0), .014), fr(arch(-25.62), .016), fr(arch(-25.30), .010))
-w('part vig', loft(zz(-28.55, -25.62, 14), 61, closed=False, crease=.2))
+PQ = 7.25; IL = lambda z: smooth_table([(-28.40, .7), (-28.0, 1.6), (-27.3, 2.6), (-26.6, 3.0), (-25.30, 3.0)], z)[0] # posts beside the middle; edge between the bent pane and the flat one below it, both counted along the arch, 0 to 20
+A20 = {}
+def ap(z, i): z = round(z, 5); a = A20.setdefault(z, arch(z, n=80)); i = clamp(i * 4, 0, 80); j = min(int(i), 79); return mix(a[j], a[j + 1], i - j)
+def pv(z, i): # skin of the visor: two flat panes with a ridge between them, a bent one on each side, a flat one below that
+    if i > 10: x, y, z = pv(z, 20 - i); return (-x, y, z)
+    l = IL(z); return mix(ap(z, 0), ap(z, l), i / l) if i < l else ap(z, i) if i < PQ else mix(ap(z, PQ), ap(z, 10), (i - PQ) / (10 - PQ))
+def pn(z, i): # its direction outwards
+    e = .35; k = clamp(i, e, 20 - e); n = norm(cross(sub(pv(z, k + e), pv(z, k - e)), sub(pv(min(z + .05, -25.30), i), pv(max(z - .05, -28.40), i)))); c = sub(pv(z, i), (0, vs(z)[2] - .2, z)); return n if sum(a * b for a, b in zip(n, c)) > 0 else mul(n, -1)
+def off(z, i, h): return add(pv(z, i), mul(pn(z, i), h))
+def across(q, j): a, b = q[max(j - 1, 0)], q[min(j + 1, len(q) - 1)]; return norm(cross(norm(sub(pv(*b), pv(*a))), pn(*q[j])))
+def band(q, hw, prof): return [[add(off(*q[j], h), mul(across(q, j), k * (hw[j] if isinstance(hw, list) else hw))) for k, h in prof] for j in range(len(q))] # flat bar along a line of the skin; prof: across, outwards
+FO_V, FI_V = ((-1, -.004), (-1, .0035), (-.93, .005), (.93, .005), (1, .0035), (1, -.004)), ((-1, -.003), (-.80, -.026), (.80, -.026), (1, -.003))
+ZV = span(-28.36, -25.32, 18);
+BARS = [([(z, 10) for z in ZV], .018), ([(z, PQ) for z in ZV], .018), ([(z, 20 - PQ) for z in ZV], .018)] # posts
+for m_ in (0, 1): BARS += [([(z, 20 - i if m_ else i) for z, i in [(z, IL(z)) for z in ZV]], .024), ([(z, 20 - i if m_ else i) for z, i in [(z, .24) for z in ZV]], [lerp(.030, .042, clamp((z + 27.6) / 1.5, 0, 1)) for z in ZV])] # edge of the bent pane, lower edge
+GI_ = [0, .5, 1, 1.4, 1.8, 2.2, 2.6, 3, 3.5, 4.2, 5, 6, PQ, 8, 9, 10]; GI_ += [20 - i for i in GI_[-2::-1]] # both sides
+zf_ = lambda i: smooth_table([(0, -27.75), (1, -27.85), (1.5, -27.98), (2.2, -28.10), (3.2, -28.20), (5, -28.255), (PQ, -28.25), (10, -28.27)], min(i, 20 - i))[0] # front and rear end of the panes, rounded in the corners
+zr_ = lambda i: smooth_table([(0, -25.60), (3, -25.72), (3.6, -25.69), (4.4, -25.65), (5.4, -25.625), (10, -25.61)], min(i, 20 - i))[0]
+def ends(h, front, n=4): return [[off(lerp(-28.40, zf_(i), t) if front else lerp(-25.30, zr_(i), t), i, h if t < 1 or h < 0 else h - .001) for i in GI_] for t in span(0, 1, n)]
+w('part vis', *[loft(ends(.0045, k), 60, closed=False, crease=.2) for k in (1, 0)], *[loft(band(q, h, FO_V), 60, closed=False, crease=.7) for q, h in BARS])
+w(tube([off(-28.40, i, .001) for i in GI_], .005, 83, 6), *[tube([off(z, i, .001) for z in ZV], .005, 83, 6) for i in (0, 20)]) # seal at the edge
+def ontop(x, z): hw, t, _, m, e, _ = nose.at(z); return m + (t - m) * max(0, 1 - (abs(x) / hw) ** e) ** (1 / e) # height of the nose there
+w(loft([[off(-28.40, i, .0045) for i in GI_], *[[(p[0], min(p[1], lerp(p[1], ontop(p[0], -28.40 - d) - .004, t)), p[2] - d) for p in [off(-28.40, i, .0045) for i in GI_]] for t, d in ((.12, .010), (.55, .022), (1, .045))]], 60, closed=False, crease=.2)) # its front end rests on the nose
+w('part vig', loft([[pv(z, i) for i in (.05, 1, 2, 3, 4, 5, 6, PQ, 8.5, 10, 11.5, 20 - PQ, 14, 15, 16, 17, 18, 19, 19.95)] for z in span(-28.29, -25.59, 14)], 61, closed=False, crease=.6))
+def bayw(z): # as wide as the visor above it
+    a, b = 0, math.pi / 2
+    for _ in range(30):
+        m = (a + b) / 2
+        if nose.point(z, m)[0] < vs(z)[0] * .955: a = m
+        else: b = m
+    return a
+w('part tip', loft([[nose.point(z, k / 7 * bayw(z), .004) for k in range(-7, 8)] for z in span(-28.34, -26.605, 10)], 44, closed=False, crease=.3)) # dark bay of the visor
+# strakes on the nose, blade aerial on the back
+w('part body')
+def onfront(az, y): # point of the hull at this height, seen from the pilots in this direction
+    a, b = -26.61, -24.9
+    for _ in range(40):
+        m = (a + b) / 2; hw, t, _, md, e, _ = HB.at(m); u = (y - md) / (t - md); x = hw * (1 - max(u, 0) ** e) ** (1 / e) if u < 1 else 0
+        if math.atan2(x, -24.9 - m) < az: a = m
+        else: b = m
+    return (x, y, a)
+def dark(az): # from the lower frame of the windscreen down to the joint of the nose or the edge of the visor
+    lo_ = .70
+    while lo_ > .40:
+        x, y, z = onfront(az, lo_ - .01)
+        if z < -26.595 or y < vs(z)[2] + .015: break
+        lo_ -= .01
+    return [add(p, mul(norm((p[0], p[1] + .1, -.7)), .004)) for p in (onfront(az, lerp(lo_, .705, t)) for t in (0, .5, 1))]
+for s in (-1, 1): w(loft([[(s * x, y, z) for x, y, z in dark(az)] for az in span(.002, .84, 14)], 44, closed=False, crease=.3))
+for s in (-1, 1):
+    w(loft([[(s * x, y, z) for x, y in ((HB.at(z)[0] - .16, -.215), (HB.at(z)[0] + e * .5, -.225), (HB.at(z)[0] + e, -.243), (HB.at(z)[0] + e, -.249), (HB.at(z)[0] + e * .5, -.255), (HB.at(z)[0] - .16, -.265))] for z, e in ((-25.96, .005), (-25.93, .09), (-25.85, .17), (-25.70, .22), (-25.45, .24), (-24.8, .235), (-24.2, .20), (-23.98, .16), (-23.88, .09), (-23.85, .005))], 60, caps=3, crease=.6))
+for s in (-1, 1): w(loft([[(s * (x + .004), yy, z) for x, yy, z in (onfront(1.48 + d, yy) for d in (-.034, -.012, .012, .034))] for yy in span(.675, 1.475, 8)], 60, closed=False, crease=.3)) # bar between the two side windows, in front of the post inside
+for z0, h_, y_, d_ in ((-13.4, .40, 1.93, 1), (-4.5, .26, 1.93, 1), (-9.0, .24, -1.33, -1)): w(loft([[(q * t_ * (1 - .55 * v), y_ + d_ * v * h_, z0 + lerp(.42 * v, .62 + .12 * v, u)) for q, u, t_ in ((1, .0, .002), (1, .25, .017), (1, .6, .014), (1, 1, .002), (-1, 1, .002), (-1, .6, .014), (-1, .25, .017), (-1, .0, .002))] for v in (-.1, .5, 1)], 60, caps=3, crease=.6))
 # ---------------------------------------------------------------- wing: ogee front edge, thin, drooped in front; own lofts because the elevons have the same depth along the span
 LR = [(1.0, -1.6), (1.44, 0), (1.8, 2.05), (2.2, 3.95), (2.7, 5.85), (3.3, 7.8), (4, 9.75), (5, 12.2), (6, 14.35), (7, 16.25), (8, 18.0), (9, 19.7), (10, 21.4), (11, 23.2), (11.8, 24.85), (12.35, 26.2), (12.68, 27.2), (12.8, 27.75)]
 LE = lambda x: -14.8 + smooth_table(LR, abs(x))[0]; TE = lambda x: 12.86 + .038 * abs(x); C = lambda x: TE(x) - LE(x); T = lambda x: lerp(.030, .0215, clamp((abs(x) - 1.4) / 5, 0, 1)); HF = lambda x: TE(x) - 1.75
@@ -59,6 +107,8 @@ for s in (-1, 1):
     for a, b in ((1.0, 1.70), (3.83, 7.20)): w(sheet([s * x for x in span(a, b, 3)], HF, TE, 60, n=6))
     for x in (2.6, 8.4, 11.0): w(loft([[(x * s + math.cos(a * 30 * D) * rx, mid(x, z) - half(x, z) + math.sin(a * 30 * D) * ry, z) for a in range(12)] for z, rx, ry in ((9.3, .01, .01), (9.8, .07, .10), (10.9, .09, .17), (11.9, .06, .10), (12.7, .01, .01))], 60, crease=.5)) # covers of the control jacks
     w('box 14 %s %s -13.2 .30 .10 .12' % (f(1.36 * s), f(-.98)))
+for s in (-1, 1): # dark mats behind the front edge, on the lower side, in pieces
+    for a, b in ((1.75, 2.25), (2.27, 2.95), (2.97, 3.75), (3.77, 4.85), (4.87, 5.95), (5.97, 7.1)): w(loft([[(s * x, mid(x, LE(x) + d) - half(x, LE(x) + d) - .003, LE(x) + d) for d in (.10, .20, .34, .50)] for x in span(a, b, 4)], 83, closed=False, crease=.3))
 AREA = 2 * sum((C(a) + C(b)) / 2 * (b - a) for a, b in zip(span(1.44, 12.8, 400), span(1.44, 12.8, 400)[1:])) + 2 * 1.44 * 27.66
 both('part el1%', sheet(span(1.74, 3.79, 5), lambda x: HF(x) + .02, TE, 60, n=8, nose=1), 'part el2%', sheet(span(7.24, 9.78, 6), lambda x: HF(x) + .02, TE, 60, n=8, nose=1), 'part el3%', sheet(span(9.83, 12.26, 6), lambda x: HF(x) + .02, TE, 60, n=8, nose=1))
 def hinge(n, a, b): p, q = (a, mid(a, HF(a)), HF(a)), (b, mid(b, HF(b)), HF(b)); v = norm(sub(q, p)); return 'hinge %s %s %s' % (n, nums(*p), nums(*v))
@@ -74,33 +124,48 @@ def plate_(ys, z0, z1, n=10, nose=0): # upright piece of the fin
         rs.append(r + l[::-1])
     return loft(rs, 35, caps=3, crease=.5)
 YS = [1.45, 1.7, 1.95, 2.1, 2.3, 2.55, 2.8, 3.2, 3.6, 4.1, 4.6, 5.1, 5.6, 6.0, 6.4, 6.7, 6.95]
-w('part body', plate_(YS, fL, RH, 16), plate_([1.45, 1.7, 1.95, 2.16], RH, fT), plate_([6.95, 7.05, 7.12, 7.17, 7.2], fL, fT, 14)); w('hinge rud 0 2 21.75 %s' % nums(*norm((0, 5.1, 1.6))))
-w('part rul', plate_(span(2.18, 4.38, 5), lambda y: RH(y) + .02, fT, 8, 1), 'part rup', plate_(span(4.41, 6.93, 6), lambda y: RH(y) + .02, fT, 8, 1))
+def pod(z0, z1, rows): return loft([[(math.cos(a * 30 * D) * .175 * k, 4.24 + math.sin(a * 30 * D) * .085 * (.3 + .7 * k), lerp(z0, z1, t)) for a in range(12)] for t, k in rows], 60, caps=3, crease=.5) # cover of the rudder jacks, on both sides of the fin
+w('part body', pod(20.75, 22.58, ((0, .12), (.12, .55), (.35, .88), (.7, 1), (1, 1))), plate_(YS, fL, RH, 16), plate_([1.45, 1.7, 1.95, 2.16], RH, fT), plate_([6.95, 7.05, 7.12, 7.17, 7.2], fL, fT, 14)); w('hinge rud 0 2 21.75 %s' % nums(*norm((0, 5.1, 1.6))))
+w('part rul', plate_(span(2.18, 4.38, 5), lambda y: RH(y) + .02, fT, 8, 1), pod(22.62, 24.05, ((0, 1), (.4, .78), (.8, .36), (1, .04))), 'part rup', plate_(span(4.41, 6.93, 6), lambda y: RH(y) + .02, fT, 8, 1))
 # ---------------------------------------------------------------- two boxes with two engines each: raked intakes, round nozzles with the shells of the reverser
 CX, NY, NX = 5.5, -1.60, .80
 def rr(z, hw, top, bot, e=.22, k=0.0, n=56, cx=CX): # rounded rectangle; k: lower edge lies that much further back
     o = []; cy, hh = (top + bot) / 2, (top - bot) / 2
     for i in range(n): a = (i + .5) / n * 2 * math.pi; c, s = math.cos(a), math.sin(a); y = cy + math.copysign(abs(s) ** e, s) * hh; o.append((cx + math.copysign(abs(c) ** e, c) * hw, y, z + k * (top - y) / (top - bot)))
     return o
-OUT = [(3.0, 1.675, -1.425, -2.965, .20, 1.05), (4.3, 1.72, -1.36, -3.0, .22, .8), (6.5, 1.725, -1.27, -2.99, .24, .3), (9, 1.72, -1.18, -2.86, .28, 0), (10.8, 1.68, -1.07, -2.62, .34, 0), (12.2, 1.58, -.97, -2.37, .45, 0), (13.0, 1.50, -.95, -2.27, .55, 0)]
+OUT = [(3.0, 1.675, -1.425, -2.965, .07, 1.05), (4.3, 1.72, -1.36, -3.0, .10, .8), (6.5, 1.725, -1.27, -2.99, .13, .3), (9, 1.72, -1.18, -2.86, .18, 0), (9.7, 1.71, -1.14, -2.78, .20, 0), (10.8, 1.68, -1.07, -2.62, .26, 0), (12.2, 1.58, -.97, -2.37, .42, 0), (13.0, 1.50, -.95, -2.27, .55, 0)]
 def box(z, d=0.0, dz=0.0): i = max(0, min(len(OUT) - 2, sum(z >= q[0] for q in OUT) - 1)); q = mix(OUT[i], OUT[i + 1], clamp((z - OUT[i][0]) / (OUT[i + 1][0] - OUT[i][0]), 0, 1)); return rr(z + dz, q[1] - d, q[2] - d, q[3] + d, q[4], q[5])
 def rear(z, d, r, q): c = CX + q * NX; p = rim([(x, y) for x, y, _ in box(13.0, d)], CX + q * NX, NY, r, z, 48, CX); return p if r > 1 else [(c + (x - c) * k, NY + (y - NY) * k, z) for x, y, z in p for k in (max(1, .655 / math.hypot(x - c, y - NY)),)] # never inside the nozzle
 def strip(a, b, h=.004, wd=.007): t = norm(sub(b, a)); n = (-t[2], 0, t[0]); return loft([[(lambda q: (q[0], BOT(q[2]) - h, q[2]))(add(mix(a, b, k), mul(n, s * wd))) for s in (-1, 0, 1)] for k in (0, .33, .67, 1)], 83, closed=False) # seal of a flap in the lower side
 BOT = lambda z: min(p[1] for p in box(z)) # height of the lower side, behind the raked front
-both('part eng%', loft([box(3.0, .010), box(3.0, .003, .010), box(3.0, 0, .035)] + [box(q[0]) for q in OUT[1:-2]] + [box(12.2)], 62, crease=.5), loft([box(12.2, -.004), box(12.24, -.004), box(12.6, -.002), box(13.0)], 85, crease=.5), # box with sharp lips, bare metal at its end
-  loft([box(3.0, .010), box(3.0, .018, .006), box(3.0, .028, .040), box(3.0, .034, .13)], 71, crease=.4), loft([box(3.0, .034, .13), rr(4.6, 1.655, -1.44, -2.93, .20, .42), rr(6.2, 1.64, -1.44, -2.90, .20, 0), rr(8.0, 1.61, -1.40, -2.82, .26)], 76, crease=.5), loft([rr(8.0, 1.62, -1.39, -2.83, .26), rr(8.01, .5, -1.9, -2.3, .6)], 86, caps=2, crease=.5),
+def lug(cx, cy, a): # small block on the ring of the primary nozzle
+    c, s = math.cos(a), math.sin(a); return loft([[(cx + c * r - s * t, cy + s * r + c * t, z) for r, t in ((.535, -.020), (.572, -.014), (.572, .014), (.535, .020))] for z in (12.80, 12.90, 12.925)], 85, caps=2, crease=.9)
+def rr2(a, b, r): return [(sx * (a - r) + r * math.cos((q + i / 3) * math.pi / 2), sy * (b - r) + r * math.sin((q + i / 3) * math.pi / 2)) for q, (sx, sy) in enumerate(((1, 1), (-1, 1), (-1, -1), (1, -1))) for i in range(4)]
+def cheek(q, rows, g): # side of the box that goes on past its end, rounded above and below
+    P = ((-.150, -1.02), (-.050, -1.065), (-.010, -1.13), (0, -1.25), (0, -1.65), (0, -2.02), (-.012, -2.13), (-.060, -2.215), (-.150, -2.27)); return [[(CX + q * (hw + a + g), y, z) for a, y in P] + [(CX + q * (hw + a - .022 - g), y + (.012 if y > -1.65 else -.012) * -1, z) for a, y in P[::-1]] for z, hw in rows]
+WHT, BLK = 81, 83 # white inside of the intakes, dark mats on their edges
+RI = list(range(49, 56)) + list(range(0, 35)) # of a ring of rr: all but the lower side
+mat_ = lambda a, b, d: loft([[box(3.0, d + .001 * k, lerp(a, b, k / 2))[i] for i in RI] for k in (0, 1, 2)], BLK, closed=False, crease=.6)
+both('part eng%', loft([box(3.0, .010), box(3.0, .003, .010), box(3.0, 0, .035)] + [box(q[0]) for q in OUT[1:4]] + [box(9.66)], 62, crease=.5), # painted box with sharp lips; its rear part is bare metal, grey and brown from the heat
+  *[loft([box(a, -.003)] + [box(z, .001) for z in zs_] + [box(b, -.003)], 73, crease=.5) for a, zs_, b in ((9.64, (9.70, 10.4, 11.0), 11.46), (11.44, (11.50, 12.0, 12.4, 12.8), 13.0))], loft([box(11.44, .004), box(11.47, .004)], 83, crease=.5),
+  loft([box(3.0, .010), box(3.0, .018, .006), box(3.0, .024, .020), box(3.0, .028, .040)], 71, crease=.4), loft([box(3.0, .028, .040), box(3.0, .034, .13), rr(4.6, 1.655, -1.44, -2.93, .10, .42), rr(5.4, 1.65, -1.44, -2.915, .12, .2)], WHT, crease=.5), mat_(.034, .33, .0335), loft([rr(5.4, 1.65, -1.44, -2.915, .12, .2), rr(6.2, 1.64, -1.44, -2.90, .14, 0), rr(8.0, 1.61, -1.40, -2.82, .22)], 76, crease=.5), loft([rr(8.0, 1.62, -1.39, -2.83, .22), rr(8.01, .5, -1.9, -2.3, .6)], 86, caps=2, crease=.5),
   # wall between the two intakes, thin and sharp in front
-  loft([[(CX + a, lerp(-1.41, -2.950 if z0 < 3.2 else -2.955 if z0 < 7 else -2.84, t), lerp(z0, z1, t)) for a, z0, z1 in ((.008, 2.70, 3.86), (.016, 2.74, 3.90), (.040, 3.05, 4.15), (.075, 3.55, 4.60), (.085, 4.6, 5.2), (.085, 8.0, 8.0), (-.085, 8.0, 8.0), (-.085, 4.6, 5.2), (-.075, 3.55, 4.60), (-.040, 3.05, 4.15), (-.016, 2.74, 3.90), (-.008, 2.70, 3.86))] for t in (0, .5, 1)], 76, caps=3, crease=.6),
+  loft([[(CX + a, lerp(-1.41, -2.985 if z0 < 3.2 else -2.955 if z0 < 7 else -2.84, t), lerp(z0, z1, t)) for a, z0, z1 in ((.008, 2.70, 3.86), (.016, 2.74, 3.90), (.040, 3.05, 4.15), (.075, 3.55, 4.60), (.085, 4.6, 5.2), (.085, 8.0, 8.0), (-.085, 8.0, 8.0), (-.085, 4.6, 5.2), (-.075, 3.55, 4.60), (-.040, 3.05, 4.15), (-.016, 2.74, 3.90), (-.008, 2.70, 3.86))] for t in (0, .5, 1)], WHT, caps=3, crease=.6),
+  *[loft([[(CX + q * a, lerp(-1.43, -2.93, t), lerp(z0, z1, t)) for a, z0, z1 in ((.0125, 2.72, 3.88), (.0195, 2.75, 3.905), (.037, 2.97, 4.09))] for t in (0, .5, 1)], BLK, closed=False, crease=.6) for q in (-1, 1)],
   # ramps: the front one leads down from the upper lip, behind the gap for the slow air the rear one leads up again
-  *[l for q in (-1, 1) for l in loft([[(CX + q * lerp(.10, 1.635, u), y + dy, z) for u, dy in ((0, 0), (1, 0), (1, .035), (0, .035))] for z, y in ((3.12, -1.462), (3.30, -1.490), (4.10, -1.725), (4.82, -1.945), (4.90, -1.955))], 76, caps=3, crease=.8) + loft([[(CX + q * lerp(.10, 1.625, u), y + dy, z) for u, dy in ((0, 0), (1, 0), (1, .035), (0, .035))] for z, y in ((5.03, -1.965), (5.10, -1.962), (5.80, -1.80), (6.60, -1.57), (7.0, -1.46))], 76, caps=3, crease=.8)
+  *[l for q in (-1, 1) for l in loft([[(CX + q * lerp(.10, 1.635, u), y + dy, z) for u, dy in ((0, 0), (1, 0), (1, .035), (0, .035))] for z, y in ((3.335, -1.462), (3.36, -1.500), (4.10, -1.725), (4.82, -1.945), (4.90, -1.955))], WHT, caps=3, crease=.8) + loft([[(CX + q * lerp(.10, 1.625, u), y + dy, z) for u, dy in ((0, 0), (1, 0), (1, .035), (0, .035))] for z, y in ((5.03, -1.965), (5.10, -1.962), (5.80, -1.80), (6.60, -1.57), (7.0, -1.46))], WHT, caps=3, crease=.8)
     + tube([(CX + q * .12, -1.944, 4.93), (CX + q * 1.62, -1.944, 4.93)], .022, 82, 10) + quad((CX + q * .10, -1.60, 4.95), (CX + q * 1.63, -1.60, 4.95), (CX + q * 1.63, -1.95, 5.0), (CX + q * .10, -1.95, 5.0), 86)],
   *[l for q in (-1, 1) for a, b in (((.22, 5.35), (1.36, 5.35)), ((.22, 6.45), (1.36, 6.45)), ((.22, 5.35), (.22, 6.45)), ((1.36, 5.35), (1.36, 6.45))) for l in strip((CX + q * a[0], BOT(a[1]), a[1]), (CX + q * b[0], BOT(b[1]), b[1]))], # flap that lets air out or in
+  *[l for q in (-1, 1) for l in # plates beside the nozzles that go on from the sides of the box, and the slanted fences above them
+    loft(cheek(q, ((12.42, 1.553), (12.75, 1.562), (13.42, 1.568)), 0), 85, caps=3, crease=.6) + loft(cheek(q, ((13.42, 1.571), (13.55, 1.573), (13.72, 1.572)), .003), 71, caps=3, crease=.6)
+    + loft([[(CX + q * (1.47 + h * .62 + d), -1.03 + h, z0 + (13.72 - z0) * u) for d, u in ((.011, 0), (.016, .5), (.011, 1), (-.011, 1), (-.016, .5), (-.011, 0))] for h, z0 in ((0, 12.30), (.18, 12.72), (.36, 13.14), (.50, 13.50), (.53, 13.60))], 85, caps=3, crease=.7)],
   loft([[(CX + a * h, y, z) for a, y in ((-1, b), (1, b), (1, -1.05), (-1, -1.05))] for z, h, b in ((3.4, .03, -1.40), (3.7, .34, -1.40), (4.1, .75, -1.40), (4.6, 1.16, -1.40), (5.2, 1.42, -1.40), (6.0, 1.56, -1.38), (9.0, 1.56, -1.24), (11.5, 1.56, -1.12))], 60, caps=3, crease=.7),
   *[l for q in (-1, 1) for l in loft([rear(13.0, 0, 9, q), rear(13.004, .003, 9, q), rear(13.0, .004, .716, q), rear(12.96, .005, .712, q)], 85, crease=.7)
     + lathe([(12.60, .684), (12.96, .698), (13.10, .702), (13.105, .708), (13.14, .708), (13.145, .702), (13.36, .702), (13.365, .706), (13.44, .706), (13.452, .698), (13.450, .672), (13.436, .655), (13.28, .628), (13.12, .592), (12.70, .588)], 72, CX + q * NX, NY, 52, crease=.6) + lathe([(12.72, .590), (12.70, .555)], 86, CX + q * NX, NY, 52)
     + lathe([(12.68, .572), (12.90, .572), (12.96, .566), (13.25, .518), (13.50, .474), (13.515, .468), (13.512, .458), (13.495, .454), (13.25, .496), (12.95, .530), (12.60, .505), (12.2, .455)], 77, CX + q * NX, NY, 72, crease=.6) # nozzle of the engine inside the shell of the box
     + lathe([(12.2, .455), (11.6, .435), (11.0, .43), (11.0, .01)], 86, CX + q * NX, NY, 40, 2, .5) + lathe([(11.62, .185), (11.53, .200), (11.62, .215)], 73, CX + q * NX, NY, 40, crease=.6) + lathe([(11.62, .325), (11.53, .342), (11.62, .359)], 73, CX + q * NX, NY, 40, crease=.6)
     + [m for i in range(8) for m in vane(CX + q * NX, NY, (i + .5) * math.pi / 4, .12, .437, 11.50, 11.60, .022, 73)] + lathe([(11.02, .25), (11.2, .23), (11.45, .16), (11.66, .08), (11.76, .02)], 73, CX + q * NX, NY, 32, 2)
+    + [m for i in range(24) for m in lug(CX + q * NX, NY, (i + .5) * math.pi / 12)] # hinges of the petals
     + turned([(-.030, .058), (-.025, .070), (.030, .070), (.035, .058)], 72, (CX + q * (NX + .728), NY, 13.75), 0, 20)])
 def shell(up): # one half of the round shell behind an engine pair, both engines: outer and inner sheet, two ribs, cut out at the sides like a fish's mouth
     o = []
@@ -110,6 +175,10 @@ def shell(up): # one half of the round shell behind an engine pair, both engines
             a = (v if up else -v) * D; e = 14.56 - .30 * abs(math.cos(a)) ** 5; g = lambda r, z: (CX + q * NX + math.cos(a) * r, NY + math.sin(a) * r * .985 + (.006 if up else -.006), z)
             ring.append([g(r, z) for r, z in ((.672, 13.45), (.706, 13.452), (.722, 13.47), (.726, 13.60), (.740, 13.605), (.741, 13.645), (.728, 13.65), (.728, 14.02), (.741, 14.025), (.740, 14.065), (.724, 14.07), (lerp(.712, .702, .5), e - .06), (.698, e), (.690, e + .004), (.682, e - .004), (.678, e - .08), (.682, 13.9), (.676, 13.6))])
         o += loft(ring, 72, caps=3, crease=.7)
+        sg = 1 if up else -1; c_ = CX + q * NX; edge = lambda a: 14.56 - .30 * abs(math.cos(a)) ** 5
+        o += loft([[(c_ + math.cos(a) * r, NY + sg * (math.sin(a) * r * .985 + .006), z) for i in range(73) for a in ((2 + i * 176 / 72) * D,) for r, z in ((k + (.0065 if i % 2 else -.0065), 13.64 if j == 0 else lerp(13.64, edge(a) - .012, j / 2)),)] for j, k in enumerate((.667, .670, .676))], 77, closed=False, crease=.75) # corrugated inside
+        for a, e_ in ((24, 1), (156, -1)): # plates that stand into the jet, against the noise
+            c, s_ = math.cos(a * D), math.sin(a * D); P = lambda r, t, z: (c_ + c * r - s_ * t * e_, NY + sg * (s_ * r + c * t * e_), z); o += loft([[P(r, t, z) for t, z in ((-.006, 13.98 + k), (-.006, 14.20 + k * .4), (.006, 14.20 + k * .4), (.006, 13.98 + k))] for r, k in ((.672, 0), (.55, .02), (.41, .06))], 72, caps=3, crease=.9)
     return o
 both('part bku%', shell(1), 'part bkd%', shell(0))
 both(*['part fl%s%%' % n for n in ()], *[l for n, q in (('mi', -1), ('mo', 1)) for l in ['part fl%s%%' % n] + [m for k in (1.0, .72, .42) for m in ['lathe 65 seg=24 at=%s,%s,0' % (f(CX + q * NX), f(NY))] + [nums(14.0 + 6.0 * t, .50 * k * r) for t, r in ((0, .95), (.17, 1.0), (.30, 1.02), (.45, .93), (.62, .74), (.78, .50), (.90, .27), (1, .04))]]])
@@ -117,12 +186,14 @@ both(*['part fl%s%%' % n for n in ()], *[l for n, q in (('mi', -1), ('mo', 1)) f
 G, GZ = 3.86, 3.1
 under = lambda x, z: mid(x, z) - half(x, z)
 at = lambda y, dx=0, dz=0: (G + dx, y, GZ + dz)
-both('part mg%', turned([(-.32, .11), (-.31, .135), (.31, .135), (.32, .11)], 82, at(-1.05), 0, 20), tube([at(y) for y in (-.92, -.94, -1.16, -1.18, -1.95, -1.965, -2.12, -2.135, -2.86, -2.88, -3.05, -3.07)], [.16, .21, .21, .165, .165, .185, .185, .165, .165, .195, .195, .14], 82, 28), tube([at(-2.95), at(-4.16)], .118, 80, 28), tube([at(y) for y in (-4.10, -4.115, -4.22, -4.24, -4.50, -4.52)], [.125, .150, .155, .165, .165, .12], 82, 24),
+both('part mg%', turned([(-.32, .11), (-.31, .135), (.31, .135), (.32, .11)], 82, at(-1.05), 0, 20), tube([at(y) for y in (-.92, -.94, -1.16, -1.24, -1.62, -1.70, -1.76, -1.80, -2.28, -2.30, -2.36, -2.38, -2.62, -2.70, -2.92, -3.00, -3.36, -3.38, -3.46, -3.48, -3.60, -3.68, -3.80, -3.86, -3.88)], [.16, .21, .21, .19, .205, .20, .20, .175, .172, .182, .182, .172, .172, .195, .195, .170, .165, .176, .176, .165, .168, .200, .200, .175, .13], 82, 28), tube([at(-3.8), at(-4.16)], .118, 80, 28), loft([[at(y, x, z) for x, z in rr2(a, b, .05)] for y, a, b in ((-4.02, .10, .12), (-4.04, .135, .16), (-4.10, .145, .18), (-4.52, .135, .18), (-4.66, .11, .14), (-4.68, .08, .10))], 82, caps=3, crease=.6),
   tube([(G, -4.40, GZ + a) for a in (-1.00, -.98, -.72, -.66, -.2, .2, .66, .72, .98, 1.00)], [.075, .115, .115, .095, .125, .125, .095, .115, .115, .075], 82, 20), *[turned([(-.56, .050), (-.555, .062), (-.16, .072), (.16, .072), (.555, .062), (.56, .050)], 82, (G, -4.4, GZ + d), 0, 16) for d in (-.84, .84)], # beam and axles
   *[turned([(a - .075, .22), (a - .07, .235), (a + .07, .235), (a + .075, .22)], 4, (G, -4.4, GZ + d), 0, 28) for d in (-.84, .84) for a in (-.19, .19)], # brakes
-  tube([at(-2.72, -.10), (2.95, -1.98, GZ), (2.05, -1.05, GZ)], [.078, .070, .062], 82, 14), tube([(3.10, -2.10, GZ), (2.70, -1.72, GZ)], .100, 82, 14), tube([at(-2.78, 0, -.12), at(-1.95, 0, -.95), at(-1.05, 0, -1.75)], [.078, .070, .062], 82, 14), tube([at(-2.10, 0, -.80), at(-1.72, 0, -1.15)], .098, 82, 14), tube([at(-2.02, -.16), (2.75, -1.30, GZ + .05)], [.055, .045], 82, 12), # braces and jack
-  scissors(at(-2.98, 0, .175), at(-4.14, 0, .145), (0, 0, .30), .22, th=.030), tube([at(-3.02, .10, -.16), at(-4.30, .06, -.60)], .040, 82, 12), tube([at(-3.35, .088, -.275), at(-3.95, .069, -.48)], .058, 82, 14), # links, pitch damper of the beam
-  *[tube([at(-1.10, s, .150), at(-2.90, s, .205), at(-3.35, s, .33), at(-3.90, s, .30), at(-4.25, s * 1.3, .20), (G + s * 2.0, -4.30, GZ + e)], .014, 83, 8) for s, e in ((-.09, -.62), (-.05, .62), (.09, .62), (.05, -.62))], *[tube([at(y, -.10, .185), at(y, .10, .185)], .026, 82, 8) for y in (-1.5, -2.4)],
+  turned([(-.20, .055), (-.19, .070), (-.10, .070), (-.09, .055)], 82, (G - .06, -2.80, GZ), 0, 18), tube([at(-2.80, -.20), (2.70, -1.86, GZ), (2.32, -1.55, GZ)], [.070, .072, .072], 82, 18), tube([(2.40, -1.615, GZ), (2.385, -1.603, GZ), (2.17, -1.428, GZ), (2.155, -1.416, GZ), (2.02, -1.305, GZ), (1.90, -1.20, GZ)], [.085, .128, .128, .112, .112, .06], 82, 22), # side brace with its lock
+  tube([at(-1.72, -.17, .04), (2.95, -1.36, GZ + .12), (2.25, -1.06, GZ + .16)], [.045, .045, .070], 82, 14), tube([at(-3.66, 0, -.24), at(-1.92, 0, -.52), at(-1.05, 0, -.66)], [.058, .080, .080], 82, 16), tube([at(y, 0, lerp(-.52, -.24, (y + 1.92) / -1.74)) for y in (-2.42, -2.44, -2.52, -2.54)], [.080, .092, .092, .080], 82, 16), turned([(-.09, .052), (.09, .052)], 82, at(-3.66, 0, -.24), 0, 16), # jack, steep brace in front
+  *[l for e in (-1, 1) for l in bar(at(-3.74, .10, .14 * e), at(-3.86, .10, .46 * e), (.10, .045), (.075, .04), (0, 1, 0), 82) + bar(at(-3.74, -.10, .14 * e), at(-3.86, -.10, .46 * e), (.10, .045), (.075, .04), (0, 1, 0), 82) + turned([(-.15, .040), (.15, .040)], 82, at(-3.86, 0, .46 * e), 0, 14) + tube([at(-3.86, 0, .46 * e), at(-4.34, 0, .30 * e)], .036, 82, 12)], # links between leg and beam
+  loft([[(G + x, y, z) for z, y in ((1.455, -4.86), (1.44, -4.79), (1.50, -4.775), (1.525, -4.84))] for x in (-.52, -.51, -.2, .2, .51, .52)], 82, caps=3, crease=.9), *[l for e in (-1, 1) for l in bar((G + .16 * e, -4.80, 1.50), (G + .055 * e, -4.42, 2.12), (.10, .014), (.13, .014), (0, 1, 0), 82)], *[loft([[(G + e * lerp(.16, .055, t) * 1.1, lerp(-4.80, -4.42, t + d) + .045, lerp(1.50, 2.12, t + d)) for e in (-1, 1)] + [(G + e * lerp(.16, .055, t) * 1.1, lerp(-4.80, -4.42, t + d) + .037, lerp(1.50, 2.12, t + d)) for e in (1, -1)] for d in (0, .14)], 82, caps=3, crease=.9) for t in (.12, .45, .74)], # board in front of the wheels that keeps the spray low, on two bars
+  *[tube([at(-1.10, s, .195), at(-2.30, s, .195), at(-2.80, s, .215), at(-3.40, s, .20), at(-3.75, s, .24), at(-4.05, s, .27), at(-4.25, s * 1.3, .22), (G + s * 2.0, -4.30, GZ + e)], .014, 83, 8) for s, e in ((-.09, -.62), (-.05, .62), (.09, .62), (.05, -.62))], *[tube([at(y, -.10, .185), at(y, .10, .185)], .026, 82, 8) for y in (-1.5, -2.15, -3.2)],
   *[tube([at(y, .14), at(y + .02, .318)], .030, 82, 10) for y in (-1.55, -2.55)],
   'part md%', door([[(G + lerp(.340, .310, t) + .045 * u * u * (1 - t), lerp(-1.12, -3.25, t), GZ + (lerp(-.95, -.72, t) if u < 0 else lerp(.75, .55, t)) * abs(u)) for u in (-1, -.5, 0, .5, 1)] for t in (0, .02, .35, .7, .97, 1)], .045, lambda p: (-1, 0, 0), ribs=5),
   *[l for n, d in (('ma', -.84), ('mb', .84)) for l in ('part %s%%' % n, *[k for a in (-.345, .345) for k in wheel((G + a, -4.4, GZ + d), .60, .38, 44, .56)])])
@@ -132,15 +203,22 @@ both('part well%', quad((.12, -1.362, GZ - 1.6), (.80, -1.115, GZ - 1.6), (.80, 
   *[loft([[add(SL(*lerp2), (0, -.002, 0)) for lerp2 in ((a[0] + e[0], a[1] + e[1]), (b[0] + e[0], b[1] + e[1]), (b[0] + e[0], b[1] + e[1] + .0001))] for e in ((0, 0), g)], 83, closed=False) for a, b, g in (((1.42, GZ - 1.30), (3.62, GZ - 1.30), (0, .016)), ((1.42, GZ + 1.20), (4.12, GZ + 1.20), (0, .016)), ((1.42, GZ - 1.30), (1.42, GZ + 1.20), (.016, 0)), ((4.12, GZ + .24), (4.12, GZ + 1.20), (.016, 0)))],
   'part wd%', door([[(x, lerp(-1.385, -1.13, (x - .10) / .82), z) for x in (.10, .37, .65, .92)] for z in (GZ - 1.65, GZ - .8, GZ, GZ + .8, GZ + 1.65)], .035, lambda p: (-.3, 1, 0), ribs=6))
 NZ = -15.1; nt = lambda y, dx=0, dz=0: (dx, y, NZ + dz)
-w('part ng', turned([(-.40, .070), (-.39, .085), (.39, .085), (.40, .070)], 82, nt(-.82), 0, 18), tube([nt(y) for y in (-.72, -.74, -.92, -.94, -1.95, -1.965, -2.08, -2.095, -2.90, -2.92, -3.12, -3.14)], [.12, .145, .145, .112, .112, .132, .132, .112, .112, .140, .140, .095], 82, 26), tube([nt(-3.05), nt(-4.42)], .080, 80, 26), tube([nt(y) for y in (-4.36, -4.375, -4.50, -4.70, -4.715)], [.085, .105, .110, .100, .07], 82, 22), turned([(-.35, .040), (-.345, .050), (-.09, .058), (.09, .058), (.345, .050), (.35, .040)], 82, nt(-4.61), 0, 16),
-  tube([nt(-2.98, 0, -.10), nt(-2.05, 0, -1.02), nt(-1.18, 0, -1.90)], [.066, .060, .052], 82, 14), tube([nt(-2.30, 0, -.77), nt(-1.85, 0, -1.22)], .084, 82, 14), *[tube([nt(-2.62, .125 * s, .02), nt(-2.18, .125 * s, .02)], .040, 82, 12) for s in (-1, 1)], # brace to the front, steering jacks
-  scissors(nt(-3.06, 0, .125), nt(-4.42, 0, .095), (0, 0, .28), .15, th=.024), *[tube([nt(-1.0, s * .05, .115), nt(-2.95, s * .05, .155), nt(-3.45, s * .05, .30), nt(-4.0, s * .05, .28), nt(-4.45, s * .06, .12)], .011, 83, 8) for s in (-1, 1)],
-  # board behind the wheels that keeps the spray away from the engines
-  door([[(x, y - .10 * (x / .56) ** 2 * (1 - t) + .05 * t, NZ + .60 + .13 * t - .10 * (x / .56) ** 2) for x in (-.56, -.42, -.21, 0, .21, .42, .56)] for t, y in ((0, -4.66), (.5, -4.50), (1, -4.34))], .022, lambda p: (0, .5, -1), 82, 82), *[tube([nt(-4.55, s * .06, .08), nt(-4.50, s * .20, .40), nt(-4.47, s * .24, .60)], .020, 82, 8) for s in (-1, 1)])
-for s in (-1, 1): w(['lathe 82 seg=28 caps=1 at=%s,-2.35,0' % f(.21 * s)] + [nums(NZ + a, r) for a, r in ((-.02, .03), (-.04, .07), (-.10, .108), (-.205, .114), (-.215, .111), (-.205, .104))], ['lathe 14 seg=28 caps=2 at=%s,-2.35,0' % f(.21 * s)] + [nums(NZ + a, r) for a, r in ((-.202, .105), (-.212, .085), (-.219, .045))], tube([nt(-2.35, .08 * s, 0), nt(-2.35, .21 * s, -.04)], .030, 82, 10))
+w('part ng', turned([(-.40, .070), (-.39, .085), (.39, .085), (.40, .070)], 82, nt(-.82), 0, 18), tube([nt(y) for y in (-.72, -.74, -.92, -.94, -2.02, -2.10, -2.14, -2.30, -2.34, -2.62, -2.64, -2.70, -2.72, -2.96, -2.98, -3.06, -3.08, -3.44, -3.46, -3.50, -3.70, -3.74, -3.80, -3.90, -3.92)], [.10, .125, .125, .100, .098, .125, .150, .150, .115, .108, .120, .120, .108, .108, .120, .120, .110, .110, .140, .152, .152, .125, .108, .108, .09], 82, 26), tube([nt(-3.85), nt(-4.42)], .080, 80, 26), tube([nt(y) for y in (-4.30, -4.315, -4.40, -4.70, -4.715)], [.09, .110, .112, .100, .07], 82, 22), turned([(-.35, .040), (-.345, .050), (-.09, .058), (.09, .058), (.345, .050), (.35, .040)], 82, nt(-4.61), 0, 16),
+  *[l for s in (-1, 1) for l in bar(nt(-2.22, .155 * s, 0), nt(-1.02, .34 * s, .02), (.075, .105), (.105, .125), (1, 0, 0), 82) + turned([(-.05, .062), (.05, .062)], 82, nt(-2.22, .155 * s, 0), 0, 16)], # two struts that hold the leg sideways
+  tube([nt(-2.86, 0, .16), nt(-2.56, 0, .38), nt(-2.40, 0, .50)], [.058, .058, .058], 80, 18), tube([nt(-2.44, 0, .47), nt(-2.43, 0, .478), nt(-2.30, 0, .574), nt(-2.29, 0, .582), nt(-1.05, 0, 1.50)], [.075, .098, .098, .088, .088], 82, 20), turned([(-.09, .055), (.09, .055)], 82, nt(-2.86, 0, .16), 0, 16), # jack behind the leg, along it a small door
+  *[l for s in (-1, 1) for l in bar(nt(-2.02, .075 * s, .875), nt(-1.05, .075 * s, 1.595), (.012, .12), (.012, .12), (1, 0, 0), 82)], loft([[nt(lerp(-2.02, -1.05, t) - .045, x, lerp(.875, 1.595, t) + .055) for x in (-.13, .13)] + [nt(lerp(-2.02, -1.05, t) - .055, x, lerp(.875, 1.595, t) + .067) for x in (.13, -.13)] for t in (0, 1)], 60, caps=3, crease=.9),
+  turned([(-.40, .040), (-.395, .060), (-.30, .062), (-.29, .052), (.29, .052), (.30, .062), (.395, .060), (.40, .040)], 82, nt(-3.60, 0, -.03), 0, 18), *[tube([nt(-3.535, .37 * s, -.03), nt(-3.535, .15 * s, -.03)], .014, 80, 8) for s in (-1, 1)], # steering jacks
+  scissors(nt(-3.72, 0, .125), nt(-4.42, 0, .095), (0, 0, .26), .15, th=.024), *[tube([nt(-1.0, s * .05, .108), nt(-2.05, s * .05, .108), nt(-2.22, s * .05, .160), nt(-2.95, s * .05, .130), nt(-3.42, s * .05, .165), nt(-3.60, s * .05, .175), nt(-3.95, s * .05, .24), nt(-4.45, s * .06, .12)], .011, 83, 8) for s in (-1, 1)],
+  # guard against spray: arms over the tyres, plates outside the wheels, a low board behind them
+  *[l for s in (-1, 1) for l in tube([nt(-4.36, .10 * s, -.06), nt(-4.24, .13 * s, -.08), nt(-4.165, .20 * s, -.08), nt(-4.16, .29 * s, -.07), nt(-4.20, .365 * s, -.05), nt(-4.30, .388 * s, -.03)], [.030, .030, .028, .026, .026, .020], 82, 12)
+    + loft([[nt(y, (.383 + d) * s, z) for d in (0, .016) for y, z in (ps if d == 0 else ps[::-1])] for ps in (((-4.24, -.075), (-4.24, -.005)), ((-4.60, -.09), (-4.60, .10)), ((-4.80, .05), (-4.72, .33)), ((-4.98, .12), (-4.93, .44)))], 82, caps=3, crease=.9) + turned([(0, .055), (.028, .052), (.034, .030)], 82, nt(-4.61, .398 * s, 0), 0, 16) for l in [l]],
+  door([[(x, y, NZ + .43 + .07 * t) for x in (-.40, -.2, 0, .2, .40)] for t, y in ((0, -4.975), (.5, -4.90), (1, -4.82))], .020, lambda p: (0, .3, -1), 82, 82))
 w('part nw', *[wheel((.235 * s, -4.61, NZ), .39, .25, 44, .56) for s in (-1, 1)])
 both('part nd%', door([[(lerp(.46, .49, t) + .02 * math.sin(math.pi * t), lerp(-1.25, -1.80, t), z) for t in (0, .35, .7, 1)] for z in (NZ - 4.28, NZ - 2.7, NZ - 1.1, NZ + .48)], .030, lambda p: (-1, 0, 0), ribs=9)); w('part nwell', loft([[(x, HB_(x, .012), z) for x in (-.45, -.3, -.1, .1, .3, .45)] for z in (NZ - 4.3, NZ - 1.9, NZ + .5)], 3, closed=False))
-w('part tb', tube([(0, y, 19.0) for y in (.05, -.42, -.435, -.52, -.53, -.80)], [.075, .075, .088, .088, .055, .055], 82, 16), tube([(0, -.70, 19.0), (0, -.46, 18.45), (0, -.25, 18.0)], [.045, .042, .038], 82, 12), turned([(-.19, .026), (.19, .026)], 82, (0, -.82, 19), 0, 12), *[wheel((.11 * s, -.82, 19), .17, .11, 32, .56) for s in (-1, 1)])
+TB = lambda z: smooth_table([(16.2, -.60), (20.2, -.06), (24.2, .52)], z)[0] # lower side of the hull there
+w('part tb', *[tube([(.052 * s, -.80, 18.99), (.052 * s, -.36, 18.24)], [.040, .055], 82, 14) for s in (-1, 1)], loft([[(x, lerp(-.74, TB(18.12) + .02, t) - .075 - .03 * (1 - (x / .19) ** 2) + d, lerp(18.86, 18.12, t)) for d in (0, .014) for x in ((-.19, -.1, 0, .1, .19) if d == 0 else (.19, .1, 0, -.1, -.19))] for t in (0, .5, 1)], 60, caps=3, crease=.7), # trailing arm with its fairing
+  tube([(0, y, z) for y, z in ((-.78, 19.0), (-.72, 18.975), (-.715, 18.973), (-.64, 18.945), (-.05, 18.71))], [.050, .050, .072, .075, .075], 82, 18), *[tube([(.09 * s, -.60, 18.62), (.05 * s, -.36, 18.80)], .022, 82, 10) for s in (-1, 1)], turned([(-.19, .026), (.19, .026)], 82, (0, -.82, 19), 0, 12), *[wheel((.11 * s, -.82, 19), .17, .11, 32, .56) for s in (-1, 1)])
+both('part well%', loft([[(x, TB(z) - .006 + .14 * x * x, z) for x in (0, .10, .19)] for z in (18.08, 18.6, 19.2, 19.86)], 3, closed=False), door([[(.195 + .03 * t, TB(z) - .20 * t, z) for z in (19.16, 19.5, 19.84)] for t in (0, .5, 1)], .018, lambda p: (-1, 0, 0), 60, 82)) # its doors stay open while the wheels are down
 shape = out; out = []
 # ---------------------------------------------------------------- cockpit
 exec(open(__file__.replace('shape_concorde.py', 'cockpit_concorde.py'), encoding='utf-8').read())
