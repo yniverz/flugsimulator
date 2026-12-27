@@ -70,13 +70,13 @@ def slab(z, w, t, b, wb=None, n=7):  # section of a pylon: straight sides, width
     for k in range(n + 1): q = k / n; y = b + e + (h - 2 * e) * q; o.append((wb + (w - wb) * min(1, q * 1.6) ** .8, y))
     P = [(wb * .55, b)] + o + [(w * .7, t)]; return [(x, y, z) for x, y in P] + [(-x, y, z) for x, y in P[::-1]]
 def pylon(n, AT):
-    X, Y, Z = AT; W = lambda z: WING.under(X, Z + z) - Y; end = 2.75 if n == 'a' else 1.55; le = WING.at(X)[1] - Z; ly = WING.y(X, 0, 1) - Y
+    X, Y, Z = AT; W = lambda z: WING.under(X, Z + z) - Y; end = 2.75 if n == 'a' else 1.05; le = WING.at(X)[1] - Z; ly = WING.y(X, 0, 1) - Y
     ww = lambda z: float(np.interp(z, (-7.7, -7.4, -7.0, -6.4, -5.7, -5.0, -4.2, -2.5, -.8, end * .5, end - .3, end), (.01, .06, .13, .205, .265, .300, .318, .318, .290, .200, .075, .012)))
     front = prof([(-7.75, 1.675), (-7.4, 1.735), (-6.9, 1.835), (-6.3, 1.93), (-5.6, 2.03), (-5.0, 2.11), (-4.3, 2.18), (-3.6, 2.2)]); low = prof([(-3.70, 1.00), (-3.4, .97), (-3.1, .87), (-2.4, .70), (-.7, .66), (-.45, .69)])  # lower edge of the paint
     arc = lambda z: .70 + (W(end) - .02 - .70) * max(0, (z + .45) / (end + .45)) ** 1.12
     note('pylon: from the top of the cowl into the wing; behind the nozzle its lower edge rises in a bow to the wing'); R = []
     for z in (-7.75, -7.4, -7.0, -6.6, -6.2, -5.7, -5.2, -4.7, -4.4, -4.1, -3.7, -3.4, -3.1, -2.75, -2.4, -1.8, -1.2, -.7, -.45) + tuple(-.45 + (end + .45) * q for q in (.1, .2, .32, .45, .58, .72, .85, .94, .985)):
-        t = min(front(z), ly - .03 - .10 * max(0, min(1, (z - le + .5) / .5))) if z < le + .2 else W(z) + .14; b = max(1.40, FAN(max(z, -6.54)) - .10) if z < -4.9 else 1.30 if z < -4.55 else 1.02 if z < -3.7 else low(z) if z <= -.45 else arc(z)
+        t = min(front(z), ly - .03 - .10 * max(0, min(1, (z - le + .5) / .5))) if z < le + .2 else W(z) + (.14 if Z + z < WING.z(X, .70) - .15 or n == 'a' else .012); b = max(1.40, FAN(max(z, -6.54)) - .10) if z < -4.9 else 1.30 if z < -4.55 else 1.02 if z < -3.7 else low(z) if z <= -.45 else arc(z)
         if z < -6.6: b = min(b + .1, t - .02)
         b = min(b, t - .03); R.append([(X + x, Y + y, Z + zz) for x, y, zz in slab(z, ww(z), t, b, ww(z) if z < -.7 else ww(z) * float(np.interp(z, (-.7, -.2, .3), (1, .5, .12))))])
     loft(31, R, caps=3, crease=.5)
@@ -87,15 +87,15 @@ def pylon(n, AT):
     loft(76, [rail(z, w, 1.52, b) for z, w, b in ((-6.86, .015, .84), (-6.75, .07, .85), (-6.4, .13, .90), (-5.7, .22, .98), (-4.9, .285, 1.00), (-4.3, .300, .93), (-3.99, .29, .87))], caps=1, crease=.5, at=AT)
     loft(76, [rail(z, w, -.80, -1.47 if z < -5.4 else -1.36) for z, w in ((-6.86, .015), (-6.75, .055), (-6.2, .095), (-5.6, .10), (-5.1, .09), (-4.60, .085), (-4.35, .08))], caps=3, crease=.5, at=AT)
 block('pylons'); [pylon(n, a) for n, a in ENG.items()]
-TR = ((6.1, -1.45, 5.35, .36, .74), (9.0, .30, 6.60, .35, .70), (15.1, 4.25, 9.90, .31, .60), (18.5, 6.65, 11.95, .29, .55)); SPLIT = .42
+TR = ((6.1, -1.45, 5.35, .36, .74), (9.0, .30, 6.60, .35, .70), (15.1, 4.25, 9.90, .31, .60), (18.5, 6.65, 11.95, .29, .55)); SPLIT = (.42, .42, .28, .28)  # where the moving rear part begins
 def track(x, z0, z1, wd, h, a, b, n=10, mat=31):  # fairing of a flap track between the shares a and b of its length: pointed in front, hangs from the lower side of the wing, ends in a point behind it
     te = WING.z(x, .97); R = []; f = lambda t: math.sin(min(t / .50, 1) * TAU / 4) ** .82 if t < .50 else 1 - ((t - .50) / .50) ** 2.1
     for k in range(n):
         t = a + (b - a) * (k / (n - 1)) ** (1.4 if a == 0 else 1); z = z0 + (z1 - z0) * t; g = max(f(t), .012); u = WING.under(x, min(z, te)); over = max(z - te, 0); top = u + min(h * .3, .16) * min(1, t * 6) * (1 if a == 0 else max(0, 1 - (t - a) * 6)) - over * .10
         R.append([(x + p, y, z) for p, y, _ in rail(z, wd * g, top, min(u - h * g - over * .10, top - .006), 16, .8)])
     loft(mat, R, caps=3, crease=.35)
-note('front parts of the fairings of the flap tracks'); [track(*q, 0, SPLIT, 11) for q in TR]
-for k, q in enumerate(TR): block('track %d' % (k + 1)); note('rear part, turns down with the flap'); track(*q, SPLIT + .001, 1, 13)
+note('front parts of the fairings of the flap tracks'); [track(*q, 0, c, 11) for q, c in zip(TR, SPLIT)]
+for k, q in enumerate(TR): block('track %d' % (k + 1)); note('rear part, turns down with the flap'); track(*q, SPLIT[k] + .001, 1, 13)
 block('flap shells'); note('upper skin of the wing above the front of the flaps, thin at its rear edge: the flaps slide out from below it')
 for x0, x1, a, b, n in ((3.40, 10.90, .765, .842, 14), (13.30, 22.90, .705, .800, 14)):
     R = []
@@ -311,7 +311,7 @@ block('door nose rear'); note('doors beside the leg, open as long as it is out')
 
 # ---------------------------------------------------------------- [move] of all this: everything between the same marks there
 Rl = lambda o, a: 'R ' + ' '.join(num(v) for v in (*o, *a)); WG = Rl(WO, WA) + ' swing -80d'; BG = Rl(BO, BA) + ' swing 98d'; dn = ' ! swing .999'
-block('track moves'); raw(*['move tr%d%% T 0 -.32 0 flap R %s 1 0 0 flap 1.02' % (k + 1, ' '.join(num(v) for v in (0, WING.under(q[0], q[1] + (q[2] - q[1]) * SPLIT) - .05, q[1] + (q[2] - q[1]) * SPLIT))) for k, q in enumerate(TR)])
+block('track moves'); raw(*['move tr%d%% T 0 %s 0 flap R %s 1 0 0 flap 1.02' % (k + 1, '-.32' if k < 2 else '-.80', ' '.join(num(v) for v in (0, WING.under(q[0], q[1] + (q[2] - q[1]) * SPLIT[k]) - .05, q[1] + (q[2] - q[1]) * SPLIT[k]))) for k, q in enumerate(TR)])
 block('gear moves', ); TW, TB = [' ' + Rl((x, WY, z), (1, 0, 0)) + ' ' + c for x, z, c in ((GX, .165, 'wtilt 1'), (BX, 3.235, 'btilt 1'))]; EW, EB = ' T 0 -1 0 wout', ' T 0 -1 0 bout'; TW, TB = EW + TW, EB + TB
 note('in the air the bogies hang with the rear wheels low: 53 degrees at the wing, 7 at the body; the rear wheels touch first and turn them level')
 raw('curve wtilt air ' + ' '.join('%s %s' % (num(a), num(math.asin(a / .735))) for a in (0, .1, .2, .3, .4, .5, .587)), 'curve btilt air 0 0 .09 .122', 'curve wout air .587 0 1 .41', 'curve bout air .09 0 .45 .36', *FOLD['wst'], *FOLD['bst'], 'both', 'move gw%' + dn + ' T 0 1 0 comp% ' + WG, 'move gww%' + dn + ' T 0 1 0 comp% ' + WG + TW, 'move gwt%' + dn + ' T 0 1 0 comp% ' + WG + TW, 'move gwp%' + dn + ' T 0 1 0 comp% ' + WG + EW, 'move gbp%' + dn + ' T 0 1 0 bodycomp% ' + BG + EB, 'move gwr%' + dn + ' ! air .3 T 0 1 0 comp% ' + WG, 'move gwq%' + dn + ' ? air .3 ' + WG,
