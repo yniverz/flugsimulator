@@ -112,7 +112,7 @@ w('part tb', tube([(0, -.2, 19.0), (0, -.80, 19.0)], .07, 31, 12), tube([(0, -.7
 shape = out; out = []
 # ---------------------------------------------------------------- cockpit
 exec(open(__file__.replace('shape_concorde.py', 'cockpit_concorde.py'), encoding='utf-8').read())
-cockpit = out
+cockpit = out; shape += ['part vis', *VIS, 'part cabin', *D, 'both', *SIDE, 'end'] # lining, frames and seats of the flight deck, only seen from inside; dark inner side of the visor's frames
 HEAD = open(__file__.replace('shape_concorde.py', 'head_concorde.txt'), encoding='utf-8').read()
 MOVE = '''[move]
 curve visor flapdeg 0 0 7 1
