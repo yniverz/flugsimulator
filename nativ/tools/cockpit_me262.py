@@ -90,6 +90,7 @@ def deck(z, g=.021):
     X_ = wx(min(z, -1.17)) + .006; lo_, hi = 0, 1.5
     for _ in range(40): m = (lo_ + hi) / 2; lo_, hi = (m, hi) if hull.point(z, m, g)[0] < X_ else (lo_, m)
     k = sm(-1.27, -1.06, z); return [(lerp(q[0], h[0], k), lerp(q[1], h[1], k), z) for h, q in zip(HP, [hull.point(z, lo_ * i / (N_ - 1), g) for i in range(N_)])]
+lo(SIDE, [deck(-1.31), [(p[0], .35, -1.31) for p in deck(-1.31)]], L44) # bulkhead under the deck: between board and tube one looks as far as here
 HN = [norm((a[1] - b[1], b[0] - a[0], 0)) for a, b in zip([HP[0]] + HP[:-1], HP[1:] + [HP[-1]])]; HN[0] = (0, 1, 0)
 lip = lambda z, d: [(x - d * n[0], y - d * n[1], z) for (x, y), n in zip(HP, HN)]
 lo(SIDE, [deck(z) for z in (-1.70, -1.62, -1.54, -1.46, -1.38, -1.31, -1.26, -1.22, -1.18, -1.14, -1.10, -1.06)] + [lip(-1.020, 0)], L44, crease=.3)
