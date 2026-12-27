@@ -82,3 +82,24 @@ Frame rate and look on a real graphics card (everything was developed on softwar
 3. Final checks on the merged state for all seven planes: generators reproduce, `--load`, `--check`, `functest.sh`, checksums of the originals.
 4. Remove or keep this folder as the owner wishes; open the pull request; watch its checks; phone the owner.
 5. Later: the lists for the other five planes; the real-GPU check on the owner's computer.
+
+## State of the unfinished branches when the work was paused
+All ten branches are on GitHub with their notes files. Verdicts are those of whoever worked on each; none was checked independently, so treat "safe to merge" as "probably, after the checks listed are run".
+
+| Branch | Verdict | To do before merging |
+|---|---|---|
+| `claude/wip-b748-exterior` | safe to merge | run `functest.sh b748`; look at flaps and spoilers out, open reverser, gear in mid-travel, low sun and night in the game (seen only in a quick preview); dark patch at the rear tip of each pylon. Adds a `[move]` channel `air` (wheel height above ground) in `core/models.cpp`. 594,546 → 753,194 triangles |
+| `claude/wip-me262` | safe to merge | pictures right, down, night, buttons close up, gear moving; click the new gear and flap buttons by hand. `functest.sh` differs by design (`[gauges]`, `move nd`, places of gear, flaps, trim, engine switch) |
+| `claude/wip-ef2000` | safe to merge | `--check` on the final build; pictures at night, low sun, HUD from the side; in the function test, switching autothrust back on gave 450 kt instead of 333 kt (probably the changed key order, not proven). Changes `core/glassef.cpp` (HUD rows end at line 312 of 440) |
+| `claude/wip-b748-flightdeck` | only with fixes | night: with the flood light the board stays nearly black (the new glareshield probably hides the light strip); `functest.sh`, ray test for light leaks, `--load`, `--check` not run on the final state; seats and side walls still wrong. Small engine changes (six optional cockpit colour lines in `core/plane.cpp`, `core/cabinlight.cpp`, `tools/patches_planes.js`; radio text and stopwatch in `core/glass747.cpp`), not yet in FORMAT.md |
+| `claude/wip-a320-flightdeck` | NO | the deck was rebuilt to measured dimensions (displays 159 mm not 200 mm; windscreen .42 m high at the centre post, not .78 m; main panel leans 24.5°, not 12°) and has been seen in ONE picture only. Known faults: spikes and gaps around the loudspeaker panel, lining too white, pedals hardly show, visors/blinds/side consoles not fitted to the new windows. Nothing checked. Must be merged together with the exterior branch: the top of the real windscreen lies about 20 cm outside the current hull until the nose is reshaped. Commit `35e7974` (six interior materials a plane file can colour) is safe on its own |
+| `claude/wip-a320-exterior`, `claude/wip-cockpit-windows`, `claude/wip-renderer` | see their notes | no verdict was reported before the pause |
+| `claude/wip-concorde-photos`, `claude/wip-cessna-photos` | NO | see their notes |
+
+Two flight deck branches each added interior colour materials independently (A320: six materials in a commit of its own; 747: six colour lines): reconcile them into one mechanism when merging.
+
+## Questions waiting for the owner
+- Me 262: the outer pair of push buttons is taken to be the gear and the inner pair the flaps (the photos do not label them). No longer shown anywhere, because the real aircraft has no gauge for it: load factor, flap angle, distance to the runway, total fuel in kg, speed limits.
+- A320: the standby compass is folded away as in every photo, so it can no longer be read. The variant assumed has data link displays and an integrated standby instrument.
+- 747-8: side walls light grey or cream? Tablet holder or cup holder beside the pilots? The round clocks are gone, as on the real 747-8; time of day now only shows as arrival times.
+- Bücker: remove the tail position light too (no photo shows one)?
