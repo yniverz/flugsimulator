@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-# v.py g|p <outdir or -> plane:view,view:light,light ... [key=value] [FILE=x BIN=x]   g: the game, p: quick preview
+# freecam.py g|p <outdir or -> plane:view,view:light,light ... [key=value] [FILE=x BIN=x]   g: the game, p: quick preview (needs a viewer of its own, not kept)
+# WORK=<folder> for lists and the shader cache (default /tmp/flugsim-work). BIN= another build; the plane files are those of this working copy unless FILE= names one
 import sys,os,subprocess,math
 from PIL import Image
-S='/tmp/flugsim-work'; D=S+'/review'; W='/home/user/flugsimulator/nativ'
+H=os.path.dirname(os.path.abspath(__file__)); D=os.environ.get('WORK','/tmp/flugsim-work'); W=os.path.abspath(H+'/../..'); os.makedirs(D,exist_ok=True)
 N=dict(c172=0,a320=1,b748=2,bu131=3,me262=4,ef2000=5,concorde=6)
-src=open(S+'/ext_build/views.py').read(); ns={}; exec(src[src.index('V={'):src.index('def args')],ns); V=ns['V']
+src=open(H+'/views.py').read(); ns={}; exec(src[src.index('V={'):src.index('def args')],ns); V=ns['V']
 X={'me262':{'fan':(2.45,-.45,-3.4, 2.05,-.62,-1.9,26,'f'),'noz2':(2.65,-.35,3.2, 2.05,-.62,1.6,28,'r'),'eng':(4.6,-.9,-2.6, 2.05,-.6,-.2,40,'f'),'mg':(2.6,-1.15,-1.3, 1.0,-1.05,.42,34,'f'),'mgr':(-.3,-1.2,2.4, 1.0,-1.0,.42,40,'r'),'ng':(1.1,-1.0,-4.9, 0,-1.05,-3.4,34,'f'),'ngr':(-.9,-1.35,-2.0, 0,-.95,-3.4,40,'r'),'well':(1.4,-2.4,2.0, .4,-.6,.3,46,'r'),'cock':(1.5,1.5,-1.5, 0,.5,-.4,34,'f'),'cock2':(-1.3,1.45,.9, 0,.5,-.4,36,'r'),'full':(7,1.6,-8.5, 0,-.1,0,46,'f'),'fullr':(7,1.4,8.5, 0,-.1,.3,46,'r')},
 'ef2000':{'mouth':(.7,-.95,-7.0, .3,-.8,-4.2,32,'f'),'duct':(.5,-.85,-5.9, .45,-.8,-3.6,44,'f'),'noz2':(.9,.1,7.6, .465,-.115,5.8,34,'r'),'nozside':(2.6,.3,7.2, .4,0,5.6,36,'r'),'mg':(3.4,-1.35,-1.3, 1.5,-1.15,.85,34,'f'),'mgr':(.2,-1.4,3.2, 1.4,-1.1,.85,40,'r'),'ng':(1.4,-1.5,-6.2, 0,-1.35,-4.3,34,'f'),'ngr':(-1.2,-1.7,-2.4, 0,-1.3,-4.2,40,'r'),'well':(2.0,-3.4,3.6, .9,-.8,.6,46,'r'),'msl':(6.2,-.9,-.4, 4.5,-.55,2.6,38,'f'),'belly':(3,-3.6,-4.5, 0,-.8,-.5,60,'f'),'can':(3.4,1.3,-7.4, 1.0,.2,-5,36,'f'),'full':(9,2.4,-13, 0,0,-1,46,'f'),'fullr':(8,2.2,13, 0,0,1,46,'r')},
 'concorde':{'mouth':(6.6,-2.0,-2.6, 5.5,-2.2,4,32,'f'),'duct':(4.9,-2.1,.6, 4.6,-2.2,5,50,'f'),'noz2':(5.2,-1.2,17.8, 4.7,-1.6,13.6,34,'r'),'nozside':(10.5,-1.0,16.5, 5.5,-1.6,13,36,'r'),'mg':(8,-3.6,-1.6, 3.9,-3.4,3.1,38,'f'),'mgr':(.6,-3.8,9, 3.6,-3.2,3.1,42,'r'),'ng':(3,-3.6,-20.5, 0,-3.3,-15.1,34,'f'),'ngr':(-2.6,-4.0,-10, 0,-3.2,-15.4,40,'r'),'well':(4,-7.4,9, 2,-1.4,2.6,46,'r'),'tail':(3,-1.6,22.5, 0,-.4,19,40,'r'),'under':(12,-7,-6, 4,-1,4,60,'f'),'nose':(4,.4,-36.5, 0,-.2,-29.5,38,'f'),'full':(26,5,-44, 0,0,-4,50,'f'),'fullr':(24,5,38, 0,0,4,46,'r')},
@@ -43,7 +44,7 @@ if mode=='g':
       v1=cam(p,v1)
       for l1 in l.split(','): a,e=args(p,v1,l1,F); L.append((f'{out}/{p}_{v1}_{l1}.bmp',' '.join([f'{k}={w}' for k,w in a.items()]+list(e)+ex)))
   f=f'{D}/list_{os.getpid()}.txt'; open(f,'w').write('\n'.join(a+' '+b for a,b in L)+'\n')
-  r=subprocess.run([S+'/slot.sh','xvfb-run','-a',B,'--shot','x.bmp','list='+f],capture_output=True,text=True,cwd=W); print(r.stdout[-1500:],r.stderr[-800:]); os.remove(f)
+  r=subprocess.run([H+'/slot.sh','xvfb-run','-a',B,'--shot','x.bmp','list='+f],capture_output=True,text=True,cwd=W); print(r.stdout[-1500:],r.stderr[-800:]); os.remove(f)
   for b,_ in L:
     if os.path.exists(b): Image.open(b).convert('RGB').save(b[:-3]+'png'); os.remove(b); print(b[:-3]+'png')
 else:

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-# views.py <outdir> <list of plane:view:light or 'all'> [extra key=value]: exterior close-ups with the free camera of ext_build (one process for all)
+# views.py <outdir> <list of plane:view:light or 'all'> [extra key=value]: exterior close-ups with the free camera (one process for all). WORK=<folder> for lists and the shader cache
 import sys,os,subprocess,glob
 from PIL import Image
-S='/tmp/flugsim-work'; B=os.environ.get('BIN',S+'/ext_build/nativ/build/linux/flugsimulator')
+H=os.path.dirname(os.path.abspath(__file__)); W=os.path.abspath(H+'/../..'); S=os.environ.get('WORK','/tmp/flugsim-work'); os.makedirs(S,exist_ok=True); B=os.environ.get('BIN',W+'/build/linux/flugsimulator')
 N=dict(c172=0,a320=1,b748=2,bu131=3,me262=4,ef2000=5,concorde=6)
 # view: camera xyz, target xyz, fov, side: f lit from front right, r from rear right, s from right, t sun ahead of the camera (glint), extra
 V={
@@ -28,8 +28,8 @@ for s in sel:
   for v1 in (V[p] if v=='*' else v.split(',')):
     for l1 in (('day','low') if l=='*' else l.split(',')):
       a,e=args(p,v1,l1); L.append((f'{out}/{p}_{v1}_{l1}.bmp',' '.join([f'{k}={w}' for k,w in a.items()]+list(e)+ex)))
-f=f'{S}/ext_build/out/list_{os.getpid()}.txt'; open(f,'w').write('\n'.join(a+' '+b for a,b in L)+'\n')
-C=S+'/ext_build/cache_'+str(abs(hash(open('/proc/cpuinfo').read().split('flags')[1].split(chr(10))[0]))%10**6); C=S+'/ext_build/cache_b'; os.environ['MESA_SHADER_CACHE_DIR']=C
+f=f'{S}/list_{os.getpid()}.txt'; open(f,'w').write('\n'.join(a+' '+b for a,b in L)+'\n')
+os.environ['MESA_SHADER_CACHE_DIR']=S+'/cache'
 r=subprocess.run(['xvfb-run','-a',B,'--shot','x.bmp','list='+f],capture_output=True,text=True,cwd=os.path.dirname(B)+'/../..'); print(r.stdout[-3000:],r.stderr[-1500:])
 for b,_ in L:
   if os.path.exists(b): Image.open(b).convert('RGB').save(b[:-3]+'png'); os.remove(b)
