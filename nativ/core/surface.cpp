@@ -59,7 +59,7 @@ bool glassy(int m) { return m == 6 || m == 20 || m == 61 || m == 65 || m == 66 |
 bool engineMat(int m) { return m == 3 || (m >= 37 && m <= 39) || (m >= 70 && m <= 77) || m == 86; }
 }
 struct SurfaceBake {
-  std::vector<std::unique_ptr<Piece>> ps; Bvh fix, gear; bool done = false, begun = false; double prep = 0, born = 0; struct Chunk { int p, a, b, s; double d; }; std::vector<Chunk> todo; Shared<size_t> next{0}; Shared<int> open{0}, over{0}; BakeFile file; std::vector<std::vector<int8_t>> bytes; int tris0 = 0, tris1 = 0, corners = 0; std::vector<V3> dir; double cell = .2;
+  std::vector<std::unique_ptr<Piece>> ps; Bvh fix, gear; bool done = false, begun = false; double prep = 0, born = 0; struct Chunk { int p, a, b, s; double d; }; std::vector<Chunk> todo; size_t jobs = 0; /* size of todo; stays when todo is thrown away, because a thread may still ask then */ Shared<size_t> next{0}; Shared<int> open{0}, over{0}; BakeFile file; std::vector<std::vector<int8_t>> bytes; int tris0 = 0, tris1 = 0, corners = 0; std::vector<V3> dir; double cell = .2;
   // no edge longer than this; a cut edge is cut in both triangles that share it, so no gaps open
   static void refine(std::vector<float> &v, double L, double Lc) {
     for (int it = 0; it < 7; it++) { std::unordered_set<uint64_t> cut; auto ek = [&](size_t t, int e) { const uint64_t a = key(&v[t + size_t(e) * 9], 1, 3, 4096), b = key(&v[t + size_t((e + 1) % 3) * 9], 1, 3, 4096); return (a ^ b) + (a < b ? a : b) * 31; };
@@ -127,10 +127,10 @@ struct SurfaceBake {
   }
   void plan(const V3 &eye) { // what has to be done, nearest to the camera first within the dark places and within the rest
     const int N = 128; for (size_t p = 0; p < ps.size(); p++) { Piece &P = *ps[p]; const int n = int(P.u.size()), d = int(P.dark); for (int s = 0; s < 2; s++) { const int a = s ? d : 0, b = s ? n : d, m = (b - a + N - 1) / N; double w = 1e9; for (int i = a; i < b; i += 16) w = jsMin(w, V::len(P.u[size_t(i)].p - eye)); /* a piece can only be shown as a whole */ for (int i = a; i < b; i += N) todo.push_back({int(p), i, std::min(i + N, b), s, w}); if (!s) P.left = m; P.rest += m; } if (n) open += 1; else P.ready = 2; }
-    std::stable_sort(todo.begin(), todo.end(), [](const Chunk &a, const Chunk &b) { return a.s != b.s ? a.s < b.s : a.d < b.d; }); if (todo.empty()) over = 1; bytes.resize(ps.size());
+    std::stable_sort(todo.begin(), todo.end(), [](const Chunk &a, const Chunk &b) { return a.s != b.s ? a.s < b.s : a.d < b.d; }); jobs = todo.size(); if (!jobs) over = 1; bytes.resize(ps.size());
   }
   bool work() { // one bundle; false: nothing left to do. Any number of threads
-    const size_t i = next++; if (i >= todo.size()) return false; const Chunk &c = todo[i]; Piece &P = *ps[size_t(c.p)]; for (int k = c.a; k < c.b; k++) corner(P, P.u[size_t(k)]);
+    const size_t i = next++; if (i >= jobs) return false; const Chunk &c = todo[i]; Piece &P = *ps[size_t(c.p)]; for (int k = c.a; k < c.b; k++) corner(P, P.u[size_t(k)]);
     if (!c.s && --P.left == 0 && P.dark < P.u.size()) { std::vector<Corner> u(P.u.begin(), P.u.begin() + long(P.dark)); mend(P, u, P.cut); deep(P, u, P.cut); P.out[0] = spread(P, packed(P, u), P.cut); P.ready = 1; }
     if (--P.rest == 0) { const size_t n = P.ix.size(); mend(P, P.u, n); deep(P, P.u, n); bytes[size_t(c.p)] = packed(P, P.u); P.out[1] = spread(P, bytes[size_t(c.p)], n); P.ready = 2; if (--open == 0) { save(); over = 1; } } return true;
   }
