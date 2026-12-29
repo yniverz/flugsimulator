@@ -84,7 +84,7 @@ void main(){ COVER(-1,1.); vec3 N=normalize(vN); vec3 vd=normalize(vRel); vec3 f
 // ---- light inside cockpits (core/cabinlight.cpp: how much sky reaches which place; core/cabin_gl.cpp: passes and uniforms). Only the picture from the pilot's eye uses any of it
 function cockpitLight(P) {
   require('./patches.js').programs.push(['aci', 'VS_AC', 'FS_ACI'], ['sao', 'VS_FULL', 'FS_SAO'], ['saob', 'VS_FULL', 'FS_SAOB']);
-  P('const FS_ACD = GL_HEAD', `const FS_ACI = GL_HEAD + \`in vec3 vL; centroid in vec3 vN; flat in float vM; uniform vec4 uG[102]; uniform mat4 uModel; uniform float uMode,uPush; // depth only. uPush: the hull counts as this much further away from the sun, so it leaves alone what touches it from inside or sticks out of it. uMode 0: what the pilot sees; 1: what keeps the sun out of the cockpit, the whole hull except its windows
+  P('const FS_ACD = GL_HEAD', `const FS_ACI = GL_HEAD + \`in vec3 vL; centroid in vec3 vN; flat in float vM; uniform vec4 uG[103]; uniform mat4 uModel; uniform float uMode,uPush; // depth only. uPush: the hull counts as this much further away from the sun, so it leaves alone what touches it from inside or sticks out of it. uMode 0: what the pilot sees; 1: what keeps the sun out of the cockpit, the whole hull except its windows
 float pw(vec2 p,int i){ vec2 v[4]=vec2[4](uG[i].xy,uG[i].zw,uG[i+1].xy,uG[i+1].zw); float m=1e3; for(int k=0;k<4;k++){ vec2 e=v[(k+1)&3]-v[k]; m=min(m,dot(p-v[k],normalize(vec2(-e.y,e.x)+1e-9))); } return m; }
 bool OPEN(int m,vec3 p,vec3 n,float mg){ float x=abs(p.x),y=p.y,z=p.z; // the same rule as glazed() in core/cabinlight.cpp
   if(m==30){ if(z>=uG[10].x+mg) return false; float az=atan(x,-(z-uG[10].y));

@@ -279,8 +279,8 @@ def posts(q):  # posts beside the pilots: two ribs side by side, between them a 
 def roof(q):
     posts(q); n1 = len(FR) - 1; N = len(CH) - 1
     # sun visors, stowed: they are not seen on the photographs; only their black track with its clips under the edge of the ceiling is
-    a, b = 1.5, 3 * n1 - 1; K = 150; path = [on(ceil, a + (b - a) * i / K, .045, .003) for i in range(K + 1)]; tube(path, .0042, 3, 12);
-    for i in range(6, K, 24): cbox(path[i], (.030, .010, .014), TRIM, .003, basis(ceil, a + (b - a) * i / K, .07))
+    a, b = 1.5, 3 * n1 - 1; K = 48; path = [on(ceil, a + (b - a) * i / K, .045, .003) for i in range(K + 1)]; tube(path, .0042, 3, 8);
+    for i in range(2, K, 8): cbox(path[i], (.030, .010, .014), TRIM, .003, basis(ceil, a + (b - a) * i / K, .07))
     # knobs of the lamps and the grab handle under the edge over the windscreen
     w = WN[0]; dn = lambda f, d, h: w.at(2, f, d, h)
     for f0 in (.40, .60):
@@ -397,7 +397,7 @@ def fittings(q):
     d = lambda k, h: K(-.075 * k, .040 * k, h); u_ = norm(add(mul(a, .47), b_, .88)); loft([[add(add(d(k, h), n, w * .5 * cos(v)), u_, w * sin(v)) for v in [2 * pi * i / 20 for i in range(20)]] for k, h, w in ((-.05, .036, .011), (.3, .040, .0105), (.7, .046, .010), (1, .050, .010))], 3, 3); tube([d(1, h) for h in (.034, .037, .042, .056, .064, .068)], [.016, .025, .029, .029, .025, .014], COL, 36); mesh('cabin')
     # hand microphone on its hook under the ledge, coiled cord
     c = cz(-14.24); R = wframe(c); m = wallp(c, .645, .026); cbox(m, (.044, .070, .028), 3, .010, R); cbox(add(m, (0, -.050, 0)), (.028, .045, .020), 3, .008, R); [cbox(on_(c, .645 + .018 - i * .007, 0, 0, .0405), (.030, .0025, .002), 19, .0008, R, n=1) for i in range(4)]; cbox(wallp(c, .660, .005), (.034, .050, .012), 4, .003, R)
-    tube(helix([add(m, (0, -.072, 0)), wallp(c + .010, .50, .030), wallp(c + .026, .455, .028), wallp(c + .040, .50, .026), wallp(c + .043, .60, .012)], .0060, 46, 8), .0019, 3, 8)
+    tube(helix([add(m, (0, -.072, 0)), wallp(c + .010, .50, .030), wallp(c + .026, .455, .028), wallp(c + .040, .50, .026), wallp(c + .043, .60, .012)], .0060, 46), .0019, 3, 6)
     # table folded against the wall: plate with a hinged triangle under it
     c0, c1 = cz(-14.10), cz(-13.72); cm = (c0 + c1) / 2; O = rrect(1, 1, .16, 6, .002); pl = lambda k, h: [wallp(lerp(c0, c1, .5 + a * k), .600 + b * .170 * k - .012 * a, h) for a, b in O]; loft([pl(1, .002), pl(1, .012), pl(.985, .015), pl(.9, .0152), pl(.4, .0152)], LIN, 2, crease=.4)
     T_ = lambda a, b, h=.0165: wallp(lerp(c0, c1, .5 + a), .600 + b, h); [tube([T_(*x), T_(*y)], .0045, SIDE, 10) for x, y in (((-.30, .045), (.30, .030)), ((-.26, .040), (.02, -.060)), ((.26, .028), (.02, -.060)))]; [screw(T_(a, b, .0155), walln(cm), .004) for a, b in ((-.30, .045), (.30, .030), (0, .037), (.02, -.060))]
@@ -477,9 +477,9 @@ def stand():  # aisle stand: slope with the flight computers, shoulders beside t
     loft([R(1, 0, .022), R(1, .07, .022), R(1, lambda z: yt(z) - .040, .014)], PAN, crease=.5)
     # handset on its box behind the stand
     b = (0, .215, -13.690); cbox(b, (.300, .110, .150), PAN, .010); cbox(add(b, (0, .062, .010)), (.250, .014, .075), DARK, .006); hs = [add(b, (x, .098 - .30 * x * x, .012)) for x in [-.115 + .23 * i / 16 for i in range(17)]]; loft([[add(p, (0, .013 * sg_(cos(a), .7) * k, .024 * sg_(sin(a), .7) * k)) for a in [2 * pi * j / 24 for j in range(24)]] for p, k in zip(hs, [.6, 1] + [1] * 13 + [1, .6])], 3, 3); [cbox(add(b, (e * .098, .080, .012)), (.046, .026, .046), 3, .009) for e in (-1, 1)]
-    tube(helix([add(b, (-.12, .075, .03)), add(b, (-.165, .03, .06)), add(b, (-.175, -.08, .05)), add(b, (-.150, -.03, .0))], .008, 34, 8), .0025, 3, 8)
+    tube(helix([add(b, (-.12, .075, .03)), add(b, (-.165, .03, .06)), add(b, (-.175, -.08, .05)), add(b, (-.150, -.03, .0))], .008, 34), .0025, 3, 6)
 # ---------------------------------------------------------------- coiled cord
-def helix(p, r, turns, n=14):  # coiled cord along a path
+def helix(p, r, turns, n=9):  # coiled cord along a path
     pts = spline(p, 12); N = turns * n; pp = resample(pts, [i / N for i in range(N + 1)]); o = []
     for i, c in enumerate(pp): d = norm(sub(pp[min(i + 1, N)], pp[max(i - 1, 0)])); a = norm(cross(d, (.3, .9, .1))); b = cross(d, a); w = 2 * pi * i / n; o.append(add(add(c, a, r * cos(w)), b, r * sin(w)))
     return o

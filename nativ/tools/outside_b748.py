@@ -81,6 +81,17 @@ K = np.array([(.40, .46, 12, 62, .046, -.005, 7), (.58, .50, 24, 46, .037, .005,
 S = []
 for r in (.40, .50, .60, .70, .80, .90, 1.0, 1.1, 1.2, 1.27, TIP): c, st, cam, t, z, le = (float(np.interp(r, K[:, 0], K[:, i])) for i in range(1, 7)); S.append((r, c, st, cam, t, z, le + math.degrees(.5 * c * math.sin(math.radians(st)) / r)))
 loft(75, [[(x, -y, z) for x, y, z in ring] for ring in blade(S, 6, .0018)], caps=2, crease=.3, around=TEETH, at=(0, 0, 0))
+note('bare metal edge of the blades, as wide at the tip as at the root')
+def sheath(ring, w=.068, off=.0012):  # both faces of a section from its front edge on for the width w, a little outside the blade
+    P = [np.array(p) for p in ring]; i0 = min(range(len(P)), key=lambda i: P[i][2]); P = P[i0:] + P[:i0]
+    def go(Q, d):
+        for a, b in zip(Q, Q[1:]):
+            l = float(np.linalg.norm(b - a))
+            if d <= l: return a + (b - a) * (d / l)
+            d -= l
+    A, B = P, [P[0]] + P[:0:-1]; a, b = [[go(q, d) for d in (w * .985, w * .55, w * .18)] for q in (A, B)]; n = lambda p, q: p + (p - q) / max(np.linalg.norm(p - q), 1e-6) * off
+    m = (a[0] + b[0]) / 2; tip = P[0] + (P[0] - m) / np.linalg.norm(P[0] - m) * off; return [tuple(v) for v in [n(p, q) for p, q in zip(a, b)] + [tip] + [n(q, p) for p, q in zip(a, b)][::-1]]
+loft(74, [sheath([(x, -y, z) for x, y, z in ring]) for ring in blade(S, 6, .0018)], caps=2, crease=.3, open=1, around=TEETH, at=(0, 0, 0))
 note('cone: the white comma only at its point'); CONE = smooth([(-.742, .001), (-.738, .020), (-.722, .052), (-.68, .106), (-.60, .176), (-.50, .243), (-.40, .299), (-.31, .345), (-.235, .378)], .05)
 lathe(39, [q for q in CONE if q[1] < .19], 56, crease=.45, at=(0, 0, 0)); raw('uvxy'); lathe(39, [q for q in CONE if q[1] >= .165] + [(-.222, .381)], 56, crease=.45, at=(0, 0, 0))
 note('ring of the hub with its bolts'); lathe(85, [(-.224, .379), (-.222, .390), (-.10, .402)], 56, crease=.5, at=(0, 0, 0)); lathe(39, [(-.10, .402), (0, .418), (.17, .444), (.20, .446), (.20, .30)], 56, crease=.45, at=(0, 0, 0))
