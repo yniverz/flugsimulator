@@ -76,6 +76,14 @@ q = [k / 7 for k in range(8)]
 inner = ell(DZ - 1.13, .905, .30, .110, lambda x: x * TAU / 4, q); inner = [(z, 2 * .905 - r) for z, r in inner]
 outer = [(DZ - 1.13 + .25 * (1 - math.cos(a)), .905 + .117 * math.sin(a) ** .92) for a in (x * TAU / 4 for x in q)]
 lathe(71, inner[::-1] + outer[1:], 120, at=AT, crease=.2)
+lp = inner[::-1] + outer[1:]; ln_ = np.r_[0, np.cumsum([math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(lp, lp[1:])])]
+def lipat(u, w, o):  # point of the lip: u share of its length from inside to outside, w angle in degrees, o in front of it
+    q = u * ln_[-1]; z, r_ = (float(np.interp(q, ln_, [p[i] for p in lp])) for i in (0, 1)); a, b = (np.array([np.interp(q + d, ln_, [p[i] for p in lp]) for i in (0, 1)]) for d in (-.01, .01)); t = b - a; t = t / np.linalg.norm(t); z -= t[1] * o * -1 * -1; r_ += t[0] * o; return AT[0] + r_ * math.cos(rad(w)), AT[1] + r_ * math.sin(rad(w)), z
+for w in (97, 212, 328):  # joints of the pieces of the lip with two rows of rivets on each side
+    for u0, u1 in ((.03, .30), (.72, .97)):
+        loft(83, [[lipat(u0 + (u1 - u0) * k / 8, w + e * .10, .0015) for e in (-1, 0, 1)] for k in range(9)], open=1)
+        for e in (-2.0, -1.0, 1.0, 2.0):
+            for k in range(9): u = u0 + (u1 - u0) * (k + .5) / 9; loft(83, [[lipat(u + .0055 * c_ * math.cos(TAU * j / 6), w + e + .30 * c_ * math.sin(TAU * j / 6), .0018) for j in range(6)] for c_ in (.1, 1)])
 lathe(33, [(z, r) for z, r in OUTER if z < SEAM - .02] + [(SEAM - .004, cowl(SEAM)), (SEAM - .004, 1.06)], 120, at=AT)
 note('lining, ring around the fan, lining behind it')
 lathe(70, smooth([(inner[-1][0], inner[-1][1]), (DZ - .60, .812), (DZ - .35, .846), (DZ - .165, .8715)], .11), 96, at=AT)
@@ -93,7 +101,11 @@ lathe(72, [(DZ + 2.640, .490), (DZ + 2.646, .4995)] + smooth(E_((2.655, .5005), 
 lathe(86, E_((3.2, .405), (3.0, .41), (2.98, .22)), 48, at=AT); vanes(73, 12, .20, .41, DZ + 3.0, DZ + 3.15, 6, 0, .022, AT, 15)
 lathe(73, smooth(E_((2.98, .235), (3.15, .238), (3.32, .195), (3.48, .118), (3.60, .080), (3.72, .074), (4.009, .073)), .07) + E_((4.013, .071), (4.010, .068), (3.85, .067)), 40, at=AT); lathe(86, E_((3.85, .067), (3.70, .066), (3.69, .001)), 24, at=AT)
 note('strake on the side of the hull, drain mast, inlet of the starter on top')
-strake(33, AT, 142, cowl, DZ + .02, DZ + .80, .235, .016)
+w_ = rad(142); e_ = np.array((math.cos(w_), math.sin(w_), 0)); s_ = np.array((-math.sin(w_), math.cos(w_), 0)); R = []
+for k in range(17):  # strake with a round outline
+    q = k / 16; g = min(1, 1.35 * math.sin(TAU / 2 * min(q / 1.0, 1)) ** .75) if q < .5 else max(0, 1 - ((q - .5) / .5) ** 5); b = cowl(DZ + .02 + .78 * q) - .012; H = .012 + .235 * g; T = .016 * (.3 + .7 * min(1, 6 * q, 6 * (1 - q)))
+    R.append([np.array(AT) + e_ * d + s_ * x + np.array((0, 0, DZ + .02 + .78 * q)) for d, x in ((b, T), (b + H * .6, T * .6), (b + H * .92, T * .38), (b + H, 0), (b + H * .92, -T * .38), (b + H * .6, -T * .6), (b, -T))])
+loft(33, R, caps=3, crease=.6)
 put('foils 85 0 1', [(5.75, -2.80, DZ + .62, .20, .14), (5.75, -2.915, DZ + .70, .13, .10)], upright=1)
 
 # reverser: four doors in the rear cowl, each turns around an axle across the flow; its front edge goes out, its rear edge blocks the duct
@@ -281,6 +293,11 @@ for w in (.24, .52, .82): bar(82, np.array(D(.14, w)) - (.040, 0, 0), np.array(D
 for s_ in (.22, .60, .98): bar(82, np.array(D(s_, .08)) - (.040, 0, 0), np.array(D(s_, 1.02)) - (.040, 0, 0), .026, .028, up=(1, 0, 0))
 for s_ in (.60, 1.25):
     for w in (.10, .24): tube(82, [(*L(PY - s_, .10, -.01), .015), (*(np.array(D(s_, w)) - (.03, 0, 0)), .013)], 8)
+
+note('small upper door that lies over the one on the leg, screwed covers')
+sheet(31, 82, [np.array(D(*p)) + (.024, 0, 0) for p in ((-.12, .03), (.20, .03), (.23, .05), (.47, .98), (.46, 1.02), (.42, 1.05), (-.12, 1.03))], .012, np.array(D(.10, .52)) + (.024, 0, 0))
+Dc = lambda u, v: tuple(np.array(D(u, v)) + (.004, 0, 0))
+for u, v, r_ in ((.36, .06, .020), (.83, .38, .020), (1.30, .10, .020), (.58, .60, .058), (1.30, .33, .055)): outline(Dc, [(u + r_ * math.cos(TAU * k / 14), v + r_ * math.sin(TAU * k / 14)) for k in range(14)], .005)
 
 block('stay upper'); note('side stay, upper link with the springs of its lock')
 T3, E3, B3 = (*ST, SZ), (*SE, SZ), (*SB, SZ)
@@ -483,6 +500,9 @@ note('red marks of the way over the wing: edge line, two bent arrows from the ex
 Us = lambda x, q: (x, WING.y(x, q, 1) + .006, WING.z(x, q))  # x and share of the chord
 def zs_(x, z): _, z0, c, *_ = WING.at(x); return (z - z0) / c
 Uz = lambda x, z: Us(x, zs_(x, z))
+for side in (1, -1):
+    raw('part dA' + ('R' if side > 0 else 'L')); words(lambda u, v: (side * v, HULL.under(v, u) - .027, u), 'HV', -11.34, .215, .20, .034, 3, -side)
+raw('part body')
 raw('both'); outline(Uz, dense([(3.62, WING.z(3.62, .17)), (3.62, WING.z(3.62, .665))], .2, False), .075, 89, False)
 for x, z in ((2.62, -.28), (3.16, -.28), (2.62, .42), (3.16, .42)): loft(89, [[Uz(x + e * w, z + t) for e in (-1, 0, 1)] for t, w in ((-.13, .040), (.02, .040), (.0201, .095), (.13, .002))], open=1)
 for x0, x1, z in ((2.30, 2.75, -1.02), (2.95, 3.30, -1.18)):

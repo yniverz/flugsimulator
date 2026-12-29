@@ -18,8 +18,10 @@ def norm(v): v = np.asarray(v, float); return v / np.maximum(np.linalg.norm(v, a
 def mir(P): return np.asarray(P, float) * A(-1, 1, 1)
 def loft(R, mat, flags=4, crease=.3, d=4):  # flags: 1 cap first row, 2 cap last row, 4 rows are open lines
     R = np.asarray(R); put('loft', R.shape[0], R.shape[1], pts(R.reshape(-1, 3), d), mat, flags, crease)
-def both(f):  # f(m, q): m mirrors points, q = 1 right, -1 left
-    for q in (1, -1): f((lambda P: np.asarray(P, float) * A(q, 1, 1)), q)
+def both(f):  # f(m, q): m mirrors points, q = 1 right, -1 left. Only the right half is written, the game mirrors it (mark, again); lettering, hinges and click zones cannot be mirrored
+    i = len(OUT); f((lambda P: np.asarray(P, float)), 1)
+    if any(l.split()[0] in ('plate', 'pivot', 'hot', 'pane', 'text', 'face', 'quaduv', 'toggle', 'knob') for l in OUT[i:]): f((lambda P: np.asarray(P, float) * A(-1, 1, 1)), -1)
+    else: OUT.insert(i, 'mark'); put('mesh cabin'); put('again 0 0 0 1')
 def bez(p0, t0, p1, t1, ts):  # Hermite curves between two rows of points; axis 0 = t
     t = np.asarray(ts, float)[:, None, None]; a, b = np.asarray(p0), np.asarray(p1)
     return (2*t**3-3*t**2+1)*a + (t**3-2*t**2+t)*np.asarray(t0) + (3*t**2-2*t**3)*b + (t**3-t**2)*np.asarray(t1)
@@ -580,7 +582,7 @@ def fcu():
 VEST = [None]
 def lifevest(p):
     r = plate(p, 0, 0, 110, 40, 0, 2.2, VEST[0], False); put('face 0 0 110 40 0', 42)
-    if VEST[0] is None: put('fill 0 0 110 40 #a51214'); text('LIFE VEST', 55, 20, 15, '#f4e9e4', w=.17); VEST[0] = r
+    if VEST[0] is None: put('fill 0 0 110 40 #a51214'); text('LIFE VEST', 55, 20, 12.4, '#f4e9e4', w=.17); VEST[0] = r
 def seat(q):
     cx = q*.53; X, Y, Z = np.eye(3); note('seat '+('right' if q > 0 else 'left'))
     # cushion: blue base, fleece cover with a hollow and a rolled front edge
@@ -602,9 +604,8 @@ def seat(q):
     sm01 = lambda x: (lambda t: t*t*(3-2*t))(np.clip(x, 0, 1))
     back(0, 0, .055, STRIPES, -.01, .665, .5, .018); back(-.052, .016, .036, CLOTH, -.03, .685, .4, .03); back(-.094, .010, .020, INSIDE, -.02, .675, .35, 0, 25, 40)  # the shell at the back is out of the pilots' sight
     # back of the shell: plate with the red notice, pocket, lever of the recline
-    n = -F; o = base+D*.33+F*(-.1215+lum(.33)); pad(o, -X, D, .30, .40, .004, INSIDE, .03, .003); pad(o+D*.115+n*.004, -X, D, .12, .044, .0015, RED, .008, .0008); PLT = Plane(o+D*.137+n*.0062+X*.055, 0); PLT.u, PLT.d, PLT.n = -X, -D, n
+    n = -F; o = base+D*.33+F*(-.1215+lum(.33)); pad(o, -X, D, .30, .40, .004, INSIDE, .03, .003); pad(o+D*.115+n*.004, -X, D, .12, .044, .0015, RED, .008, .0008); PLT = Plane(o+D*.137+n*.0068-X*.055-Y*.13, 0); PLT.d, PLT.n = -D, n; VEST.append(PLT)
     pad(o-D*.02+n*.004, -X, D, .17, .075, .0012, SEAL, .02, .0006); pad(base+D*.27+F*(-.116+lum(.27))+X*q*.200, -X, D, .05, .24, .018, PLASTIC, .012, .006); rbox(base+D*.355+F*(-.133+lum(.3))+X*q*.200, (.018, .05, .012), SEAL, .3)
-    lifevest(PLT)
     # head rest on two rods
     c = A(cx, 1.318, -13.420); R = []
     for t in cosp(23): g = egg(t, 3.0); h = -.118+.240*t; r = superring(c+D*h, X, F, .186*egg(t, 5.0), .052*g, .62, 48); u = np.abs(r[:, 0]-cx)/.180; fr = (r-c-D*h)@F > 0; r[fr] += np.outer(.018*u[fr]**2*g, F); R.append(r)
@@ -704,7 +705,8 @@ def write(s, a, b, f):
     OUT.clear(); put('mesh cabin'); f(); return s[:s.index(a)+len(a)]+'\n'.join(OUT)+'\n'+s[s.index(b):]
 def lining():
     shell(); room(); console(); both(stick); panel_sides(); footwell(); glareshield(); soffit(); trim()
-    for q in (-1, 1): i = len(OUT); seat(q); lower(i, .13)
+    i = len(OUT); both(lambda m, q: seat(q)); lower(i, .13); P_ = VEST.pop()
+    for q in (1, -1): p = Plane(P_.o+A(0 if q > 0 else -1.06, 0, 0), 0); p.u, p.d, p.n = P_.u, P_.d, P_.n; lifevest(p)
 def main(f):
     s = open(f, encoding='utf8').read(); s = write(s, 'main panel', 'main panel end', lambda: (panel(), fcu_sides())); s = write(s, 'FCU', 'FCU end', fcu); s = write(s, 'levers', 'levers end', levers); s = write(s, 'lining', 'lining end', lining)
     open(f, 'w', encoding='utf8').write(s); print(f, len(s), 'characters')
