@@ -20,7 +20,7 @@ def place(w, h):
     a, b = int(w + 15) // 8, int(h + 15) // 8; I = np.pad(OCC.cumsum(0).cumsum(1), ((1, 0), (1, 0))); S = I[b:, a:] - I[:-b, a:] - I[b:, :-a] + I[:-b, :-a]; q = np.argwhere(S == 0); assert len(q), ('art picture is full', w, h)
     y, x = q[0]; OCC[y:y + b, x:x + a] = True; return int(x) * 8, int(y) * 8
 NID = [0]
-BIG = {n: place(w, h) for n, w, h in (('mcp', 4058, 412), ('oh', 2064, 1680), ('aisle', 1442, 1430), ('cdu', 584, 916), ('gear', 392, 1057), ('isfd', 399, 1042), ('quad', 1080, 878))}  # large ones first
+BIG = {n: place(w, h) for n, w, h in (('mcp', 4058, 412), ('oh', 2064, 1680), ('aisle', 1442, 1430), ('cdu', 584, 916), ('gear', 392, 1057), ('isfd', 399, 1042), ('quad', 1080, 878), ('brk', 731, 927))}  # large ones first
 class Panel:
     def __init__(s, o, d, w, h, k, u=X, at=None):
         s.o, s.u, s.d, s.w, s.h, s.k = o, norm(u), norm(d), w, h, k; n = norm(cross(s.u, s.d)); s.n = n if dot(n, sub(EYE, o)) > 0 else mul(n, -1); s.art = at or place(w * k, h * k); s.id = NID[0]; NID[0] += 1; s.sel()
@@ -198,7 +198,7 @@ def mcp():
 def ends():
     for q in (-1, 1):
         # corners (inner lower, outer lower, outer middle, outer upper, inner upper) in mm on the panel; it looks to the pilot
-        u = norm((1, 0, .28 * -q)); o = (q * .845 - u[0] * .070, .908, -14.672 - u[2] * .070); d = norm((0, -1, .16)); p = Panel(o, d, 140, 165, 3.6, u); p.paint(); Xm = lambda v: v if q < 0 else 140 - v
+        u = norm((1, 0, .42 * q)); o = (q * .845 - u[0] * .070, .908, F.glip(.845) + .020 - u[2] * .070); d = norm((0, -1, .16)); p = Panel(o, d, 140, 165, 3.6, u); p.paint(); Xm = lambda v: v if q < 0 else 140 - v
         O = [(134, 4), (100, 4), (8, 100), (8, 158), (92, 158), (134, 36)]; O = [(Xm(a), b) for a, b in O]; bevel = lambda k, z: [p.at(70 + (a - 70) * k, 80 + (b - 80) * k, z) for a, b in O]
         F.loft([bevel(1.03, -26), bevel(1.03, -1), bevel(1.0, 1)], 44, crease=.8); c = (70, 80)  # face as a fan of drawn pieces
         for (a, b), (e, f) in zip(O, O[1:] + O[:1]): uv = lambda x, y: '%s %s' % (f5((p.art[0] + x * p.k) / 4096), f5((p.art[1] + y * p.k) / 4096)); emit('quaduv %s %s %s %s 42 %s %s %s %s' % (F.P(p.at(*c, 1.02)), F.P(p.at(a, b, 1.02)), F.P(p.at((a + e) / 2, (b + f) / 2, 1.02)), F.P(p.at(e, f, 1.02)), uv(*c), uv(a, b), uv((a + e) / 2, (b + f) / 2), uv(e, f)))
@@ -334,7 +334,7 @@ def aisle():
     return p
 # ---------------------------------------------------------------- overhead panel
 def overhead():
-    oD = norm((0, -.34, -1)); oA = add((-.430, 1.850, -14.360), oD, -.70); p = Panel(oA, oD, 860, 700, 2.4, at=BIG['oh']); p.paint(); p.face(); p.block(0, 0, 860, 700, -60, -.1, BROWN); bp(p, 6, 4, 415, 236); bp(p, 439, 4, 415, 236); XL, XM, XR = 8, 286, 576; WL, WM, WR = 272, 284, 276; Y0 = 246
+    oD = norm((0, -F.SL, -1)); oA = add(F.OHC, oD, -.70); p = Panel(oA, oD, 860, 700, 2.4, at=BIG['oh']); p.paint(); p.face(); p.block(0, 0, 860, 700, -60, -.1, BROWN); bp(p, 6, 4, 415, 236); bp(p, 439, 4, 415, 236); XL, XM, XR = 8, 286, 576; WL, WM, WR = 272, 284, 276; Y0 = 246
     for x, w in ((XL, WL), (XM, WM), (XR, WR)): p.box(x, Y0, w, 448, '#15110d', 1.2); [p.dzus(a, b) for a in (x + 6, x + w - 6) for b in (Y0 + 10, 350, 452, 555, 686)]
     al = lambda x, y, l, a='', b='', w=15, h=13.5: p.t(l, x, y - h / 2 - 3, 2.3) and p.pb(x, y, a, b, w, h, ts=2.3, z=4.6, ac='#a29a88', bc='#6a5228')
     grp = lambda x, y, w, t: (p.ln(x, y + 4, x, y, x + w, y, x + w, y + 4), p.fill(x + w / 2 - len(t) * 1.6 - 2, y - 2.4, len(t) * 3.2 + 4, 4.8, BR), p.t(t, x + w / 2, y, 2.9))
@@ -376,10 +376,14 @@ def overhead():
     # lowest strip: dome light, spare plates
     x = XL; p.t('DOME', x + 34, 636, 2.6).t('OFF', x + 20, 648, 2.2).t('BRT', x + 48, 648, 2.2).arc(x + 34, 656, 14, -70, 70); p.part('s_dome', x + 34, 656).knob(x + 34, 656, 9.4, 16, 0).end().hot('l_dome', x + 34, 656, 15, 14)
     for a, b, w in ((XL + 76, 624, 180), (XM + 14, 624, 256), (XR + 14, 624, 248)): p.box(a, b, w, 58, '#15110d', .8); [p.screw(X_, y, 2.4) for X_ in (a + 6, a + w - 6) for y in (b + 6, b + 52)]
+def breakers():  # the long breaker panels behind the switches: two columns, between them a sunk strip with the handle of the smoke outlet
+    oD = norm((0, -F.SL, -1)); L = round((F.OHL - .70) * 1000); p = Panel(add(F.OHC, oD, -F.OHL), oD, 860, L, .85, at=BIG['brk']); p.paint('#5b4f42'); p.face(0, 0, 388, L).face(472, 0, 388, L); p.block(0, 0, 860, L, -60, -22, BROWN); [p.block(a, 0, 3, L, -22, 0, BROWN) for a in (385, 472)]
+    for i in range(4): [bp(p, x, 12 + i * 268, 378, 246) for x in (6, 476)]
+    [p.screw(a, 6 + i * 268, 3) for a in (14, 200, 380, 480, 660, 846) for i in range(5)]; Y = L - 150; p.block(398, Y, 64, 92, -22, 2, BROWN); p.block(410, Y + 12, 40, 34, 2, 5, 44); p.block(418, Y + 20, 24, 18, 5, 6.5, 12 if 0 else 41); p.cyl(430, Y + 72, 9, 9, 2, 16, BLACK, 24); p.t('SMOKE EVAC', 430, Y + 100, 5); [p.block(404, 30 + i * 150, 52, 120, -22, -17, 44) for i in range(6)]
 def bp(p, x, y, w, h):  # circuit breakers: rows of black buttons with a ring, bars with the names of the systems above them
     p.box(x, y, w, h, '#15110d', 1.2); p.fill(x + 1, y + 1, w - 2, h - 2, '#4e4438'); names = ('FLT CONT', 'HYDRAULIC', 'STAB TRIM', 'WSHLD', 'VHF', 'NAV RADIO', 'LANDING GEAR', 'OXYGEN', 'ELEC', 'AILERON', 'FUEL', 'FIRE', 'EIU', 'ADC', 'COMM', 'IRS')
     for r in range(8):
-        Y = y + 20 + r * 28; n = 15; p.fill(x + 6, Y - 15, w - 12, 8, '#3a3229'); k = 0; i = 0
+        Y = y + 20 + r * 28; n = round((w - 16) / 26.6); p.fill(x + 6, Y - 15, w - 12, 8, '#3a3229'); k = 0; i = 0
         while k < n: m = 2 + (r * 5 + k * 3 + int(x)) % 4; m = min(m, n - k); X0, X1 = x + 20 + k * 26.6, x + 20 + (k + m - 1) * 26.6; p.ln(X0, Y - 7, X0, Y - 11, X1, Y - 11, X1, Y - 7, c='#efece299', w=.4); t = names[(r * 3 + i * 5 + int(x)) % len(names)]; m > 2 and p.fill((X0 + X1) / 2 - len(t) * 1.25, Y - 13, len(t) * 2.5, 4, '#3a3229').t(t, (X0 + X1) / 2, Y - 11, 2.4); k += m; i += 1
         for i in range(n):
             if (i * 7 + r * 3) % 17 == 4: continue
@@ -389,6 +393,6 @@ HEAD = '''eye -.55 3.93 -30.16
 art 4096 %s''' % BR
 CELLS = 'mLNAV 1920 896,mVNAV 1984 896,mFLCH 768 928,ndWPT 832 928,ndSTA 896 928,gpws 768 896,eENG 832 896,eSTAT 896 896,eFUEL 960 896,eGEAR 1024 896,ndARPT 1088 896,terr 1152 896,mTHR 1216 896,mSPD 1280 896,mHDGH 1344 896,mVS 1408 896,mALTH 1472 896,mLOC 1536 896,mAPP 1600 896,mCMDL 1664 896,mCMDC 1728 896,mCMDR 1792 896,bwarn 1856 896'
 def write(path):
-    F.OUT.clear(); [emit(l) for l in HEAD.split('\n')]; [emit('lampcell ' + c) for c in CELLS.split(',')]; F.MESH[0] = 'cabin'; emit('mesh cabin'); board(); mcp(); ends(); forward(); quadrant(); fuel(); aisle(); overhead(); mesh('cabin')
+    F.OUT.clear(); [emit(l) for l in HEAD.split('\n')]; [emit('lampcell ' + c) for c in CELLS.split(',')]; F.MESH[0] = 'cabin'; emit('mesh cabin'); board(); mcp(); ends(); forward(); quadrant(); fuel(); aisle(); overhead(); breakers(); mesh('cabin')
     L = open(path, encoding='utf8').read().split('\n'); a, b = (next(i for i, l in enumerate(L) if l.startswith(m)) for m in ('# panels begin', '# panels end')); L[a + 1:b] = F.OUT; open(path, 'w', encoding='utf8').write('\n'.join(L)); print(len(F.OUT), 'lines', sum(map(len, F.OUT)), 'characters, art picture %.0f %% used' % (OCC.mean() * 100))
 if __name__ == '__main__': write(sys.argv[1])
