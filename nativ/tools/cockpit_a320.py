@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Main panel, lining, consoles, seats and trim of the A320: writes the lines between "# main panel" and "# main panel end" and between "# lining" and "# lining end" in [cockpit] of the plane file. Everything else in that file is edited by hand and stays.
+# Main panel, lining, consoles, seats and trim of the A320: writes the lines between "# main panel" and "# main panel end", "# levers" and "# levers end" and between "# lining" and "# lining end" in [cockpit] of the plane file. Everything else in that file is edited by hand and stays.
 # Usage: python3 tools/cockpit_a320.py flugzeuge/a320.flugzeug
 # x right, y up, z to the back. Every surface that is smooth in reality is one loft, or several that share their border points and their tangent there (skin()).
 import sys, numpy as np
@@ -497,6 +497,29 @@ def panel():
         text('PFD', X(20), 31, 3); text('ND', X(98), 31, 3); text('PFD/ND', 60, 31, 2.4); text('XFR', 60, 35, 2.4); text('LOUD SPEAKER', X(25), 75, 2.4); text('CONSOLE/FLOOR', X(82), 75, 2.4)
         for x, y in ((20, 49), (98, 49), (22, 93)): put('arc', num(X(x), 1), y, 11.5, -2.2, 2.2, WH, .35); text('OFF', X(x)-9, y+14.5, 2); text('BRT' if y < 60 else 'MAX', X(x)+9, y+14.5, 2); put('knob', num(X(x), 1), y, 7.6, 14, 60, WHITE, 3, 1.5, 7.6, 3)
         put('circle', 60, 49, 8.2, '#0a0c0e', '#e8b58c', .5); put('knob 60 49 5.6 5 0 3 0 1.1 5.6 3'); text('BRT', X(100), 83, 2.2); text('DIM', X(102), 92, 2.2); text('OFF', X(100), 101, 2.2); put('toggle cabin', num(X(82), 1), 93, '-.8 13 5.6 0 0'); screws((8, 20), (112, 20), (8, 116), (112, 116))
+def levers():
+    note('thrust levers, levers of speed brake and flaps, engine switches, ribbed roll at the rear edge of the pedestal')
+    X, up, aft = A(1, 0, 0), A(0, .993395, .114747), A(0, -.114747, .993395)
+    def bar(c, e, n, secs, mat, side=1):  # sections along e: (distance, half width across, half depth along n, shift along n, shift across)
+        loft([c+e*h+np.array([X*(a*1.+dx)+n*(b+dn) for a, b in outline(2*w, 2*d, min(w, d)*.45, 3)]) for h, w, d, dn, dx in secs], mat, 3, .5)
+    for name, x, q in (('levL', -.02092, -1), ('levR', .02485, 1)):
+        put('mesh', name); P = A(x, .34663, -14.42585); a = .125; e, n = A(0, np.cos(a), np.sin(a)), A(0, -np.sin(a), np.cos(a))
+        bar(P, e, n, [(.098, .0125, .0175, 0, 0), (.112, .0125, .0175, 0, 0), (.1125, .0112, .0150, 0, 0), (.150, .0112, .0150, -.002, 0), (.152, .0104, .0140, -.002, 0), (.168, .0092, .0120, -.003, 0), (.176, .0068, .0080, -.004, q*.001), (.192, .0064, .0075, -.004, q*.002), (.207, .0080, .0095, -.003, q*.003)], SEAL)
+        c = P+e*.2140-n*.003+X*q*.0052; lathe(c-X*q*.0275, X*q, [(0, .010), (.0012, .0150), (.004, .0168), (.0500, .0168), (.0535, .0152), (.0545, .0105)], SEAL, 40, .3)
+        for h in (.0095, .0455): lathe(c-X*q*.0275, X*q, [(h, .0170), (h+.0012, .0170)], PLASTIC, 40)
+        lathe(c+X*q*.0268, X*q, [(0, .0068), (.0030, .0066), (.0042, .0050)], RED, 24)
+    put('mesh sbLev'); c = A(-.08213, .3855, -14.2358); tube([c-up*.02, c+up*.046], .0052, SEAL, 20); lathe(c+up*.040, up, [(0, .007), (.003, .0088), (.010, .0092), (.012, .008)], SEAL, 24)
+    bar(c, up, aft, [(.050, .0110, .0085, 0, 0), (.053, .0135, .0105, 0, 0), (.080, .0205, .0130, 0, 0), (.0835, .0208, .0132, 0, 0), (.0885, .0195, .0118, 0, 0), (.0905, .0150, .0085, 0, 0)], SEAL)
+    put('mesh flLev'); c = A(.08188, .3855, -14.2394); tube([c-up*.02, c+up*.078], .0055, SEAL, 20); lathe(c+up*.016, up, [(0, .0085), (.028, .0085), (.030, .0075)], SEAL, 24)
+    disc = lambda h, a, b, t: loft([superring(c+up*(h+z), X, aft, a*k, b*k, .9, 36) for z, k in ((-t, .10), (-t*.98, .80), (-t*.5, .97), (0, 1), (t*.5, .97), (t*.98, .80), (t, .10))], SEAL, 3, .3)
+    disc(.047, .0285, .0165, .0032); disc(.082, .0300, .0185, .0065)
+    for i, x in ((0, -.02465), (1, .02645)):  # metal stem, square black cap with its number
+        c = A(x, .40364, -14.30943); put('mesh cabin'); lathe(c-up*.001, up, [(0, .0092), (.0016, .0092), (.0030, .0078), (.0030, .0060)], SEAL, 28); put('mesh', 'mst%d' % i)
+        lathe(c, up, [(-.006, .0040), (.006, .0040), (.007, .0068), (.022, .0072), (.024, .0062), (.028, .0058), (.036, .0085)], METAL, 32, .5); k = Plane(c+up*.0445, 0); k.d, k.n = norm(aft*.94-up*.34), norm(up*.94+aft*.34)
+        pad(c+up*.0415, X, -k.d, .025, .017, .005, SEAL, .002, .0012); plate(k, -10.5, -7, 21, 14, 2.35, 4.4, None, False); put('fill 0 0 21 14 #101316'); put('frame .7 .7 19.6 12.6 #f6f7f2 .4'); text('ENG', 10.5, 4.6, 3.6); text(str(i+1), 10.5, 9.8, 3.8); put('face 0 0 21 14 0', 42)
+    put('mesh cabin'); c = A(.0004, .35741, -13.97888); g = np.linspace(-.55*np.pi, .75*np.pi, 53); r = [.0165+.0012*np.sign(np.sin(k*np.pi/2+.5)) for k in range(53)]
+    for x0, x1 in ((-.2035, -.0420), (.0420, .2035)): loft([[c+A(x, 0, 0)+up*np.cos(a)*b+aft*np.sin(a)*b for a, b in zip(g, r)] for x in (x0, x1)], LEATHER, 7, .8)
+    pad(c+A(0, .004, .0145), X, up, .080, .030, .003, METAL, .004, .001); pad(c+A(0, -.035, .0155), X, A(0, 1, 0), .080, .052, .003, METAL, .004, .001); lathe(c+A(0, -.030, .0185), aft, [(0, .009), (.003, .009), (.004, .006)], SEAL, 24)
 def fcu_sides():
     note('glareshield beside the FCU: chronometer, side stick priority, warnings')
     for e in (-1, 1):
@@ -627,6 +650,6 @@ def lining():
     shell(); room(); console(); both(stick); panel_sides(); footwell(); glareshield(); soffit(); trim()
     for q in (-1, 1): i = len(OUT); seat(q); lower(i, .13)
 def main(f):
-    s = open(f, encoding='utf8').read(); s = write(s, 'main panel', 'main panel end', lambda: (panel(), fcu_sides())); s = write(s, 'lining', 'lining end', lining)
+    s = open(f, encoding='utf8').read(); s = write(s, 'main panel', 'main panel end', lambda: (panel(), fcu_sides())); s = write(s, 'levers', 'levers end', levers); s = write(s, 'lining', 'lining end', lining)
     open(f, 'w', encoding='utf8').write(s); print(f, len(s), 'characters')
 if __name__ == '__main__': main(sys.argv[1])
