@@ -132,10 +132,11 @@ block('cowl details')
 note('covers, latches and openings of the fan cowl and the doors')
 Cs = lambda d, w: (AT[0] + (cowl(DZ + d) + .004) * math.cos(rad(w)), AT[1] + (cowl(DZ + d) + .004) * math.sin(rad(w)), DZ + d); Cq = lambda d, a: Cs(d, a / 1.09 * 360 / TAU)
 def cq(d, w, l, h, **o): cover(Cq, d, w / 360 * TAU * 1.09, l, h, .02, .006, **o)
-for w in (186, -6): cq(.75, w - 12, .30, .37); cq(.35, w + 14, .10, .10); cq(1.62, w + 34, .16, .16, step=.1); cq(1.62, w - 34, .16, .16, step=.1)
+for w in (186, -6): cq(1.04, w - (7.6 if w < 90 else -7.6), .25, .29); cq(.35, w + 14, .10, .10); cq(1.62, w + 34, .16, .16, step=.1); cq(1.62, w - 34, .16, .16, step=.1)
 outline(Cs, dense([(-.10, 268), (1.32, 268)], .15, False), .006, closed=False); outline(Cs, dense([(-.10, 272), (1.32, 272)], .15, False), .006, closed=False)
 for d in (.12, .42, .72, 1.02, 1.24): disc(3, Cq, d, 270 / 360 * TAU * 1.09, .045, .022, 10); cq(d, 270, .13, .085)
-Cv = lambda d, a: Cq(d, a); disc(3, Cv, .62, 212 / 360 * TAU * 1.09, .085, .060, 4); cq(.62, 212, .16, .12)
+oc = lambda d, v, o: (lambda w: (AT[0] + (cowl(DZ + d) + o) * math.cos(w), AT[1] + (cowl(DZ + d) + o) * math.sin(w), DZ + d))(v / 1.09 + rad(39))  # outlet of the oil cooler: bare frame, dark opening with a ramp behind it
+loft(85, [[oc(1.04 + .118 * a, .078 * b, .0045) for b in (-1, 0, 1)] for a in (-1, 0, 1)], open=1); loft(3, [[oc(1.04 + a, .058 * b, .0060) for b in (-1, 0, 1)] for a in (-.095, -.05)], open=1); loft(82, [[oc(1.04 + a, .058 * b, .0060) for b in (-1, 0, 1)] for a in (-.05, .02, .095)], open=1)
 block('fan')
 note('fan: 36 blades of titanium with twist, their ring of shrouds, hub and cone')
 S = [(.285, .150, 14, 58, .0150, .000, 0), (.36, .160, 27, 42, .0130, .000, .4), (.46, .172, 38, 29, .0110, .001, .6), (.56, .183, 46.5, 19, .0092, .002, .6), (.66, .193, 53, 12, .0076, .004, .4), (.77, .201, 58.5, 7.5, .0062, .006, 0), (TIP, .205, 62, 5, .0052, .008, -.6)]
@@ -425,15 +426,57 @@ Rs = lambda s, o=.006: (lambda z, y: (s * (hside(y, z) + o), y, z))
 GLY = dict(A=([(0, 0), (.36, 1), (.72, 0)], [(.14, .32), (.58, .32)]), I=([(0, 0), (0, 1)],), R=([(0, 0), (0, 1), (.42, 1), (.58, .88), (.58, .64), (.42, .50), (0, .50)], [(.36, .50), (.60, 0)]), B=([(0, 0), (0, 1), (.40, 1), (.55, .89), (.55, .65), (.42, .53), (0, .53)], [(.42, .53), (.60, .40), (.60, .12), (.45, 0), (0, 0)]),
   U=([(0, 1), (0, .20), (.14, 0), (.46, 0), (.60, .20), (.60, 1)],), S=([(.58, .86), (.44, 1), (.14, 1), (0, .86), (0, .66), (.12, .54), (.46, .46), (.58, .34), (.58, .14), (.44, 0), (.14, 0), (0, .14)],))
 GLY.update({'3': ([(0, .86), (.14, 1), (.42, 1), (.55, .86), (.55, .66), (.42, .53), (.20, .53)], [(.42, .53), (.57, .40), (.57, .14), (.43, 0), (.14, 0), (0, .14)]), '2': ([(0, .84), (.14, 1), (.42, 1), (.56, .86), (.56, .66), (0, 0), (.58, 0)],), '0': ([(.14, 0), (0, .16), (0, .84), (.14, 1), (.42, 1), (.56, .84), (.56, .16), (.42, 0), (.14, 0)],)})
+GLY.update(C=([(.58, .84), (.44, 1), (.14, 1), (0, .84), (0, .16), (.14, 0), (.44, 0), (.58, .16)],), D=([(0, 0), (0, 1), (.38, 1), (.58, .80), (.58, .20), (.38, 0), (0, 0)],), E=([(.55, 1), (0, 1), (0, 0), (.55, 0)], [(0, .53), (.45, .53)]), F=([(.55, 1), (0, 1), (0, 0)], [(0, .53), (.45, .53)]), G=([(.58, .84), (.44, 1), (.14, 1), (0, .84), (0, .16), (.14, 0), (.44, 0), (.58, .16), (.58, .48), (.34, .48)],), H=([(0, 0), (0, 1)], [(.58, 0), (.58, 1)], [(0, .53), (.58, .53)]), K=([(0, 0), (0, 1)], [(.56, 1), (0, .40)], [(.20, .60), (.58, 0)]), L=([(0, 1), (0, 0), (.50, 0)],), M=([(0, 0), (0, 1), (.36, .30), (.72, 1), (.72, 0)],), N=([(0, 0), (0, 1), (.58, 0), (.58, 1)],), O=GLY['0'], T=([(0, 1), (.60, 1)], [(.30, 1), (.30, 0)]), V=([(0, 1), (.32, 0), (.64, 1)],), W=([(0, 1), (.20, 0), (.42, .8), (.64, 0), (.84, 1)],), Y=([(0, 1), (.30, .48), (.60, 1)], [(.30, .48), (.30, 0)]), P=([(0, 0), (0, 1), (.42, 1), (.58, .88), (.58, .60), (.42, .47), (0, .47)],), Z=([(0, 1), (.56, 1), (0, 0), (.56, 0)],))
 WD = dict(A=.72, I=.0, R=.60, B=.60, U=.60, S=.58); WD.update({'3': .57, '2': .58, '0': .56})
 for s in (-1, 1):
     h, p, n = .235, 0, 0; tot = sum((WD.get(c, .1) + .24) * h for c in 'AIRBUS A320'); u0 = -9.95 if s < 0 else -10.95
     for c in 'AIRBUS A320':
         for st in GLY.get(c, ()): outline(Rs(s), dense([((u0 + p + a * h + b * h * .16) if s < 0 else (u0 + tot - p - a * h - b * h * .16), -.17 + b * h) for a, b in st], .10, False), .040, 2, closed=False)
         p += (WD.get(c, .1) + .24) * h
-    for z in (-2.3985, -1.3325): cover(Rs(s), z, .84, .53, 1.03, .11, .010); cover(Rs(s), z, 1.27, .13, .05, .01, .006)
+    for z in (-2.700, -1.870): cover(Rs(s), z, .84, .53, 1.03, .11, .010); cover(Rs(s), z, 1.27, .13, .05, .01, .006)
 cover(Rs(1), -7.70, -.50, 1.82, 1.24, .08, .012, step=.12); cover(Rs(1), 8.30, -.42, 1.60, 1.05, .08, .012, step=.12)
 for x, z in ((-.52, -1.32), (1.12, -1.32)): cover(Bs, x, z, .36, .32, .012, .022, 85); loft(3, [[(x + a, BELLY(x + a, z + b) - .010, z + b) for a in (-.165, 0, .165)] for b in (-.145, 0, .145)], open=1)
+def words(S, t, u, v, h, w, mat=3, d=1, mid=True):  # line of text: middle (or front edge) u, middle v; d: +1 runs along u, -1 against it
+    adv = lambda c: .34 if c == ' ' else WD.get(c, .60) + .26
+    tot = sum(adv(c) for c in t) * h - .26 * h; p = -tot / 2 if mid else 0
+    for c in t:
+        for st in () if c == ' ' else GLY[c]: outline(S, [(u + d * (p + a * h), v + (b - .5) * h) for a, b in st], w, mat, closed=False)
+        p += adv(c) * h
+def patch(S, mat, u0, u1, v0, v1, n=3, m=4): loft(mat, [[S(u0 + (u1 - u0) * i / n, v0 + (v1 - v0) * k / m) for k in range(m + 1)] for i in range(n + 1)], open=1)
+block('engine warnings')
+note('warnings on both sides of the fan cowls, KEEP AWAY on the turning doors; after a photo of a CFM56-5B on an A320')
+WD.update(C=.58, D=.58, E=.55, F=.55, G=.58, H=.58, K=.58, L=.50, M=.72, N=.58, O=.56, T=.60, V=.64, W=.84, Y=.60, P=.58, Z=.56)
+def cowlside(sx, side, o):  # surface: u along the plane, v around it in m, upwards; sx: which engine, side: +1 away from the hull
+    def S(u, v):
+        r_ = cowl(DZ + u) + o; w = v / 1.09; return sx * (AT[0] + side * r_ * math.cos(w)), AT[1] + r_ * math.sin(w), DZ + u
+    return S
+for sx in (1, -1):
+    raw('part eng' + ('R' if sx > 0 else 'L'))
+    for side in (1, -1):
+        A_, B_, C_ = (cowlside(sx, side, o) for o in (.0045, .0075, .0100)); d = -1 if sx * side > 0 else 1  # the letters run to the right for whoever stands beside the engine
+        n = 28; ring_ = lambda r0, r1, S, mat, u, v: loft(mat, [[S(u + r * math.cos(TAU * i / n), v + r * math.sin(TAU * i / n)) for i in range(n)] for r in (r0, r1)])
+        disc(1, A_, .56, -.47, .060, .060, n); ring_(.047, .060, B_, 89, .56, -.47)
+        disc(3, B_, .56, -.440, .0075, .0085, 10); patch(B_, 3, .545, .575, -.478, -.450, 1, 2); outline(B_, [(.551, -.476), (.551, -.512)], .010, 3, False); outline(B_, [(.569, -.476), (.569, -.512)], .010, 3, False); outline(B_, [(.541, -.452), (.541, -.486)], .006, 3, False); outline(B_, [(.579, -.452), (.579, -.486)], .006, 3, False)
+        outline(C_, [(.524, -.434), (.596, -.506)], .011, 89, False)
+        outline(B_, dense([(.655, -.41), (.690, -.78)], .06, False), .024, 89, False); patch(A_, 1, .710, 1.055, -.555, -.390)
+        F_ = [(.800, -.418), (.800, -.522)]; loft(89, [[B_(.800 - .044 * math.sin(TAU / 2 * k / 12) * q, -.47 + .052 * math.cos(TAU / 2 * k / 12)) for k in range(13)] for q in (0, 1)], open=1)
+        loft(89, [[B_(.835 + .062 * q, -.47 + e * (.004 + .046 * q)) for e in (-1, 0, 1)] for q in (0, .5, 1)], open=1); loft(3, [[C_(u, -.47 + e * h) for e in (-1, 0, 1)] for u, h in ((.797, .012), (.830, .013), (.850, .009), (.868, .001))], open=1)
+        t0 = .915 if d > 0 else 1.045; words(B_, 'WARNING', t0, -.418, .013, .0030, 89, d, False)
+        for k, l in enumerate(('STAND CLEAR OF', 'HAZARD AREAS', 'WHILE ENGINE', 'IS RUNNING')): words(B_, l, t0, -.454 - .024 * k, .0115, .0026, 3, d, False)
+        patch(A_, 1, .74, 1.08, -.80, -.70); words(B_, 'CAUTION', .91, -.722, .018, .0034, 3, d); words(B_, 'MAKE SURE THE FAN COWL DOORS', .91, -.750, .0112, .0024, 3, d); words(B_, 'ARE FULLY LATCHED WHEN CLOSED', .91, -.776, .0112, .0024, 3, d)
+    for n_, side, up_v in (('a', 1, 1), ('b', -1, 1), ('c', -1, -1), ('d', 1, -1)):
+        raw('part rev%s%s' % (n_, 'R' if sx > 0 else 'L')); B_ = cowlside(sx, side, .0060); d = -1 if sx * side > 0 else 1; v = .215 * up_v - .015
+        words(B_, 'PIVOTING DOOR', 1.86, v + .026, .010, .0022, 1, d); words(B_, 'KEEP', 1.86, v, .020, .0040, 1, d); words(B_, 'AWAY', 1.86, v - .028, .020, .0040, 1, d)
+block('wing marks')
+note('red marks of the way over the wing: edge line, two bent arrows from the exits, four arrows to the rear; after photos of an A321, same wing root')
+Us = lambda x, q: (x, WING.y(x, q, 1) + .006, WING.z(x, q))  # x and share of the chord
+def zs_(x, z): _, z0, c, *_ = WING.at(x); return (z - z0) / c
+Uz = lambda x, z: Us(x, zs_(x, z))
+raw('both'); outline(Uz, dense([(3.62, WING.z(3.62, .17)), (3.62, WING.z(3.62, .665))], .2, False), .075, 89, False)
+for x, z in ((2.62, -.28), (3.16, -.28), (2.62, .42), (3.16, .42)): loft(89, [[Uz(x + e * w, z + t) for e in (-1, 0, 1)] for t, w in ((-.13, .040), (.02, .040), (.0201, .095), (.13, .002))], open=1)
+for x0, x1, z in ((2.30, 2.75, -1.02), (2.95, 3.30, -1.18)):
+    P = [(x0 + (x1 - .13 - x0) * k / 4, z) for k in range(5)] + [(x1 - .10 + .10 * math.sin(TAU / 4 * k / 5), z + .10 - .10 * math.cos(TAU / 4 * k / 5)) for k in range(6)] + [(x1, z + .23)]; outline(Uz, P, .07, 89, False); loft(89, [[Uz(x1 + e * w, z + t) for e in (-1, 0, 1)] for t, w in ((.22, .095), (.36, .002))], open=1)
+raw('end')
 block('main door')
 note('door of the main well: from near the middle round to the side of the fairing, its outer corners are round')
 def belly_at(a, z, off=0):  # point of the fairing, a: 0 at the side, 1 below in the middle
