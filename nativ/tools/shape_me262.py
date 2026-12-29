@@ -108,6 +108,31 @@ both('part eng%', ['rings 62 seg=60 crease=.2'] + [nums(*ellip(z, cowl(z))) for 
 both('part fan%', *[blade([(.140, i * 2 * math.pi / 27, .62, .044, .0060, -1.685, .09), (.185, i * 2 * math.pi / 27, .80, .043, .0046, -1.685, .07), (.2285, i * 2 * math.pi / 27, .95, .042, .0032, -1.685, .05)], 74) for i in range(27)])
 # ---------------------------------------------------------------- moving parts
 both('hinge fi% W .62 1.60 .77', 'hinge fo% W 2.64 3.90 .77', 'hinge ail% W 3.95 5.9 .775 top=4', 'part fi%', 'skin W .58 1.61 3 .74 1 60 nose=.05', 'part fo%', 'skin W 2.50 3.92 4 .74 1 60 nose=.05', 'part ail%', 'skin W 3.93 5.91 5 .745 1 60 nose=.05', 'part sl%', 'skin W 2.63 3.54 3 0 .115 60', 'skin W 3.57 5.90 6 0 .115 60')
+# The real aircraft has no flap gauge: degrees are painted on top of the left inner flap (0 to 50, the 20 for take-off in red) and come out from under the wing. The mark at the edge of the wing, seen from the pilot's eye, is the angle
+FX, EYE = 1.36, (0, .765, -.37)
+def flaptop(x, n=14): # upper side of the flap from its nose to the rear, the same rule as nose=.05 in the game: height, z
+    r = []
+    for i in range(n + 1): c = .74 + .26 * i / n; k = max(0, 1 - (c - .74) / .05); m_, t_ = [(foil(x, c, s_)[1] - Y(x)) / C(x) for s_ in (1, -1)]; m_, t_ = (m_ + t_) / 2, (m_ - t_) / 2; r.append((Y(x) + (m_ + t_ * math.sqrt(max(1 - k * k, .02))) * C(x), LE(x) + c * C(x)))
+    return r
+def onflap(x, s): # s metres from the nose along that line, 1.3 mm above it
+    q = flaptop(x)
+    for a, b in zip(q, q[1:]):
+        l = math.hypot(b[0] - a[0], b[1] - a[1])
+        if s <= l or b is q[-1]: return (-x, lerp(a[0], b[0], s / l) + .0013 * (b[1] - a[1]) / l, lerp(a[1], b[1], s / l) - .0013 * (b[0] - a[0]) / l)
+        s -= l
+def emerges(d, x=FX): # where the line of sight over the rear edge of the wing meets the flap when it stands at d degrees
+    hy, hz = Y(x), LE(x) + .77 * C(x); e = foil(x, .76, 1); v = (e[1] - EYE[1], e[2] - EYE[2]); d *= D
+    side = lambda s: (lambda p: (lambda y, z: v[1] * (y - EYE[1]) - v[0] * (z - EYE[2]))(hy + (p[1] - hy) * math.cos(d) - (p[2] - hz) * math.sin(d), hz + (p[1] - hy) * math.sin(d) + (p[2] - hz) * math.cos(d)))(onflap(x, s))
+    return min((i * .0005 for i in range(400)), key=lambda s: abs(side(s)))
+DIG = {'0': '00 06 46 40 00', '1': '15 26 20', '2': '05 06 46 43 00 40', '3': '06 46 43 13 43 40 00', '4': '36 02 42 34 30', '5': '46 06 03 43 40 00'} # strokes on a grid of 4 by 6
+def paint(a, b, mat, h=.0016): # stroke on the flap: from, to (metres to the left as the pilot sees it, along the flap), half width
+    l = math.hypot(b[0] - a[0], b[1] - a[1]); t = ((b[0] - a[0]) / l * h, (b[1] - a[1]) / l * h); a, b = (a[0] - t[0], a[1] - t[1]), (b[0] + t[0], b[1] + t[1]); n = max(1, math.ceil(abs(b[1] - a[1]) / .003)); out = []
+    for i in range(n): p, q = [(lerp(a[0], b[0], k / n), lerp(a[1], b[1], k / n)) for k in (i, i + 1)]; out += quad(*[onflap(FX + u - o_[0], s + o_[1]) for (u, s), o_ in ((p, (-t[1], t[0])), (q, (-t[1], t[0])), (q, (t[1], -t[0])), (p, (t[1], -t[0])))], mat)
+    return out
+w('part fiL')
+for d in range(0, 60, 10):
+    s, m, n = emerges(d) + .004, 18 if d == 20 else 1, str(d); w(paint((0, s), (.075, s), m, .0028 if d == 20 else .0016)) # the numbers stand by turns left and right of their marks
+    for i, c in enumerate(n): u = .085 + i * .0155 if d % 20 else -.0208 - (len(n) - 1 - i) * .0155; g_ = [(u + int(q[0]) * .0027, s + (int(q[1]) - 3) * .0027) for q in DIG[c].split()]; w(*[paint(a, b, m, .0012) for a, b in zip(g_, g_[1:])])
 w('part elev'); both('skin T .10 1.79 5 .645 1 60 nose=.05')
 w('part rud', 'skin F .34 1.55 6 .645 1 60 nose=.05', 'foils 60 .645 1 upright=1', *FT)
 # undercarriage: the main legs fold inwards, the nose leg folds back

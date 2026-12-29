@@ -109,7 +109,7 @@ A part that has no `move` line is not drawn.
 ## Cockpit (`[cockpit]`)
 
 Written by a script, one line per knob, label or box (`plate` = a panel in millimetres, then `text`, `button`, `knob`, `toggle`, `screen` ...).
-`eye` is the head of the pilot, `hot NAME x y z radius` makes something clickable (`tools/fms_keys.py` worked these places out from the painted buttons for the flight computer: `mcFPLN`, `mcDIR`, `mcPROG`, `mcPERF`, `mcARR`, `mcEXEC`, `mcL0` to `mcR5`, `lnav`, `vnav`, `flch`, `hdgsel`, `hdghold`, `apnav`), `pane` describes the windscreen for rain, `wiper` the wipers.
+`eye` is the head of the pilot, `hot NAME x y z radius` makes something clickable (`tools/fms_keys.py` worked these places out from the painted buttons for the flight computer: `mcFPLN`, `mcDIR`, `mcPROG`, `mcPERF`, `mcARR`, `mcEXEC`, `mcL0` to `mcR5`, `lnav`, `vnav`, `flch`, `hdgsel`, `hdghold`, `apnav`; `gear` and `flaps` are levers that work both ways, `gearup`, `geardn`, `flapup` and `flapdn` push buttons that do only the one thing), `pane` describes the windscreen for rain, `wiper` the wipers.
 Without this section the plane can only be flown from outside. To get started, copy the whole section of a similar plane and move `eye` and the plane's nose so that they fit.
 
 `tools/cockpit_b748.js` shows how the cockpit of the 747 was made.
