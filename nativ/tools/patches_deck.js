@@ -1,7 +1,7 @@
 // See-through cockpit windows: holes in the hull shader, the flight deck behind them and the glass. Everything is off while uDk.x is 0: then the windows are painted as before. Meshes: core/deck.cpp, passes and uniforms: core/deck_gl.cpp
 module.exports = (R, programs) => {
   const S = R['shaders.js'], P = (a, b) => S.push([a, b]);
-  // uDk: open?, samples per pixel, how much the glass is glass and not paint (0 to 1: so the change with the distance is not seen)
+  // uDk: open?, samples per pixel, how much the glass is glass and not paint (0 to 1: so the change with the distance is not seen), height from which on the inside of the hull is replaced by the dark shell: bays and the lower deck stay as they are
   const DK = `uniform vec4 uDk;
 float dkR(float a,float b){ return min(min(a,b),.045-length(max(.045-vec2(a,b),0.))); } // two edges and a round corner between them
 float dkQ(vec2 p,int i){ vec2 v[4]=vec2[4](uG[i].xy,uG[i].zw,uG[i+1].xy,uG[i+1].zw), q=vec2(1e3); for(int k=0;k<4;k++){ vec2 e=v[(k+1)&3]-v[k]; float d=dot(p-v[k],normalize(vec2(-e.y,e.x)+1e-9)); q=d<q.x?vec2(d,q.x):vec2(q.x,min(q.y,d)); } return dkR(q.x-.015,q.y-.015); }
@@ -14,7 +14,7 @@ float deckD(int m,vec3 p,vec3 n){ float x=abs(p.x),y=p.y,z=p.z,w=-9.; // how dee
   // ---- hull: a window is a hole, and its inside around the cockpit is not drawn (that is the outer paint; the lining is in front of a dark shell)
   P('vec3 fc(vec3 n,vec3 v){', DK + 'vec3 fc(vec3 n,vec3 v){');
   P('vec3 white=vec3(.74,.75,.76), red=uBase, dark=vec3(.03,.045,.09);', `vec3 white=vec3(.74,.75,.76), red=uBase, dark=vec3(.03,.045,.09); float dkD=-9.;
-  if(uDk.x>0.&&(m==30||m==0)){ float D=deckD(m,vL,normalize(transpose(mat3(uModel))*N)); vec2 g=vec2(dFdx(D),dFdy(D)); if(m==30?vL.z<uG[13].x+1.:vL.z>uG[59].x&&vL.z<uG[59].y){ if(vUV.x<-8.&&dot(fn,vN)<0.) discard; dkD=D; float e=length(vec2(length(dFdx(vL)),length(dFdy(vL)))); g*=min(1.,e*2./max(length(g),1e-6));
+  if(uDk.x>0.&&(m==30||m==0)){ float D=deckD(m,vL,normalize(transpose(mat3(uModel))*N)); vec2 g=vec2(dFdx(D),dFdy(D)); if(m==30?vL.z<uG[13].x+1.:vL.z>uG[59].x&&vL.z<uG[59].y){ if(vUV.x<-8.&&vL.y>uDk.w&&dot(fn,vN)<-.5*length(fn)) discard; dkD=D; float e=length(vec2(length(dFdx(vL)),length(dFdy(vL)))); g*=min(1.,e*2./max(length(g),1e-6));
     if(D>-e*2.){ int n=int(uDk.y),c=0; for(int i=0;i<n;i++){ vec2 j=n==1?vec2(0):n==2?vec2(i==0?.25:-.25):vec2(i==0?-.125:i==1?.375:i==2?-.375:.125,i==0?-.375:i==1?-.125:i==2?.125:.375); if(D+dot(g,j)<0.) c|=1<<i; } if(c==0) discard; if(c!=(1<<n)-1){ cov=c; covA=clamp(.5-D/max(e,1e-5),.1,1.); } } } }`);
   // panes as angles: the last centimetre and a half of paint is the seal, black rubber, no longer the shine of the painted glass. Panes from corners have theirs already
   P('vec3 gN=vec3(0); float gR=0.;', `if(dkD>-.08&&uG[99].w<.5){ float e=length(fwidth(vL))*.5,k=smoothstep(-.014-e,-.014+e,dkD)*uDk.z; a=mix(a,vec3(.018),k); ro=mix(ro,.7,k); coat*=1.-k; } vec3 gN=vec3(0); float gR=0.;`);
@@ -48,8 +48,8 @@ const FS_DKG = GL_HEAD + GL_FRAME + GL_ATMO + GL_LIT + \`in vec3 vN,vRel,vL; in 
 ${DK}int cubeF(vec3 d){ vec3 a=abs(d); return a.x>=a.y&&a.x>=a.z?(d.x>0.?0:1):a.y>=a.z?(d.y>0.?2:3):(d.z>0.?4:5); }
 vec3 mir(vec3 R){ if(uEnvM.x>.5){ vec3 d=R; if(R.y<-.0005){ float t=min(max(vRel.y-uEnvM.y,.05)/-R.y,4000.); vec3 h=vRel+R*t; int f=cubeF(h-uEnvP[cubeF(R)]); d=h-uEnvP[f]; } vec3 w=fwidth(R); return textureLod(uEnvC,d,clamp(log2(max(uEnvM.z*max(w.x,max(w.y,w.z))*.5,1.)),0.,6.)).rgb; } vec3 s=skyCol(normalize(vec3(R.x,max(R.y,.01),R.z))); if(uHaze.z>.01) s=mix(s,uAmbUp.rgb*1.2,smoothstep(0.,1.,uHaze.z)*.6); return mix(uAmbDn.rgb,s,smoothstep(-.12,.10,R.y)); }
 float shOut(vec3 q){ if(uAcP.x<-.5) return cloudShadow(vRel+uCam.xyz); vec4 k=uShA*vec4((uModel*vec4(q,1.)).xyz,1.); vec3 c=k.xyz*.5+.5; return any(greaterThan(abs(c.xy-.5),vec2(.5)))?1.:textureLod(uShTexA,vec3(c.xy,min(c.z,.9999)-.0006),0.); }
-void main(){ int m=int(vM+.5); mat3 M=mat3(uModel); vec3 fn=M*cross(dFdx(vL),dFdy(vL)),vd=normalize(vRel),N=normalize(vN); if(dot(fn,vd)>0.) fn=-fn; bool back=dot(fn,vN)<0.; float D=deckD(m,vL,N*M),e=length(fwidth(vL))*.5;
-  if(uMd==0){ if(!back||D>0.) discard; o=vec4((uAmbUp.rgb+uAmbDn.rgb)*.0015,1.); return; }
+void main(){ int m=int(vM+.5); mat3 M=mat3(uModel); vec3 fn=M*cross(dFdx(vL),dFdy(vL)),vd=normalize(vRel),N=normalize(vN); if(dot(fn,vd)>0.) fn=-fn; bool back=dot(fn,vN)<-.5*length(fn); float D=deckD(m,vL,N*M),e=length(fwidth(vL))*.5;
+  if(uMd==0){ if(!back||D>0.||vL.y<uDk.w) discard; o=vec4((uAmbUp.rgb+uAmbDn.rgb)*.0015,1.); return; }
   if(D<-e||back!=(uMd==2)) discard; if(uMd==2){ o=vec4(0.,0.,0.,1.-uGl.w); return; }
   int b=vL.x<0.?3:0; vec3 G=N; if(m==30){ float bd=1e9; vec3 g=N*M; for(int i=b;i<b+3;i++) if(uPc[i].w>0.){ vec3 v=vL-uPc[i].xyz; float d=dot(v,v)/uPc[i].w; if(d<bd){ bd=d; g=uPn[i].xyz; } } G=normalize(mix(N,M*g,uG[99].w>.5?1.:.80*uDk.z)); } // the panes of airliners are flat or nearly so, the hull is not
   vec2 wv=texture(uNoise,vL.xy*.7+vL.z*.4).ba-.5; G=normalize(G+M*vec3(wv.x,wv.y,-wv.x)*.008); if(dot(G,vd)>-.02) G=N; float nv=clamp(-dot(G,vd),0.,1.),c5=pow(1.-nv,5.),f=.045+.955*c5,F=2.*f/(1.+f),nl=max(dot(N,uLight.xyz),0.),sh=nl>0.?shOut(vL+transpose(M)*uLight.xyz*.15):0.;
