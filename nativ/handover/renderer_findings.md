@@ -1,33 +1,36 @@
 # Renderer and shader: eight findings on the two airliners
 
-Branch `airliner-render`, begun at 4667346 ("Merge the Eurofighter corrected against photos"). An inspection of the A320 (`type=1`) and the 747-8 (`type=2`) listed eight defects of the renderer. All eight are worked on here. Only engine code and shader patches are touched, no plane file.
+Begun at 4667346 ("Merge the Eurofighter corrected against photos"). An inspection of the A320 (`type=1`) and the 747-8 (`type=2`) listed eight defects of the renderer. All eight are worked on here. Only engine code and shader patches are touched, no plane file.
 
 ## State
 
-Development was paused before the final checks could run. **No picture and no run of the finished program exists for items 2 and 3 in the way a player meets them (`surf=0`): they compile and their calculation is checked, but the game has not been started with them that way yet.**
+All eight items are checked on software OpenGL and ready to merge. Pictures were judged by eye and by comparing pixels with the main working branch; reference photos were not at hand for the last round.
 
-| Item | State | Merge as it is? |
+| Item | Commit | State |
 |---|---|---|
-| 1 teeth in the cockpit | fixed, seen in pictures | yes |
-| 2 cockpit light beside the game | written, calculation checked outside the game; fades, start and disk file never seen running | only after the checks below |
-| 3 shading outside beside the game | written; the path of the test commands (all at once) ran and its pictures look right; threads beside the game, fades and disk file never seen running | only after the checks below |
-| 4 turning fan | streaks gone, fine grain close up; only seen at idle speed | yes, grain is left |
-| 5 orange rays on the skin | fixed, seen in pictures | yes |
-| 6 line in white paint | horizon fixed, seen in pictures; grey belly of the livery is left | yes |
-| 7 white pixels | cause found and removed in the text of the shaders; the picture that showed it was not drawn again | after one picture (view up, A320) |
-| 8 cabin at night | changed, seen in a picture; afterwards made a fifth darker without looking again | yes, look once |
+| 1 teeth in the cockpit | `8931dbe` | verified: gone in the A320, 747 and Cessna, view up; the rest of the picture is the same |
+| 2 cockpit light beside the game, 3 shading outside beside the game | `88a7756` | verified, kept; one possible race removed, see below |
+| 4 turning fan | `5cef32a` | not good enough as it was: at 60 and 95 % N1 the blades showed a woven pattern of 4 x 4 pixels. Corrected: the resolve takes the mean over the cell. Seen at idle, 60, 95 % (747) and 95 % (A320) |
+| 5 orange rays on the skin | `709af77` | verified |
+| 6 line in white paint | `59cf96d` | verified; the grey belly of the livery is left (question for the owner) |
+| 7 white pixels | `14c8394` | verified in the view that showed it. A second cause was found: outside, the baked shading ran on beyond the corners of narrow triangles. Corrected (centroid, clamped); single pixels are now also gone at the wheel hubs of the Bücker and on the seat of the Eurofighter |
+| 8 cabin at night | `f960909` | verified, brightness left as it is: warm bright wall and ceiling, seats clearly darker, as one sees it in a lit cabin from outside |
 
-Items 1, 4 to 8 are commits of their own, items 2 and 3 are the last code commit together ("Unfinished state of the work on renderer"): leave that one out if the checks fail.
+How items 2 and 3 were checked (`surf=0`, software OpenGL, four cores):
+- First cockpit picture of the A320 (shaders already compiled): 10.0 s before, 2.1 s now, 1.8 s with the result on disk. The first frame is lit from the start (the guess), then two fades; no jump, nothing black. The 747 outside: wells and gear get darker over about a second, nothing jumps.
+- Cockpit light after the fade against all at once: A320 and 747 equal in every pixel; Cessna and Bücker equal but for single levels of noise that also lie over the sky (mean .07 and .24 of 255). Old program against new one with `q=0` and with `detail=0`, A320 cockpit: equal in every pixel.
+- Second start: files are read, not written again; the picture is the same but for a few pixels (numbers with 16 bits).
+- Byte changed, file cut off, empty, or filled with something else: worked out again, and the new files are the same byte by byte. Plane file changed: worked out again. Folder cannot be written: no crash, worked out at each start. Two processes at once with the same folder: files correct. End of the program while the threads work: six times, exit code 0.
+- Thread sanitizer: one complete run (Cessna outside: both calculations, upload, saving) without a report. All GL calls are on the main thread. By reading, one race was found and removed: a thread asking for more work could read the list of work while the main thread threw it away.
+- The number of ms in the message "cockpit light" counts from the moment the job was made, waiting included.
 
-Done: the finished Linux version compiles without warnings; pictures of A320, 747 and Cessna up to item 6 with GL error 0; `original.sha256` all OK. The browser version was linked with a state just before items 7 and the last small change; it was never started.
+Regression: seven planes, cockpit and outside, day and night, and `q=0`, `detail=0` (A320 cockpit, 747 outside). Differences: soft instead of sharp reflections in paint (item 6, up to a few levels on fuselage and fin), windows at night (item 8), fans (item 4), edges in the cockpit (item 1), edges of small parts outside and the vanished single pixels (item 7). Nothing else.
+`--check`: 52 programs, GL error 0. `functest.sh` for a320 and b748: PASSED. `original.sha256`: all OK.
 
-Not done, in this order:
-1. `build/linux/flugsimulator --check` with the finished state.
-2. A run with `surf=0` for the 747 outside (`cam=2 secs=5 slow=1`) and the A320 in the cockpit (`cam=0`), each twice with the same settings folder: no crash, both messages appear, the second run is fast, files in `Berechnet/`.
-3. The click and switch comparison of A320 and 747 (old against new, `hot=1`): nothing in controls was touched, but it was not run.
-4. All seven planes, cockpit and outside, day and night, and `q=0`, `detail=0`.
-5. `node tests/web.js`, and a real graphics card: frame rate during the calculation, cost of items 1 and 4.
-6. The time until everything is visible, before and after.
+Browser version: `make web` with Emscripten 3.1.6 builds; in Chromium with software rendering all 52 programs compile, GL error 0. A320 outside and Cessna cockpit were run with `surf=0`, no error, lit from the start; the end of the calculation in slices was not waited for there. Built natively with `-DSLICED`, the A320 cockpit is equal in every pixel to the version with threads. A dotted light line on the blue cowl of the A320 in the browser was there before these changes.
+
+Not checked: a real graphics card (frame rate during the calculation, cost of items 1 and 4), macOS, Windows, a browser with a real graphics card.
+Left over: at 95 % N1 very faint waves can be found in the blades when the picture is enlarged.
 
 ## Looking at things
 
@@ -37,6 +40,7 @@ Build: `cd nativ && make linux` (needs clang and the development packages named 
 - Outside with a free camera in the axes of the plane: `--shot out.bmp jet=1 wx=heiter hour=.. achdg=.. ac=30 agl=160 n=2 q=1 w=900 h=600 fov=.. gear=.. cx= cy= cz= tx= ty= tz=` (camera, target; x right, y up, z back). `n1=95` sets the fan speed.
 - Many pictures in one process: `list=file`, one line `picture.bmp key=value ...` each.
 - `surf=0` (new, both commands): the light in the cockpit and the shading outside are worked out as in a real flight. Without it the test commands wait until they are complete, which hides everything items 2 and 3 are about. The console then says when they are complete ("cockpit light: .. ms", "shading outside after ..").
+- `film=<n>` (`--fly`): every nth picture as `out.bmp.<number>.bmp`, to see fades. With `slow=1` the console says how long each picture took.
 - Browser: `make web` (Emscripten 3.1.6 is enough), `node tests/web.js <dir> build/linux/flugsimulator` compares browser and native pictures.
 
 ## The items
@@ -66,13 +70,12 @@ Build: `cd nativ && make linux` (needs clang and the development packages named 
 - Disk (`bakecache.cpp/.h`): `Berechnet/<plane>-aussen` and `-cockpit` in the folder of the settings. The key holds the text of the plane file, version of the program, quality and detail setting, and there is a checksum. One file per plane and kind, the next one replaces it. Not in the browser, and not in the test commands without `surf=0`. Pitfall: the version is the number of commits, so while changing the calculation without committing, delete the folder.
 - Not one ray is counted differently, but `mend` adds the neighbours in another order, so the last digit can differ.
 
-- The new time until everything is final has not been measured in a real run. With all at once on four busy cores the calculation took 3.8 s for the A320 and 11.4 s for the 747 (before, on one core: about 8 s and 23 s on the same machine).
 
 ### 4. The turning fan of the 747 broke into parallel streaks
 - Seen: `--shot jet=2 wx=heiter hour=12.2 achdg=135 ac=30 agl=160 n=2 q=1 w=900 h=600 fov=28 cx=12.8 cy=-2 cz=-12 tx=11.93 ty=-2.45 tz=-8`: four parallel lines in each blade.
 - Reproduced. Cause: `drawFan` draws the fan four times, one moment for each sample of the pixel.
 - Changed: 16 moments. The four pixel blocks (2 x 2 pixels each) of a cell see four different sets of four. They lie evenly over the turn while the shutter is open, at most over the gap between two blades; what it turns further is added in whole gaps, which blurs only the spiral on the spinner.
-- What is left: the streaks are gone, but close up a fine grain of 4 x 4 pixels shows in the blades. Blocks instead of single pixels were chosen because the shader needs slopes over 2 x 2 pixels and leaves early. A real disc with the mean brightness over the angle would have no grain; not tried.
+- That alone left a woven pattern of 4 x 4 pixels, plain at higher speeds. So the samples of the fan are marked (alpha 8 for blades, 64 for the spinner when it turns fast), and the resolve (`FS_RSV`, patched in `patches_surface.js`) gives each the mean of all samples marked alike in 4 x 4 pixels. Every one of the four sets occurs equally often there, so nothing of the pattern is left. Costs 64 lookups per pixel, only on the fan. Blocks instead of single pixels were chosen because the shader needs slopes over 2 x 2 pixels and leaves early.
 - Cost: the triangles of the fan 16 instead of 4 times; about as many shaded pixels as before because the shader leaves at once in the others. Not measured on a graphics card. In the browser the fan stays sharp as before (it cannot choose the samples).
 
 ### 5. Orange rays from the cabin windows over the outer skin
@@ -91,6 +94,7 @@ Build: `cd nativ && make linux` (needs clang and the development packages named 
 - Reproduced: not at that place, but at pixel 285,68 of the A320 view up (`ly=1.0 lx=-.25`), on the sun visor. A shader that painted numbers that are none (NaN) in colours showed that the reflection was the one.
 - Cause: `pow(1.-max(dot(N,V),0.),5.)`. Where a surface faces the camera exactly, the product can be a hair above 1. The power of a negative number is no number, `min(c,60)` makes 60 of it, and the glow does the rest. That is why it was always one pixel, on any material.
 - Fixed at the source in all shaders (last patch in `patches_surface.js`: every such base is at least 0; it complains when it no longer finds them).
+- Second cause, outside only: `vOp`, `vOm` (open part of the sky per corner) were not `centroid`. In a pixel at the edge of a narrow triangle they were taken beyond its corners, and a share above 1 gave a white pixel, on the 747 for example at pixel 203,135 of 600 x 400 (`jet=2 hour=12.2 achdg=135 fov=40 gear=1 cx=12 cy=-4.4 cz=-9 tx=5 ty=-3.6 tz=0`). Now `centroid`, and held between 0 and 1.
 
 ### 8. Cabin at night evenly bright
 - Seen: view of item 5 with `hour=22.5`.
@@ -110,7 +114,7 @@ Build: `cd nativ && make linux` (needs clang and the development packages named 
 The change that makes the cockpit windows see-through from outside works on `renderer.cpp/.h`, `cabin.cpp`, `cabin_gl.cpp`, `app.cpp`. Lines touched here in these: `renderer.cpp` one (the call `surfaceTick` became `bakeTick`), `renderer.h` three, `app.cpp` two (`surf=`), `cabin_gl.cpp` the functions `tex3`, `cabinGrid` and one line each in `cabinShadow` and `cabinDepth`. If the other change calls `cabinGrid`, it needs the second argument now.
 
 ## Next
-The checks above, then the grain of the fan (item 4), then shadows between the seats of the cabin if wanted.
+A look on a real graphics card. Then shadows between the seats of the cabin if wanted.
 
 ## Open question for the owner
 The A320 has a grey belly with a hard edge at a height of -0.60 m (`tailband`). Is that wanted, or should the belly be white like the rest? That would be a change of the plane file.
