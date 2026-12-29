@@ -19,7 +19,7 @@ Each window has an edge of its own: the outline is found on the skin itself, a b
 
 They lay 10 to 20 cm too high and were bands of equal height. They are polygons now, like those of the A320 (`pane1` to `pane3` in `[paint]`): the corners of the openings in the flight deck (`W` in `tools/flightdeck_b748.py`) moved straight out along the normal of each pane until they meet the hull (4 to 6 cm). `cockpit` went from `-29.3 -29.7 3.72 4.17` to `-29.1 -29.7 3.50 4.08`; the angles in `panes1` and `panes2` are only a fallback. Heights on the hull: windscreen 3.67 to 4.09, second window 3.51 to 4.11, third 3.47 to 4.11. If `W` is changed, work these corners out again.
 
-One line outside `[paint]` had to change as well: `hull H` has `seg=144 ... step=.18` instead of `seg=72 ... step=.35`. The windows lie on the hull, and on facets 35 cm long their straight edges had kinks of several degrees, plain to see from 3 m. 80,788 triangles more; the shape is the same curve. It is a commit of its own.
+One line outside `[paint]` had to change as well: `hull H` got `seg=144 ... step=.18` instead of `seg=72 ... step=.35`. The windows lie on the hull, and on facets 35 cm long their straight edges had kinks of several degrees, plain to see from 3 m. 80,788 triangles more; the shape is the same curve. Since then the option `fine=` does this only around the windows and the rest is coarse again.
 
 ## How it works
 
@@ -87,11 +87,11 @@ The 747's painted windows also let the sun into the flight deck, so the light in
 
 ## Left to do, most visible first
 
-1. 747: the breaker panel behind the right seat glows as a whole at night, because its paint is lighter than the limit of `letterglow` in the plane file. It does so in the pilot's view too; through the third window it is the brightest thing in a dark flight deck.
+1. (Done: the breaker panel of the 747 no longer glows as a whole.)
 2. A320: the dark piece under the outer end of the glareshield, never meant to be seen from in front, shows in the lower outer corner of the windscreen as a flat grey sheet.
 3. The wipers are missing from outside (those of the pilot's view lie behind the outer glass and are left out).
 4. The third window of the 747 keeps a faint bend at the middle of its rear edge seen from close in front.
-5. 747 from below: along the crease between the decks a row of single pixels is a little lighter than the skin; faintly there before, a little stronger now.
+5. (747, row of lighter pixels along the crease between the decks: not found again with the coarser hull.)
 6. The 747's windows were compared with one outside photo only, on which they are covered: the width of the posts between them (15 to 20 cm, from the flight deck photos) is not confirmed from outside.
 7. Try it on a real graphics card.
 

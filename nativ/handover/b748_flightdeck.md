@@ -26,7 +26,7 @@ The flight deck on top of the rebuilt outside of the plane (same plane file). Fi
 
 `tools/cockpit_b748.js` is out of date for the whole cockpit now; do not use it.
 
-Engine changes, all documented in `flugzeuge/FORMAT.md`: the colour lines above, `letterglow`, `floodstrip`. `core/glass747.cpp` (747 only): radio windows with "VHF L 118.300" and a standby line, smaller transponder digits, running stopwatch "ET mm:ss" at the bottom of the navigation display.
+Engine changes, all documented in `flugzeuge/FORMAT.md`: the colour lines above, `letterglow`, `floodstrip`. `core/glass747.cpp` (747 only): radio windows with "VHF L 118.300" and a standby line, smaller transponder digits; later the whole layout, see the third round.
 
 ## Finished
 
@@ -34,11 +34,11 @@ Seen in pictures from the captain's eye in every direction and from several othe
 
 - Instrument board, mode control panel, display controls, gear panel, standby instrument, flight computers, levers, aft stand, overhead panel in three columns, glareshield, columns, yokes, pedals (first round).
 - **Windows, posts, ceiling and side walls in the size of the photos (second round).** The deck had been laid out with the room of another airliner: windscreen 0.80 m high, ceiling and side walls up to 25 cm outside the hull. Now the openings lie on the hull where the photos show them (see "Windows"), the overhead panel hangs just behind the frame of the windscreen and rises to the back, breaker panels follow behind it, the ceiling slopes from there to the windows.
-- Side walls: tan ledge with two rows of air holes and the plate for charts, one cream wall from the board to the rear wall, loudspeaker, round air outlet, tiller over its blue-grey plate, hand microphone, folded table, pocket with manuals, long trough, low box with air slots along the floor, tray with two wells, headset on the rear post, counter with a breaker cabinet and a torch behind the pilots. Oxygen box, map case and the torch on the console are gone.
+- Side walls: tan ledge with two rows of air holes and the plate for charts, one cream wall from the board to the rear wall, loudspeaker, round air outlet, tiller over its blue-grey plate, hand microphone, folded table, pocket with manuals, long trough, low box with air slots along the floor, box with a cup well and a square well, headset on the rear post, counter with a breaker cabinet and a torch behind the pilots. Oxygen box, map case and the torch on the console are gone.
 - Pilots' seats: tan shell with straight edges and a dark bar on top, cushion with the cut-out for the column, armrests folded up beside the back, headrest between two tan arms, pedestal, rails bent outwards in front, lever box, hand wheels, pouch for the life vest, belts.
 - Glareshield whose ends sweep down and back along the windscreen, leather; knobs and handle under the frame of the windscreen, track for the sun visors.
 
-Removed because the 747-8 does not have it: round clocks on the board (time of day is now only visible as arrival times on the navigation display and in the flight computer), stabiliser trim scales beside the thrust levers (value is on the engine page), handles on the window posts, tiller wheel on the console, digital window for rudder trim and fuel to remain, breaker rows below the light switches; big dark sun visor plates (no photo shows them stowed).
+Removed because the 747-8 does not have it: round clocks on the board (time of day: see the third round), stabiliser trim scales beside the thrust levers (value is on the engine page), handles on the window posts, tiller wheel on the console, digital window for rudder trim and fuel to remain, breaker rows below the light switches; big dark sun visor plates (no photo shows them stowed).
 Added click zones: `clr` and `rcl` (CANC, RCL on the display select panel).
 
 ## Windows
@@ -82,27 +82,35 @@ Scale: a display with its frame is taken as 209 mm wide (assumption, everything 
 Colours: panels mid brown; posts, sills and rails lighter tan; side walls light grey (2) to cream (1, 4, 5); glareshield dark grey-brown, not black; column and yoke very dark olive brown, half gloss; knobs cream; carpet purple-grey; seat backs tan shells, tweed at the sides, sheepskin on cushion and back, headrest dark grey-blue or grey-brown leather. The fleece look of the seat covers is right for the real aircraft.
 Tiller: a crank with a round grip on the side wall below the window, over a leaf-shaped blue-grey plate (1, 2, 4, 5).
 
-## Differences not yet corrected, in priority order
+## Third round: what changed
 
-1. (Done: the painted windows of the hull lie where those of the flight deck are.)
-2. Display content (`core/glass747.cpp`): the real upper engine display is emptier, bars start at the top left in groups of four, amber list at the right, gear and flaps at the lower right (overhead_2). Navigation display shows range and map boxes at the top, radio data in green at the bottom.
-3. Overhead panel: the small lamps are lit amber when systems are off (5); names of several switches from knowledge of the type. The breaker rows are evenly filled, real ones have gaps and coloured collars (4).
-4. Aisle stand flood light: real aircraft have one of its own (night_1); here the stand gets only what falls off the board. Lettering on its dark keys is lit from behind only weakly.
-5. The 747-8 has either the tray with two wells (2, built) or a square screen on a sloping box (1) beside the pilots.
-6. Headrest: the window in its back is only drawn as a frame, the real one is a hole (4). Placards on the seat backs show lines instead of text. The seams of the upholstery are missing.
-7. Windscreen posts have no visible screws and no profile of the second frame behind them (4 shows two parallel ribs); green rubber and yellow edge of the panes (4, 5) are black here.
-8. Sun visors, reading lamps and escape hatch are guesses in detail.
-9. Seats of the observers are of the old kind.
-10. Rear wall, doors and rear ceiling: no usable photo. Everything there stays a guess.
+- **Displays** (`core/glass747.cpp`) laid out after `b747_flightdeck_overhead_2` (D-ABYL, a 747-8, all four upper screens lit), `b747_flightdeck_overhead_1` and `b747_flightdeck_1`; the lower engine page after `b747_flightdeck_night_1` (747-400). Navigation display: boxes with range and kind of map beside the heading, no range arcs (a tick half way up), radio data below in green with white numbers, RNP, ANP and GPS below, map choices (ARPT, STA, WPT, TERR) at the left. Engine page: tubes with a round foot, engines in four even columns, messages at the top right, GEAR box with its label below, stabiliser scale with green take-off band, weights and temperatures in the lower right. Flight display: 51 pixels for 10 degrees, compass segment with the selected heading inside it. Everything shown before is still shown; stabiliser, gross weight and air temperature moved from the lower to the upper engine page.
+- **Time of day:** the real 747-8 has it on the navigation display, upper right, below next point, arrival time and distance: hours, minutes and seconds in white, "UTC" in blue. Seen on both navigation displays of `b747_flightdeck_overhead_2` and `_overhead_1`. Built there, driven by the clock of the game. `b747_flightdeck_1` and `_2` show other pages on these screens and no clock on the board. The stopwatch of the CLOCK button (`chrono`) runs on the line below as CHR; that button and stopwatch belong together there is known of the type, the exact place of the stopwatch is a guess (no photo shows it running).
+- **Lining** light grey (`inside1 .45 .438 .405`), judged against the brown of the board on `b747_flightdeck_2`; posts a little darker and less orange. On `_overhead_1` the ceiling looks darker and warmer under its lamps; no photo shows the ceiling of a Lufthansa aircraft in daylight.
+- **Aisle stand at night:** `floodspot`, a lamp in the overhead panel, on the knob of the flood light. It throws no shadows.
+- **Overhead panel:** SYS FAULT, ENG PUMP PRESS, GEN CONT OFF and bleed ENG OFF are amber while the engines stand still (cells `oOFF`, `oPRESS`, `oSYS_FAULT`), and in the lamp test. The other small lamps stay dark. Breaker rows with gaps and coloured collars.
+- **Breaker panel behind the right seat** painted darker than the limit of `letterglow`: only its lettering glows. White placards lie in the lowest strip of the art picture, from which nothing glows (fourth number of `letterglow`).
+- **Seats:** both observers' seats are of the kind of the pilots' seats without the cut-out; recess at the back of the headrests, piping, readable placards (text of `b747_flightdeck_4`, a 747-400), cushions in the taupe of `_2` and `_overhead_2`. The second observer's seat was standing in the counter; it stands 0.86 m left of the middle now, in front of the rest compartment door.
+- **Posts** with two ribs and bolts, green edge and yellow sealant of the panes (`_4`, `_5`). Beside each pilot a box with cup well and square well (`_2`).
+- **Rear wall**, from knowledge of the type, not from a photo: panels that open when the pressure falls, joints, axe, smoke hood box, brown door frames.
+- **File:** `both()` writes the right half only; `mark` and `again` in the plane file mirror it. 3.2 MB became 2.5 MB. 586,626 triangles.
 
-Labels that are guesses: display select panel (ENG, STAT, ELEC, FUEL, ECS, FCTL, HYD, DRS, GEAR, INFO, CHKL, CANC, RCL), flap limit speeds, call sign plate "BR-FK", names on breakers, right half of the ground proximity strip, where the stopwatch is shown.
+## Still open, in priority order
+
+1. The third flight computer on the aisle stand shows the same page as the other two; the real one often shows ACARS or maintenance pages.
+2. Sun visors, hatch, doors and rear ceiling: no usable photo, everything there stays a guess.
+3. The tray (`_2`) exists beside a square screen on a sloping box (`_1`); the tray is built.
+4. The lamp over the aisle stand shines through the grips of the thrust levers (no shadow).
+5. The display frames have no reflections of the screens' dark blue backlight that the photos show.
+
+Labels that are guesses: display select panel (ENG, STAT, ELEC, FUEL, ECS, FCTL, HYD, DRS, GEAR, INFO, CHKL, CANC, RCL), flap limit speeds, call sign plate "BR-FK", names on breakers, right half of the ground proximity strip.
 The knob NO SMOKING stands beside SEATBELTS so that the switch stays reachable; on D-ABYA only SEATBELTS is there, a 747-400 (5) has both. The flood light is only on the overhead panel (GLARESHIELD FLOOD) and by its key.
 
 ## How to work on this
 
 - `cd nativ && python3 tools/panels_b748.py flugzeuge/b748.flugzeug && python3 tools/flightdeck_b748.py flugzeuge/b748.flugzeug`, both write only between their marks. Needs numpy. Then `make -j2 linux`.
 - Both scripts use the same own coordinates: floor y 0, eye (-.55, 1.24, -14.02), offset (0, 2.69, -16.14) to the plane. `W` in `flightdeck_b748.py` holds the corners of the windows; the script writes the `pane` lines for the rain from them. `OHC`, `OHL`, `SL` and `glip()` there place the overhead panel and the light panels of `panels_b748.py`; run that script first, then `flightdeck_b748.py`. The shape of the board's upper edge exists in both (`board()` and `bedge`); the stand's slope as well (`A0`, `B0` and `stand()`). Change them together.
-- The art picture is 4096 x 4096 and 82 % full; `place()` finds free room, large panels are reserved first in `BIG`. The panels of `flightdeck_b748.py` keep fixed places.
+- The art picture is 4096 x 4096 and 86 % full; `place()` finds free room, large panels are reserved first in `BIG`. The panels of `flightdeck_b748.py` keep fixed places.
 - One picture: `build/linux/flugsimulator --fly out.bmp type=2 scen=2 cam=0 wx=0 wind=0 turb=0 secs=.01 w=960 h=540 hour=12.5 ly=-.3` under `xvfb-run -a`. `--fly x.bmp list=FILE` with one picture per line saves most of the time. `flood` and `dome` keep their value from one line of the list to the next: set them in every line. Do not combine `list=` with `plane=` for the same plane: from the second line on the old plane or black displays appear. Build the plane in instead.
 - To stand where a photographer stood, change `eye` in a copy of the plane file and load it with `plane=`. Used: middle behind the seats (0, 4.0, -29.4) for photo 3 and 2, (0, 4.45, -29.05) with `zoom=-.6` for photo 1.
 - After copying an older plane file back, `touch` it, otherwise `make` keeps the old one.
@@ -110,6 +118,4 @@ The knob NO SMOKING stands beside SEATBELTS so that the switch stays reachable; 
 
 ## Questions for the owner
 
-1. Which cabin colour: light grey walls as on the Lufthansa aircraft (2) or cream as on the test aircraft (1)? The file now has a light cream-grey in between.
-2. Square screen or tray with two wells beside the pilots? Both exist on real 747-8s; the tray is built.
-3. Is it acceptable that the time of day is no longer shown on a clock?
+None at present. Decided: light grey walls, the tray, time of day as on the real aircraft.

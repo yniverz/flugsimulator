@@ -35,9 +35,9 @@ Landing (autoland, runway 07, about 5 degrees nose up, 210 ft/min): both bogies 
 
 ### May look wrong, known
 - The stowed wheels of wing and body gear overlap inside the well by about half a metre. From below the wheels of the wing gear cover it. How they are packed in reality is not known.
-- The brake hoses of the wing gear end at the fork and do not follow the tilted bogie; the arm that holds the bogie exists twice and changes over at 0.55 m height.
+- The arm that holds the bogie exists twice and changes over at 0.55 m height.
 - Polished pistons look black because they mirror the dark underside.
-- The renderer draws one landing light for the whole plane, at `[lights] landing` (nose leg). The lamps in the wing root glow, but the beam and the big glare come from the nose. More than one `landing` line would need a change in `core/renderer.cpp`.
+- The beams of the landing lights have no shadows.
 - Fuselage behind the wing root in grazing sun: jagged edge of the shadow (shadow map, not the plane).
 
 ### Engine changes this plane needs (all documented in FORMAT.md, no other plane uses them)
@@ -51,6 +51,13 @@ Landing (autoland, runway 07, about 5 degrees nose up, 210 ft/min): both bogies 
 - `--check` 52 programs, `original.sha256` unchanged, the script gives the committed file.
 
 After merging, `server/traffic.wasm` has to be rebuilt as after every change of a plane file.
+
+### Added in the last round
+- `finishmore .9 1 1` in `[paint]`: exhaust plug blue and violet in front, brown and gold behind (`nozzle_1`, `_3`, `_5`); the metal edges of the fan blades are pieces of their own (`sheath()`), 68 mm wide from root to tip (`intake_fan_1`); the plane no longer mirrors its own wing sharply in the flank. That mirror image was the white patch seen from the front.
+- `landingwing` in `[lights]`: the landing lights shine from both wing roots. `landing` on the nose leg is the taxi light: a third as bright, only with the switch TAXI and the gear out. Runway turn-off lights still cast no beam.
+- Brake hoses go from the piston to the pin of the bogie and on along the beam, so they follow it.
+- `hull H` has 72 points around and segments of 0.35 m again, with `fine=-31.2,-29.2,.10` at the cockpit windows (twice the points around, segments of 0.10 m). 66,778 triangles less than with 144 points everywhere. The row of lighter pixels at the crease between the decks was not found again.
+- 1,038,442 triangles (1,061,968 before the round), 451,816 of them outside.
 
 ## 2. Findings of the independent review for the 747
 1. "The two body gear legs end in a grey collar on a closed belly; no well, no opening, no door." **Done** (openings, well, doors).
@@ -110,16 +117,15 @@ Side struts from the collar up and outwards, one drag stay in front with a small
 - Grey belly begins at y -1.4.
 
 ## 4. Not yet corrected, in priority order
-3. **Heat colours of the plug**: need a material whose colours run the other way (blue in front, gold behind). `tools/patches_surface.js`, material 73: a term like the one of 72 with `1.-s`, amount small. Affects the A320 plug too; make it optional.
-4. **Leading edges of the fan blades**: the bright strip of material 75 is measured along z, so it gets narrow near the tip; in the photos it is equally wide from root to tip.
 5. **Small things on belly and cowl**: writing and notices, latch lines of the cowl, drain mast. Place of the rear cargo door, the bulk door and the covers below is by what is known of the type, not measured; the front cargo door is measured (`b747_low_sun_dark_sky_1`: z -23.45 to -20.75, y -2.4 to -.2).
 8. **Blanked windows** beside the doors: no statement for it in `[paint]` yet.
-9. **Hoses and bogie**: brake hoses that follow the bogie, pressure lines with blue clips, notices, box on the front of the wing gear leg.
+9. **Small parts of the gear**: pressure lines with blue clips, notices, box on the front of the wing gear leg.
 11. **Nose gear of the 747-8**: no close photo. Taxi and turn-off lights, door shapes, steering jacks to be checked.
 13. **Tail**: not compared closely; no photo of the tail cone, APU outlet, stabiliser root. The only rear view (`b747_low_sun_2`) is a 747-400.
 15. **Tread and side wall**: about six grooves in the photos, four in the shader; lettering on the side wall.
 
-16. **Cockpit windows on the hull** (shared with the flight deck, not changed here). Measured in `b747_low_sun_dark_sky_1` with the solved camera, good to 0.1 m in height and only 0.5 to 1 m along z: lower edge y 3.50 to 3.56, upper edge 4.25 to 4.36, rear end about z -28.8. The game has 3.72, 4.17 and -29.3 (`[paint] cockpit`). So the band of windows is about 0.75 m high on the photo and 0.45 m in the game. The windows wear covers with taped edges on that photo, the glass itself is a few centimetres smaller on every side. Needs a second photo before anything is changed.
+16. **Rear edge of the third cockpit window** (`pane3`): bends by at most 12 mm in its middle (worked out from the skin). The painted panes are straight in the chart angle / height, not on the curved skin; a corner more does not help because it would have to point inwards. Needs the panes in their own plane in shader, `glazed()`, `OPEN()` and `windowAt` together. The same rule makes 30 mm at the upper and 44 mm at the lower edge of the windscreen.
+17. **Panel lines at a grazing angle**: strips 1 to 1.6 cm wide still break up from far away.
 
 Stays a guess: size and packing of the wells, angle by which the gear axis is turned (18 degrees; between 10 and 25 fit the photo), path of the folding links, chord share of the flaps (inner .765, outer .705), how far they travel, cascades, everything inside the wing opening.
 
