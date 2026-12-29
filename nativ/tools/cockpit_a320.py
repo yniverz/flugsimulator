@@ -98,15 +98,15 @@ class Window:
         b, q = s.border(), s.ring(RL); rows = [s.at(b), s.at(b+(q-b)*.06), s.at(b+(q-b)*.97), s.at(q)]
         for t in np.linspace(0, np.pi/2, 6)[1:]: rows.append(s.at(s.ring(RL*(1-np.sin(t))), RL*(1-np.cos(t))))
         rows.append(s.at(s.ring(0), .020)); rows.append(s.at(s.ring(0), .0355)); loft([m(r) for r in rows], LINING, 0)
-        bead = [(.001, .034), (-.002, .0325), (-.005, .034), (-.0072, .0375), (-.0082, .042), (-.0085, .046), (-.007, .056), (.0, .070)]
+        bead = [(.001, .034), (-.002, .0325), (-.005, .034), (-.0072, .0375), (-.0082, .042), (-.0085, .046), (-.007, .050), (.0, .052)]
         loft([m(s.at(s.ring(a), z)) for a, z in bead], SEAL, 0, .2)
-        loft([m(s.at(s.ring(-.004)[::2], .070)), m(s.at(b[::2], .070))], DARK, 0, d=3)  # outer edge of the wall
+        loft([m(s.at(s.ring(-.004)[::2], .051)), m(s.at(b[::2], .051))], DARK, 0, d=3)  # outer edge of the wall
     def glass(s, m):  # one pane up to the wall behind the seal
         c = [s.corner(j, 0, 0) for j in range(4)]; t = np.linspace(0, 1, 5)
         loft([m(s.at(np.array([(c[0]*(1-x)+c[1]*x)*(1-y)+(c[3]*(1-x)+c[2]*x)*y for x in t]), GL)) for y in t], GLASS, 4, .2)
 def grid_normals(G):
     a, b = np.gradient(G, axis=0), np.gradient(G, axis=1); n = norm(np.cross(a, b)); s = np.sign((n*(G-MID)).sum(-1, keepdims=True)); return n*np.where(s == 0, 1, s)
-def outer(G, h=.07):  # outer skin of a strip, coarse
+def outer(G, h=.05):  # outer skin of a strip, coarse
     H = G+grid_normals(G)*h; i = sorted({*range(0, G.shape[0], 5), G.shape[0]-1}); j = sorted({*range(0, G.shape[1], 4), G.shape[1]-1}); loft(H[np.ix_(i, j)], DARK, d=3)
 def strip(p0, d0, p1, d1, ts, k=1.):  # patch between two borders whose tangent directions are given
     c = np.linalg.norm(p1-p0, axis=1, keepdims=True); return bez(p0, norm(d0)*c*np.reshape(np.broadcast_to(k, (len(p0),)), (-1, 1)), p1, norm(d1)*c*np.reshape(np.broadcast_to(k, (len(p0),)), (-1, 1)), ts)
@@ -161,7 +161,7 @@ def shell():
     T = blur(E, soften(T, 3), .08); E = np.r_[mir(E)[::-1], E[1:]]; T = np.r_[mir(T)[::-1], T[1:]]; T[len(T)//2, 0] = 0; T = norm(T); EDGE = E
     kf = np.interp(np.abs(np.arange(len(p))-h), [ix[2], ix[4]], [.5, .85]); HEAD = strip(p, d, E, T, steps(16, .012), kf); outer(HEAD)
     global BEAM; j = np.abs(np.arange(len(p))-h); BEAM = np.interp(j, [0, ix[0]+6, ix[0]+12, ix[1], ix[1]+5, ix[2]+4, ix[5], k], [13.4, 13.2, 11.5, 7.0, 5.2, 4.2, 4.2, 4.6]); g = np.exp(-(np.arange(-9, 10)/4)**2); BEAM = np.convolve(np.pad(BEAM, 9, 'edge'), g/g.sum(), 'valid')
-    loft([head(BEAM*t) for t in np.linspace(0, 1, 11)], LINING); loft([head(BEAM+(18-BEAM)*t) for t in np.linspace(0, 1, 11)], CEIL)
+    loft([head((BEAM+.45)*t) for t in np.linspace(0, 1, 11)], LINING); loft([head(BEAM-.45)]+[head(BEAM+(18-BEAM)*t) for t in np.linspace(0, 1, 11)], CEIL)  # they overlap under the beam
     # rounded lip round the overhead panel, then the flat ceiling behind it
     j = [i for i in range(len(E)) if E[i, 2] <= -13.215]; j = [j[0]-1]+j+[j[-1]+1]; q = E[j].copy(); q[[0, -1], 2] = -13.212; q[[0, -1], 1] = ye(q[[0, -1], 2]); back = np.array([(x, ye(-13.212), -13.212) for x in np.linspace(.35, -.35, 9)])
     C = A(0, 0, -13.80); loop = np.r_[q, back]; inw = np.zeros_like(loop)
@@ -186,10 +186,10 @@ def lathe(c, ax, prof, mat, seg=28, crease=.4):  # prof: (distance along ax, rad
 
 def room():
     note('floor, rear wall with door, circuit breakers, lockers, folded seat')
-    quad((-1.6, 0, -15.35), (1.6, 0, -15.35), (1.6, 0, -12.5), (-1.6, 0, -12.5), CARPET); quad((-1.6, -.1, -15.35), (1.6, -.1, -15.35), (1.6, -.1, -12.5), (-1.6, -.1, -12.5), DARK)
-    quad((-1.6, -.1, ZR), (1.6, -.1, ZR), (1.6, 2.3, ZR), (-1.6, 2.3, ZR), LINING); quad((-1.6, -.1, ZR+.09), (1.6, -.1, ZR+.09), (1.6, 2.3, ZR+.09), (-1.6, 2.3, ZR+.09), DARK)
+    for y, mt in ((0, CARPET), (-.05, DARK)): loft([[(x, y, z) for x in (-w, 0, w)] for z, w in ((-15.35, .98), (-15.0, 1.16), (-14.6, 1.32), (-14.1, 1.47), (-13.5, 1.57), (-12.54, 1.64))], mt)
     P = np.r_[ARCH, mir(ARCH[:-1])[::-1]]; keep = np.r_[True, np.linalg.norm(np.diff(P, axis=0), axis=1) > 1e-4]; P = P[keep]; g = np.gradient(P, axis=0); n = norm(np.cross(g, A(0, 0, 1))); n *= np.where(((A(0, 1, ZR)-P)*n).sum(1, keepdims=True) > 0, 1, -1)
     loft([P+n*.028*(1-np.cos(a))-A(0, 0, .028*(1-np.sin(a))) for a in np.linspace(0, np.pi/2, 7)], LINING)
+    for o, z, mt in ((.0, 0, LINING), (.03, .06, DARK)): c = A(0, 1, ZR+z); q = P*A(1, 1, 0)+A(0, 0, ZR+z); q = q+norm(q-c)*o; loft([q, c+(q-c)*.5, c+(q-c)*.001], mt, 0)
     U, V = A(-1, 0, 0), A(0, 1, 0); W = lambda x, y, z=0: A(x, y, ZR-z)
     pad(W(0, .985), U, V, .76, 2.02, .018, GREY, .05, .006); leaf(W(0, .975, .012), U, V, .66, 1.94, .018, DOOR, .035, .006)
     for y, h in ((.42, .56), (1.46, .72)): leaf(W(0, y, .029), U, V, .52, h, .005, DOOR, .03, .003)
@@ -314,7 +314,7 @@ def panel_sides():
 def glareshield():
     note('glareshield: leather hood in three pieces with a gap on both sides of the FCU, dark soffit down to the main panel')
     face = lambda y: -14.74481-(y-1.01056)/.9455184*.3255687  # z of the plane the FCU lies in, at height y
-    sill = lambda x: (lambda t: (.845+.022*t, -15.21+.375*t))(np.clip((abs(x)-.06)/.84, 0, 1))
+    sill = lambda x: (lambda t: (.845+.022*t, -15.21+.375*t+max(abs(x)-.88, 0)*1.7))(np.clip((abs(x)-.06)/.84, 0, 1))
     def body(xs, top, lip, over, mat=LEATHER):
         R = []
         for x in xs:
@@ -325,8 +325,8 @@ def glareshield():
         loft(R, mat, 3, .55)
     c = lambda x: 1.0385-.013*(x/.29)**2; o = lambda x: np.interp(abs(x), [.29, .627, .82, .96], [1.0245, .9785, .958, .945]); lip = lambda x: np.interp(abs(x), [.29, .627, .82, .96], [1.0110, .9665, .9465, .935])
     body(np.linspace(-.2895, .2895, 25), c, lambda x: 1.0112, lambda x: .026)
-    for q in (1, -1): body(np.r_[.2925, np.linspace(.30, .955, 22)]*q, o, lip, lambda x: np.interp(abs(x), [.29, .627, .84], [.024, .022, .018]))
-    both(lambda m, q: loft([[m((x, y, face(y)+z)) for x in np.linspace(.6285, .955, 8)] for y, z in ((.9665, -.006), (.955, .0005), (.930, .0005), (.9265, -.002))], INSIDE, 4, .5))  # dark end pieces up to the side wall
+    for q in (1, -1): body(np.r_[.2925, np.linspace(.30, .940, 22)]*q, o, lip, lambda x: np.interp(abs(x), [.29, .627, .84], [.024, .022, .018]))
+    both(lambda m, q: loft([[m((x, y, face(y)+z)) for x in np.linspace(.6285, .940, 8)] for y, z in ((.9665, -.006), (.955, .0005), (.930, .0005), (.9265, -.002))], INSIDE, 4, .5))  # dark end pieces up to the side wall
     for x in (-.115, .115, -.70, .70):  # air outlets under the hood
         n = norm(A(0, -.75, .66)); p = A(x, .885, -14.798); lathe(p-n*.004, n, [(0, .021), (.012, .020), (.016, .017), (.017, .010)], PLASTIC, 28, .4)
         for k in range(12): a = k*np.pi/6; u, v = frame_at(n); w = u*np.cos(a)+v*np.sin(a); tube([p+n*.0165+w*.0135, p+n*.0125+w*.0195], .0011, SEAL, 6)
@@ -551,7 +551,7 @@ def seat(q):
     back(0, 0, .055, STRIPES, -.01, .665, .5, .018); back(-.052, .016, .036, CLOTH, -.03, .685, .4, .03); back(-.088, -.004, .012, INSIDE, .02, .655, .35, 0, 21, 32)  # the shell at the back is out of the pilots' sight
     # head rest on two rods
     c = A(cx, 1.318, -13.420); R = []
-    for t in cosp(23): g = egg(t, 2.6); h = -.098+.196*t; r = superring(c+D*h, X, F, .136*egg(t, 3.2), .048*g, .75, 40); u = np.abs(r[:, 0]-cx)/.132; fr = (r-c-D*h)@F > 0; r[fr] += np.outer(.018*u[fr]**2*g, F); R.append(r)
+    for t in cosp(23): g = egg(t, 3.0); h = -.118+.240*t; r = superring(c+D*h, X, F, .186*egg(t, 5.0), .052*g, .62, 48); u = np.abs(r[:, 0]-cx)/.180; fr = (r-c-D*h)@F > 0; r[fr] += np.outer(.018*u[fr]**2*g, F); R.append(r)
     loft(R, CLOTH, 3, .2)
     for e in (-1, 1): tube([c+X*e*.06-D*.16-F*.012, c+X*e*.06-D*.05-F*.012], .0065, METAL, 14)
     pad(c-D*.155-F*.01, X, -F, .19, .05, .012, PLASTIC, .02, .004)
