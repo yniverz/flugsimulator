@@ -136,6 +136,15 @@ for x0, x1, a, b, n in ((3.40, 10.90, .765, .842, 14), (13.30, 22.90, .705, .800
     R = []
     for x in np.linspace(x0, x1, n + 1): c = np.linspace(a, b, 5); R.append([(x, WING.y(x, q, 1), WING.z(x, q)) for q in c] + [(x, WING.y(x, q, 1) - .012 - .022 * (b - q) / (b - a), WING.z(x, q)) for q in c[::-1]])
     loft(31, R, caps=3, crease=.7)
+def krueger(spans, s0, s1):  # leading edge flaps as they are when they are out: curved panel with a thick round nose. Drawn as it would lie folded below the wing, [move] turns it out
+    for a, b in spans:
+        R = []
+        for x in np.linspace(a, b, max(3, math.ceil((b - a) / .8) + 1)):
+            z0, z1 = WING.z(x, s0), WING.z(x, s1); L = z1 - z0; g = min(.055, L * .07); P0, P1 = np.array((WING.under(x, z0), z0)), np.array((WING.under(x, z1), z1)); u = norm(P1 - P0); v = np.array((-u[1], u[0])); v = v * (1 if v[0] < 0 else -1); f = lambda t, d: tuple(P0 + u * L * t + v * d); bow = lambda t: L * .085 * math.sin(math.pi * min(t, 1) ** .8)
+            T = np.linspace(0, 1 - g / L, 8); o = [f(t, bow(t) + .004) for t in T]; e, m = bow(T[-1]) + .004 - g, L * T[-1]
+            o += [f((m + g * math.sin(w)) / L, e + g * math.cos(w)) for w in np.linspace(0, math.pi, 7)[1:]] + [f(1 - 3 * g / L, bow(1 - 3 * g / L) - .032)] + [f(t, bow(t) - .026) for t in T[:-2:2][::-1]]; R.append([(x, *q) for q in o])
+        loft(31, R, caps=3, crease=.6)
+for n, q in (('a', (((4.8, 6.8), (6.85, 9.1), (9.15, 10.7)), .03, .125)), ('b', (((12.8, 15.3), (15.35, 17.6), (17.65, 19.8)), .03, .15)), ('c', (((21.9, 24.3), (24.35, 26.7), (26.75, 29), (29.05, 30.9)), .03, .16))): block('krueger ' + n); krueger(*q)
 block('pylons 2')
 note('strakes on the side of the hull'); [strake(33, a, 145, cowl, -8.7, -7.35, .26, .028) for a in ENG.values()]
 note('probes on the nose')
@@ -169,7 +178,7 @@ for z in (17.2,): cover(Hs, 1.35, z, .42, .62, .03, .022, 85); disc(3, Hs, 1.35,
 note('masts for waste water and small aerials below')
 for x, z, h in ((.62, -21.5, .26), (.55, 12.6, .24)): y = HULL.under(x, z); loft(31, [[(x + a * w, y + .02 - h * t, z + l * t + b) for a, b in ((0, -.13 * k), (1, 0), (0, .13 * k), (-1, 0))] for t, w, k, l in ((0, .022, 1, 0), (.8, .016, .75, .10), (1, .008, .55, .13))], caps=3, crease=.6)
 
-block('right side'); note('cargo doors, only on the right: the front one measured from a photo, the rear ones by what is known of the type'); Fs = lambda z, y: (HULL.side(y, z) + .011, y, z)
+block('right side'); note('cargo doors, only on the right: the front one measured from a photo, the rear ones by what is known of the type'); Fs = lambda z, y: (HULL.side(y, z) + .016, y, z)
 for z0, z1, y0, y1 in ((-23.45, -20.75, -2.42, -.22), (13.9, 16.55, -2.30, -.20), (19.4, 20.5, -1.45, -.15)):
     z = (z0 + z1) / 2; cover(Fs, z, (y0 + y1) / 2, z1 - z0, y1 - y0, .07, .022, step=.16)
     if z1 - z0 > 2: [cover(Fs, z + q, y1 - .5, .19, .19, .02, .03) for q in (-.68, .70)]; cover(Fs, z, y0 + .32, .34, .14, .02, .012)
