@@ -5,7 +5,7 @@
 import sys, re
 from math import *
 OFF = (0, 2.69, -16.14); EYE = (-.55, 1.24, -14.02)
-LIN, SIDE, SEAL, FELT, DARK, TRIM, SKIN, FAB, CARP, GLASS = 53, 53, 3, 9, 44, 52, 48, 51, 49, 61  # lining, consoles and kick panels, rubber, glareshield, dark plastic, dark trim, sheepskin, fabric, carpet
+LIN, SIDE, SEAL, FELT, DARK, TRIM, SKIN, FAB, CARP, GLASS = 53, 53, 3, 9, 44, 52, 48, 57, 56, 61  # lining, consoles and kick panels, rubber, glareshield, dark plastic, dark trim, sheepskin, fabric, carpet
 POSTM, SHELL, PAN, COL = 54, 55, 40, 46  # window posts and sills, shells of the seats, panel paint, columns
 # ---------------------------------------------------------------- vectors
 def add(a, b, k=1.): return (a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k)
@@ -314,6 +314,7 @@ def glare():
     for e in (-1, 1): [screw((e * (w + .0062), y, -14.79), (e, 0, 0)) for y in (.945, 1.01)]
     for x in (-.40, -.29, -.20, -.10, .10, .20, .29, .40): screw((x, .9385, -14.7271), (0, 0, 1), .0028)
     tube([(-.38, .9275, -14.752), (.38, .9275, -14.752)], .0032, DARK, 10)  # strip light above the board
+    emit('floodstrip %s %s' % (P((-.74, .905, -14.745)), P((.74, .905, -14.745)))); emit('floodstrip %s %s' % (P((-.40, 1.027, -14.726)), P((.40, 1.027, -14.726))))  # flood light: on the board, and from under the lip on the mode control panel
     quad((-1.00, .545, -14.90), (1.00, .545, -14.90), (1.00, .62, -15.12), (-1.00, .62, -15.12), DARK); quad((-1.30, -.02, -15.12), (1.30, -.02, -15.12), (1.30, .90, -15.12), (-1.30, .90, -15.12), DARK)
 # ---------------------------------------------------------------- side of the cockpit between instrument board and window: cheek, ledge under the windows
 def cheek(t, y):  # t 0 at the board, 1 at the console (below) or at the side wall (above)
