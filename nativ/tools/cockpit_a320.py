@@ -389,7 +389,7 @@ def soffit():
 T_ = np.arange(20)/20*2*np.pi+1e-3
 
 # ---------------------------------------------------------------- main panel, measured on photos: the display glass is 159 mm wide, everything else follows from it
-PC, WH, DIM, RIM = '#68768a', '#ffecca', '#33383c', '#f4dfc0'  # paint of the panels, lettering, lettering that is off, lit rim of a button
+PC, WH, DIM, RIM = '#667787', '#ffecca', '#33383c', '#f4dfc0'  # paint of the panels, lettering, lettering that is off, lit rim of a button
 class Plane:  # flat piece of the panel: x to the right, s down along the panel, h out of it; millimetres
     def __init__(s, o, lean, plate=0, art=None):
         a = np.radians(lean); s.o, s.u, s.d, s.n = A(*o), A(1, 0, 0), A(0, -np.cos(a), np.sin(a)), A(0, np.sin(a), np.cos(a)); s.k = plate; s.lean = lean

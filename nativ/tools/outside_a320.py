@@ -501,7 +501,7 @@ Us = lambda x, q: (x, WING.y(x, q, 1) + .006, WING.z(x, q))  # x and share of th
 def zs_(x, z): _, z0, c, *_ = WING.at(x); return (z - z0) / c
 Uz = lambda x, z: Us(x, zs_(x, z))
 for side in (1, -1):
-    raw('part dA' + ('R' if side > 0 else 'L')); words(lambda u, v: (side * v, HULL.under(v, u) - .027, u), 'HV', -11.34, .215, .20, .034, 3, -side)
+    raw('part holeV' + ('R' if side > 0 else 'L')); words(lambda u, v: (side * v, HULL.under(v, u) - .024, u), 'HV', -11.34, .215, .20, .034, 3, -side)
 raw('part body')
 raw('both'); outline(Uz, dense([(3.62, WING.z(3.62, .17)), (3.62, WING.z(3.62, .665))], .2, False), .075, 89, False)
 for x, z in ((2.62, -.28), (3.16, -.28), (2.62, .42), (3.16, .42)): loft(89, [[Uz(x + e * w, z + t) for e in (-1, 0, 1)] for t, w in ((-.13, .040), (.02, .040), (.0201, .095), (.13, .002))], open=1)
