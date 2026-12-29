@@ -197,6 +197,34 @@ note('pitot tubes, angle of attack vanes')
 for y, z in ((-.62, -15.15), (-.98, -14.75)): x = HULL.side(y, z); bar(85, (x - .02, y, z), (x + .115, y - .035, z - .03), .060, .014, .035, .010); tube(85, [(x + .115, y - .035, z + .01, .009), (x + .115, y - .035, z - .13, .007)], 8)
 x = HULL.side(-.36, -14.3); bar(85, (x - .01, -.36, -14.30), (x + .07, -.37, -14.27), .035, .006)
 
+block('slats')
+note('five slats: bare metal over the nose, short heel below, hollow behind; the gap to the round front of the wing opens when they go out')
+SLT = ((2.5, 4.9, 4, .130), (6.55, 9.44, 5, .150), (9.456, 11.88, 4, .155), (11.896, 14.1, 4, .160), (14.116, 16.2, 4, .165))
+def slat(x, b):  # outer line from the rear edge over the nose to the heel, inner line from the heel back
+    p = lambda q, side: (x, WING.y(x, q, side), WING.z(x, q)); m = lambda q, k: (x, lerp(WING.y(x, q, -1), WING.y(x, q, 1), k), WING.z(x, q))
+    up_ = lambda q: (x, WING.y(x, q, 1) + .006 * min(q / .04, 1), WING.z(x, q)); return [up_(b * k) for k in (1, .9, .8, .7, .6, .5, .4, .32, .24, .17, .11, .065, .032, .011)] + [p(0, 1)] + [p(q, -1) for q in (.0012, .004, .008, .013, .020, .028)], [p(.028, -1), m(.0275, .16), m(.030, .36), m(.038, .55), m(.055, .70), m(.085, .82), m(b * .84, .90), up_(b)]
+lerp = lambda a, b, t: a + (b - a) * t
+for x0, x1, n, b in SLT:
+    R_ = [slat(x0 + (x1 - x0) * k / n, b) for k in range(n + 1)]; loft(34, [r[0] for r in R_], open=1, crease=.35); loft(31, [r[1] for r in R_], open=1, crease=.35)
+    for x, e in ((x0, .0015), (x1, -.0015)): o, i = slat(x + e, b); c = tuple(sum(q[j] for q in o + i) / len(o + i) for j in range(3)); q_ = o + i[1:-1]; loft(31, [q_, [tuple(c[j] + (q[j] - c[j]) * .02 for j in range(3)) for q in q_]], crease=.1)
+block('slat tracks')
+note('curved tracks behind the slats: they move with them and end inside the wing')
+def out_(x, y, z, f):  # where the moves of the slat (see [move] sl%) take a point, f 0 to 1
+    a, d = rad(21.6 * f), .4712 * f; zh, yh = WING.z(x, .10), (WING.y(x, .10, 1) + WING.y(x, .10, -1)) / 2; dy, dz = y - yh, z - zh; return yh + dy * math.cos(a) + dz * math.sin(a) - .42 * d, zh + dz * math.cos(a) - dy * math.sin(a) - .75 * d
+for x in (2.84, 3.35, 4.60, 7.20, 8.45, 9.20, 9.75, 11.40, 12.30, 13.70, 14.50, 15.75):
+    z0, c = WING.z(x, 0), WING.at(x)[2]; H_ = min(.028, .010 * c); path = []
+    for k in range(9):  # the height that stays deepest inside the wing on the whole way out
+        z = z0 + .032 * c + .50 * k / 8; lo, hi = WING.y(x, (z - z0) / c, -1), WING.y(x, (z - z0) / c, 1); best = (-9, 0)
+        for n in range(1, 60):
+            y = lo + (hi - lo) * n / 60; m = min(y - lo, hi - y)
+            for f_ in (.35, .7, 1):
+                y1_, z1_ = out_(x, y, z, f_); q = (z1_ - z0) / c
+                if q > .05: m = min(m, y1_ - WING.y(x, q, -1), WING.y(x, q, 1) - y1_)
+            best = max(best, (m, y))
+        path.append((best[1], z))
+    ys = np.polyval(np.polyfit([q[1] for q in path], [q[0] for q in path], 2), [q[1] for q in path]); w, R_ = .017, []
+    for (_, z), y in zip(path, ys): h = H_; R_.append([(x - w, y - h, z), (x + w, y - h, z), (x + w, y - h * .55, z), (x + w * .35, y - h * .45, z), (x + w * .35, y + h * .45, z), (x + w, y + h * .55, z), (x + w, y + h, z), (x - w, y + h, z), (x - w, y + h * .55, z), (x - w * .35, y + h * .45, z), (x - w * .35, y - h * .45, z), (x - w, y - h * .55, z)])
+    loft(85, R_, caps=3, crease=.5)
 block('wipers')
 note('windscreen wipers, parked along the lower edge; only drawn from outside: the pilot sees those of [cockpit]')
 W0, W1_, W3 = (np.array(p) for p in ((.07, .84, -15.25), (.90, .86, -14.83), (.03, 1.27, -14.86)))  # lower corners and upper inner corner of pane1
