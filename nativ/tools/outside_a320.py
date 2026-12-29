@@ -393,8 +393,19 @@ for x in (2.55, 3.05, 3.50): bar(81, (x, roof(x, Z0) - .03, Z0 + .01), (x, roof(
 tube(82, [(3.60, -.60, .52, .030), (3.56, -.605, .52, .052), (2.98, -.655, .52, .052), (2.95, -.657, .52, .030)], 16); tube(80, [(2.96, -.656, .52, .022), (2.66, -.68, .52, .022)], 12); bar(82, (2.70, -.68, .52), (2.56, -.62, .52), .07, .07)
 for z in (SZ - .135, SZ + .125): bar(82, (ST[0] - .06, roof(ST[0], SZ) - .02, z), (*ST, z), .13, .045, .09, .045, up=(0, 0, 1))
 for z, r, m in ((.05, .012, 85), (.12, .010, 83), (.20, .012, 85), (.60, .010, 85)): hose([(x, roof(x, z) - .075 - .012 * (k % 2), z + .012 * (k % 3)) for k, x in enumerate((3.98, 3.5, 3.0, 2.5, 2.05))], r, m, n=3)
-note('retractable landing light at the wing root'); x, z = 2.27, .30; y = und(x, z)
-put('lathe 82', [(-.012, .118), (.004, .112), (.006, .100)], seg=24, at=(x, y - .004, z), axis='y', crease=.5); put('lathe 14', [(.004, .098), (.007, .06), (.008, .001)], seg=24, at=(x, y - .004, z), axis='y')
+note('dark opening of the retractable landing light at the wing root'); LLX, LLZ = 2.27, .30; LLY = und(LLX, LLZ)
+put('lathe 82', [(-.012, .122), (.004, .118), (.006, .106)], seg=24, at=(LLX, LLY - .004, LLZ), axis='y', crease=.5); put('lathe 3', [(.0045, .108), (.005, .06), (.0055, .001)], seg=24, at=(LLX, LLY - .004, LLZ), axis='y')
+
+block('landing light')
+note('retractable landing light, drawn stowed (glass down); it turns forward around its front edge')
+def ll_(rows, n=28):  # rows: depth behind the glass, radius
+    a = 0; o = []
+    for d_, r_ in rows:
+        q = [(LLX + r_ * math.cos(TAU * k / n), .012 * -1 + d_, r_ * math.sin(TAU * k / n) + .108) for k in range(n)]; o.append([(x, LLY - .004 + y * math.cos(a) - z * math.sin(a), LLZ - .108 + y * math.sin(a) + z * math.cos(a)) for x, y, z in q])
+    return o
+loft(82, ll_([(.004, .088), (-.002, .092), (-.002, .102), (.006, .104), (.030, .102)]), crease=.5); loft(3, ll_([(.030, .102), (.055, .094), (.085, .070), (.100, .040), (.102, .002)]), crease=.4)
+loft(4, ll_([(.034, .002), (.032, .030), (.020, .068), (.004, .089)]), crease=.4); loft(14, ll_([(.022, .002), (.020, .016), (.030, .020)]), crease=.6); loft(84, ll_([(.0025, .002), (.002, .06), (.0035, .089)]), crease=.4)
+LLMOVE = 'move lnl%% R %s 1 0 0 landout 82d' % ' '.join(num(v, 4) for v in (LLX, LLY - .004, LLZ - .108))
 
 block('belly')
 note('fairing below: joints, covers, openings of the air conditioning, vents; seal where it meets the hull')
@@ -486,6 +497,10 @@ def angle(f):  # share where f of the point becomes 0
     a, b = .001, .999
     for _ in range(40): m = (a + b) / 2; a, b = (m, b) if f(belly_at(m, 1.0)) > 0 else (a, m)
     return a
+block('belly'); note('side of the fairing at the wing: the opening of the bay in the wing cuts it away')
+A2 = angle(lambda p: p[1] - (YS - .004)); loft(30, [[belly_at(A2 * k / 6, z, .001) for k in range(7)] for z in (.72, .60, .48, .36, .25, .155)], open=1); A3 = angle(lambda p: p[0] - 2.03); loft(30, [[belly_at(A3 * k / 8, z, .001) for k in range(9)] for z in (.165, .08, -.02, -.10, -.19)], open=1)
+block('bay seal'); note('dark seal behind the edges of the closed door on the leg'); loft(83, [[(x, und(x, z) + .090, z) for z in zs] for x in [1.985 + (X1 + .01 - 1.985) * k / 10 for k in range(11)]], open=1)
+block('main door')
 A0, A1 = angle(lambda p: BX0 * 0 + p[0] - BX0), angle(lambda p: p[1] - YS); NA_ = 16; zd = [BZ0 + (BZ1 - BZ0) * t for t in (0, .03, .08, .16, .3, .5, .7, .84, .92, .97, 1)]
 top = lambda z: A1 + (lambda u: .045 * (1 - math.sqrt(max(1 - max(1 - u / .10, 0) ** 2, 0))))(min(z - BZ0, BZ1 - z))
 grid = lambda off: [[belly_at(A0 + (top(z) - A0) * k / NA_, z, off) for k in range(NA_ + 1)] for z in zd]
@@ -523,7 +538,7 @@ trav = leg + ' T %s comp%%' % f(*ax)
 raw('move mgW%' + H + trav + ' R %s 1 0 0 comp%% %sd' % (f(*LO), num(-KM, 2)), 'move mgp%' + H + trav, 'move mw%' + H + trav + ' R %s 1 0 0 wheel%% -1' % f(GX, WY, WZ))
 for i, q in enumerate(TR): z, y = PIV[q[0]]; raw('move flt%d%% T 0 -.03 .12 out R %s 1 0 0 flap .62' % (i + 1, f(q[0], y, z)))
 raw('move dm%% R %s 0 0 1 doors -80d' % f(BX0, BELLY(BX0, 1.0) - .012, 0), 'move dq%% ? swing .01 R %s 0 0 1 rootd -1d' % f(1.98, und(1.98, .8), 0))
-raw(WMOVE)
+raw(WMOVE, LLMOVE, 'move lidS% ? gearup .5')
 raw('end')
 nl = 'R 0 %s 1 0 0 swing %sd' % (f(*NP), num(NSW)); na = np.array((0, NP[0] - NW[0], NP[1] - NW[1])); na = na / np.linalg.norm(na); st = nl + ' T %s comp0 R 0 %s %s steer -1' % (f(*na), f(*NP), f(*na))
 raw('move ng' + H + nl, 'move ngS' + H + 'R 0 %s 1 0 0 nstayT 1d' % f(*NT), 'move ngB' + H + nl + ' R 0 %s 1 0 0 nstayB 1d' % f(*NA))
