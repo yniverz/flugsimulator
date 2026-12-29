@@ -330,7 +330,7 @@ def glareshield():
     both(lambda m, q: loft([[m((x, y, face(y)+z)) for x in np.linspace(.6285, .940, 8)] for y, z in ((.9665, -.006), (.955, .0005), (.930, .0005), (.9265, -.002))], INSIDE, 4, .5))  # dark end pieces up to the side wall
     for x in (-.115, .115, -.70, .70):  # air outlets under the hood
         n = norm(A(0, -.75, .66)); p = A(x, .885, -14.798); lathe(p-n*.004, n, [(0, .021), (.012, .020), (.016, .017), (.017, .010)], PLASTIC, 28, .4)
-        for k in range(12): a = k*np.pi/6; u, v = frame_at(n); w = u*np.cos(a)+v*np.sin(a); tube([p+n*.0165+w*.0135, p+n*.0125+w*.0195], .0011, SEAL, 6)
+        lathe(p+n*.0125, n, [(0, .0135), (.0062, .0125), (.0085, .0085), (.0060, .0070)], SEAL, 24, .4)
     both(lambda m, q: pad(m((.47, .903, -14.754)), (q, 0, 0), norm(A(0, .55, .84)), .235, .020, .012, METAL if False else GREY, .004, .002))  # chart light
 
 def footwell():
