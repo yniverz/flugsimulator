@@ -207,6 +207,7 @@ windowrow -10.75 11.07 .08          # from, to (as if all stood evenly), corner 
 windowgap1 -3.198 .232 -2.434 .297  # wider gaps around the exits over the wing: from z on, by so much
 windowgap2 -1.604 .070
 logolight 1.75 1.62 16.51 30           # lamps in the tailplane shine on the fin, switched with the navigation lights
+heattint .35 .5                     # exhaust nozzles: grey-brown metal with little colour
 hubs 1                              # the hubs are modelled, no drawn holes
 signal .42 .012 .016 1              # red of the warnings on cowl and wing
 doors .46 .96 .98 1.07               # half width, half height, height of the middle, height of the small window
@@ -307,7 +308,7 @@ take mid *
 [shape]
 part body
 # z, half width, top, bottom, height of the widest point, -, upper lobe: half width, middle, top of the lower lobe (they differ only around the cockpit: the walls with the windows lean inwards)
-hull H 30 seg=72 crease=.3 curve=cubic step=.12,.8,-10,8
+hull H 30 seg=72 crease=.3 curve=cubic step=.12,.18,-10,8
   -16.72 0.02 -0.335 -0.375 -0.355 0 0.02 -0.355 -0.335
   -16.695 0.1 -0.245 -0.455 -0.355 0 0.1 -0.355 -0.245
   -16.62 0.215 -0.115 -0.555 -0.35 0 0.215 -0.35 -0.115
