@@ -234,9 +234,11 @@ def pipes(x, z, top, side, n=4):  # row of thin steel pipes down the leg, hoses 
     for k in range(n):
         w = math.radians(180 - 100 + k * 13) if side > 0 else math.radians(80 + k * 13); c, s_ = math.cos(w) * .196, math.sin(w) * .196
         hose([(x + c, top - .02, z(top) + s_), (x + c, -2.6, z(-2.6) + s_), (x + c, -3.46, z(-3.46) + s_)], .0095, 85, 6, 2)
-def brakehoses(x, za, zb, dz):
+def brakehoses(x, za, zb):  # on the piston: down to the pin the bogie turns around, with enough above to reach the leg when it is extended
+    zm = (za + zb) / 2; [hose([(x + s * .14, -3.12, zm + g * .19), (x + s * .17, -3.60, zm + g * .20), (x + s * .175, -3.95, zm + g * .20), (x + s * .235, -4.22, zm + g * .24), (x + s * .262, -4.46, zm + g * .10), (x + s * .262, WY, zm + g * .004)], .014, 83, 7, 8) for s in (-1, 1) for g in (-1, 1)]
+def truckhoses(x, za, zb):  # on the bogie: from that pin along the beam to the brakes
     zm = (za + zb) / 2
-    for k, (a, s) in enumerate(((za, -1), (za, 1), (zb, -1), (zb, 1))): hose([(x + s * .10, -3.45, zm + dz * .19), (x + s * .20, -3.80, zm + dz * .30), (x + s * .20, -4.20, zm + dz * .36), (x + s * .19, -4.46, zm + math.copysign(.16, a - zm)), (x + s * .19, -4.60, zm + math.copysign(.10, a - zm))], .014, 83, 7, 5)
+    for a in (za, zb): d = 1 if a > zm else -1; [hose([(x + s * .262, WY, zm + d * .004), (x + s * .255, WY + .10, zm + d * .16), (x + s * .20, WY + .20, (zm + a) / 2 + d * .06), (x + s * .215, WY + .17, a - d * .12), (x + s * .235, WY + .17, a - d * .03)], .014, 83, 7, 5) for s in (-1, 1)]; [tube(85, [(x + s * .247, WY, zm, .030), (x + s * .277, WY, zm, .030)], 12) for s in (-1, 1)]
 def wheels(x, zz):
     for a in zz:
         for s in (-1, 1): rim((x + s * .56, WY, a), RT, WT, RIM, s)
@@ -255,7 +257,7 @@ def same(O, ax, P, Q): ax = norm(ax); Q = np.array(Q, float); return Q - ax * ((
 # ---- wing gear: swings inwards and a little to the rear, because its axis stands across the swept rear spar
 GX = 5.5; lz = lambda y: .095 + .07 * min(1, (-1.5 - y) / 2.4); WO, WA = np.array((GX, -1.5, .095)), (.309, 0, .951); WP = np.array((5.24, -3.35, .30)); WM, WTOP = np.array((4.26, -2.50, .30)), np.array((3.50, -1.40, .10))  # measured: joint, place where the stay goes into the wing
 block('wing piston'); piston(GX, lz)
-block('wing truck'); truck(GX, -.57, .90)
+block('wing piston'); brakehoses(GX, -.57, .90); block('wing truck'); truck(GX, -.57, .90); truckhoses(GX, -.57, .90)
 block('wing gear'); leg(GX, lz, -1.42, -.57, .90)
 tube(82, [(GX - WA[0] * .45, -1.5, .095 - WA[2] * .35, .08), (GX - WA[0] * .3, -1.5, .095 - WA[2] * .3, .11), (GX + WA[0] * .4, -1.5, .095 + WA[2] * .4, .11), (GX + WA[0] * .45, -1.5, .095 + WA[2] * .45, .08)], 18)
 block('wing gear strut'); note('strut in front of the leg'); tube(82, [(5.56, -1.20, -.60, .085), (5.56, -1.25, -.60, .105), (5.56, -2.75, -.375, .105), (5.56, -2.78, -.37, .118), (5.56, -2.98, -.34, .118), (5.56, -3.02, -.335, .100), (5.55, -3.55, -.255, .095), (5.55, -3.80, -.215, .055)], 20)
@@ -267,8 +269,8 @@ block('wing gear links'); note('torque links and damper behind the leg'); bar(73
 for s in (-1, 1): bar(73, (GX + s * .07, -3.98, .98), (GX + s * .13, -4.44, .52), .045, .09); bar(73, (GX + s * .06, -3.94, .90), (GX + s * .06, -3.72, 1.10), .04, .16, .04, .10)
 tube(85, [(GX - .12, -3.98, .98, .06), (GX + .12, -3.98, .98, .06)], 12); tube(85, [(GX - .09, -3.73, 1.09, .045), (GX + .09, -3.73, 1.09, .045)], 12)
 tube(82, [(GX, -3.52, .33, .05), (GX, -3.56, .50, .085), (GX, -3.62, .78, .085), (GX, -3.64, .86, .070), (GX, -3.65, .90, .045)], 16); tube(80, [(GX, -3.65, .90, .030), (GX, -3.70, 1.08, .030)], 12)
-hose([(GX - .10, -3.40, .33), (GX - .20, -3.62, .60), (GX - .16, -3.80, .85), (GX - .10, -4.15, .80), (GX - .10, -4.45, .60)], .024, 83, 8)
-block('wing gear'); pipes(GX, lz, -1.55, 1); brakehoses(GX, -.57, .90, 1); hose([(GX + .17, -2.0, .24), (GX + .185, -2.4, .22), (GX + .19, -3.3, .25)], .022, 83, 8); block_box = ((GX + .175, -3.30, .07), .06, .22, .13)
+hose([(GX - .10, -3.40, .33), (GX - .20, -3.62, .60), (GX - .16, -3.80, .85), (GX - .10, -4.10, .72), (GX - .06, -4.34, .42)], .024, 83, 8, 8)
+block('wing gear'); pipes(GX, lz, -1.55, 1); hose([(GX + .17, -2.0, .24), (GX + .185, -2.4, .22), (GX + .19, -3.3, .25)], .022, 83, 8); block_box = ((GX + .175, -3.30, .07), .06, .22, .13)
 put('rbox 82 %s round=.12' % ' '.join(num(v) for v in (*block_box[0], *block_box[1:])))
 block('wing leg door'); note('door on the leg: upper and lower panel meet in a slanting fold, a lip turned outwards at the end')
 DA, DB, DC, DD = (5.76, -1.70, .40), (5.82, -2.50, .29), (6.06, -3.20, -1.00), (5.83, -1.66, -1.05); DE, DG = (6.42, -3.86, .14), (6.50, -3.90, -.80)
@@ -296,15 +298,14 @@ Q = WP + (WM - WP) * .78; Q2 = WP + (WM - WP) * .30; tube(82, [(*(Q + (.10, .06,
 # ---- body gear: swings forwards
 BX = 1.92; bz = lambda y: 3.085 + .15 * min(1, (-1.6 - y) / 2.3); BO, BA = np.array((BX, -1.6, 3.085)), (1, 0, 0); BP, BM, BT = np.array((1.80, -3.60, 3.00)), np.array((1.38, -3.31, 2.01)), np.array((.86, -2.70, .90))
 block('body piston'); piston(BX, bz)
-block('body truck'); truck(BX, 2.50, 3.97)
+block('body piston'); brakehoses(BX, 2.50, 3.97); block('body truck'); truck(BX, 2.50, 3.97); truckhoses(BX, 2.50, 3.97)
 block('body gear'); leg(BX, bz, -1.52, 2.50, 3.97)
 tube(82, [(BX - .52, -1.6, 3.085, .10), (BX - .44, -1.6, 3.085, .135), (BX + .44, -1.6, 3.085, .135), (BX + .52, -1.6, 3.085, .10)], 18)
 note('lug of the stay, box on the front, lugs below, steering jack of the bogie behind'); bar(82, (BX - .05, -3.58, 3.10), tuple(BP), .20, .22); tube(85, [(BP[0] - .14, BP[1], BP[2], .055), (BP[0] + .14, BP[1], BP[2], .055)], 14)
 put('rbox 85 %s round=.08' % ' '.join(num(v) for v in (BX, -3.37, 2.98, .26, .36, .10))); bar(82, (BX, -3.92, 3.05), (BX, -3.94, 2.93), .16, .10); tube(85, [(BX - .13, -3.94, 2.93, .035), (BX + .13, -3.94, 2.93, .035)], 10)
 for s in (-1, 1): tube(82, [(BX + s * .13, -3.86, 3.42, .04), (BX + s * .13, -3.88, 3.60, .075), (BX + s * .13, -3.93, 3.95, .075), (BX + s * .13, -3.95, 4.05, .045)], 14); tube(80, [(BX + s * .13, -3.95, 4.05, .028), (BX + s * .11, -4.02, 4.22, .028)], 10)
 bar(82, (BX - .20, -4.05, 4.22), (BX + .20, -4.05, 4.22), .07, .10); bar(82, (BX, -4.06, 4.20), (BX, WY + .10, 4.06), .12, .06, up=(0, 0, 1))
-pipes(BX, bz, -1.8, 1); brakehoses(BX, 2.50, 3.97, 1)
-for s in (-1, 1): hose([(BX + s * .12, -3.4, 3.42), (BX + s * .22, -3.62, 3.85), (BX + s * .26, -3.86, 4.28), (BX + s * .20, -4.16, 4.36), (BX + s * .10, -4.40, 4.16)], .018, 83, 7)
+pipes(BX, bz, -1.8, 1); pass
 for x, y, r in ((BX + .26, -3.45, .07), (BX + .26, -3.72, .05)): tube(82, [(x, y + .10, 3.10, r), (x, y - .10, 3.10, r)], 12)
 block('body wheels'); wheels(BX, (2.50, 3.97))
 fold(BO, BA, 96, BP, BM, BT, 'bst', ch='bsw')
