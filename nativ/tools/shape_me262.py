@@ -70,7 +70,7 @@ for s in (-1, 1): w(loft([pane_(i / 8, s) for i in range(9)], 61, closed=False))
 w(loft([A0, A1, A2, A3], 61, closed=False), loft([A3, A4], 61, closed=False))
 fr = lambda pts, r=.013, m=60: tube(pts, r, m, 6); w(fr(WB, .015)) # the other frames follow below, inside those of the cockpit
 # fairing between windscreen and hull
-w(loft([[hull.point(z, a * D, g) for a in (-46, -38, -28, -16, 0, 16, 28, 38, 46)] for z, g in ((-1.80, -.004), (-1.66, .010), (-1.40, .012), (-1.28, .010), (-1.22, .002))], 60, closed=False, crease=.2))
+w(loft([[hull.point(z, a * D, g if abs(a) < 30 else lerp(g, -.012, (abs(a) - 30) / 16)) for a in (-46, -42, -38, -34, -30, -24, -16, -8, 0, 8, 16, 24, 30, 34, 38, 42, 46)] for z, g in ((-1.84, -.010), (-1.78, 0), (-1.66, .010), (-1.52, .012), (-1.40, .012), (-1.28, .010), (-1.22, .002))], 60, closed=False, crease=.2)) # its edges run in under the skin
 # ---------------------------------------------------------------- inside, also seen through the glass
 def tub(z): # inner wall: from the rail down to the floor
     r = [p for p in Hull(hull.rows).ring(z, -.02, 44) if p[1] < .36 and p[1] > -.44]; R_ = sorted([p for p in r if p[0] > 0], key=lambda p: -p[1]); n = 12; o = []
@@ -204,18 +204,18 @@ cockpit = out
 O1, O2 = [], []
 def frame(z, a, b, r0, r1, n=20): lo(O2, [[(p[0] + v * q[0], p[1] + v * q[1], bend(z, p[1] + v * q[1]) + u) for u, v in rrect(a, b, r0, r1, .004, 1)] for p, q in bow(z, n)], 60, 1, crease=.6)
 frame(-1.10, -.032, .058, -.008, .0150); frame(CR, -.032, .038, -.008, .0150); frame(CT, -.017, .013, -.008, .0115, 8)
-lo(O1, sweep([(0, AR(z)[2], z) for z in (-1.07, -.84, -.60, -.37, -.15, 0, .15, CR, .45, .60, CT)], rrect(-.0145, .0145, -.010, .0100, .004, 1), (0, 1, 0)), 60, 1, crease=.6)
+lo(O1, sweep(TOP, rrect(-.0145, .0145, -.010, .0100, .004, 1), (0, 1, 0)), 60, 1, crease=.6)
 lo(O2, [[pane(xp(q) + a, q, d) for a, d in rrect(-.0185, .0185, -.0135, .020, .005, 1)] for q in (.02, .72)], 60, 1, crease=.6)
-lo(O2, [[(AR(z)[0] + a, AR(z)[1] + b, z) for a, b in ((-.003, .015), (.012, .016), (.022, .012), (.026, -.028))] for z in (-1.12, -1.0, -.8, -.6, -.4, -.15, .05, .2, CR, .45, .6, CT - .01)], 60, crease=.6, k=4)
+lo(O2, [[(AR(z)[0] + a * k_, AR(z)[1] + b * k_ - .012 * (1 - k_), z) for a, b in ((-.003, .015), (.012, .016), (.022, .012), (.026, -.028))] for z, k_ in ((-1.19, .50), (-1.165, .80), (-1.13, 1), (-1.0, 1), (-.8, 1), (-.6, 1), (-.4, 1), (-.15, 1), (.05, 1), (.16, 1), (.22, .92), (.28, .70), (.34, .35), (.39, .05))], 60, crease=.6, k=4) # frame along the sill: begins at the foot of the windscreen, sinks into the hull behind the rear bow
 BK = .004; US = [0, .45, .75, .92, 1]; VS = [-1, -.92, -.75, -.4, 0, .4, .75, .92, 1]
 lo(O2, [[(u * .216, ct_(u * .216, -.410 + v * .214) - BK, -.410 + v * .214) for u in US] for v in VS], 52, crease=.15); lo(O2, [[(bw(y) * u * .99, y, bf(bw(y) * u, y) + BK) for u in US] for y in [.235 + .318 * v for v in VS]], 64, crease=.15); lo(O2, [[(ph(u, v)[0] * .98, ph(u, v)[1], ph(u, v)[2] + BK) for u in US] for v in VS], 64, crease=.15)
 lo(O2, [[(p[0] + .002 * (p[0] > 0), p[1] - .003, p[2] + .003) for p in r] for r in S_[::3]], L40, crease=.3); lo(O1, [ring2(.003, d) for d in (.0065, .0025)], 52, 1, 3, .6)
-for q, up, wd in ((sb, lambda p: norm((0, .25 + .9 * sm(.07, -.022, p[1]), -1 + sm(.05, -.022, p[1]) * .95)), .040), (lb, lambda p: (0, 1, 0), .042)): lo(O2, sweep([add(p, mul(up(p), -.0050)) for p in q], [(-wd / 2, 0), (-wd / 2, .0012), (wd / 2, .0012), (wd / 2, 0)], [up(p) for p in q]), 81, crease=.9, k=4) # belts
+for q, up, wd in ((sb, lambda p: norm((0, .25 + .9 * sm(.07, -.022, p[1]), -1 + sm(.05, -.022, p[1]) * .95)), .040), (lb, lambda p: (0, 1, 0), .042)): lo(O2, sweep([add(p, mul(up(p), -.0034)) for p in q], [(-wd / 2, 0), (-wd / 2, .0012), (wd / 2, .0012), (wd / 2, 0)], [up(p) for p in q]), 81, crease=.9, k=4) # belts
 lo(O2, [[(0, flo(z) - .006, z), (.16, flo(z) - .006, z), (.34 if z > -1.0 else .52, flo(z) - .006, z)] for z in (.33, -.86, -1.0, -1.12, -1.32)], 52)
 for m, zs_ in ((1, (-1.0, -.6, -.2, .09)), (-1, (-1.0, -.6, -.2, .09))): lo(O1, [[(m * (p[0] + .004 * (p[0] < .35)), p[1] - .005, p[2]) for p in r] for r in cons(zs_, [CS[i] for i in (0, 2, 5, 7, 8)])], L40, crease=.5) # consoles
 lo(O2, [[add(p, (0, -.003 if z < -1.2 else -.006, 0)) for p in deck(z)[:-2]] for z in (-1.70, -1.62, -1.54, -1.46, -1.38, -1.31, -1.26, -1.22, -1.18, -1.14, -1.10, -1.06)], 3, crease=.3)
 bc = mm(1150, 700); lo(O1, [[P.at(bc[0] + (x - bc[0]) * .99, bc[1] + (y - bc[1]) * .99, -h) for x, y in O] for h in (9, 14)], 3, 1, 1, .6)
-for x, y, r in [(x, y, r - 2) for x, y, r in G1 + G2]: tu(O1, [P.at(x, y, -9), P.at(x, y, -4), P.at(x, y, -3.5)], [r / 1000, r / 1000, r / 1150], 41, 20)
+for x, y, r in [(x, y, r - 2) for x, y, r in G1 + G2]: tu(O1, [P.at(x, y, -9), P.at(x, y, -4), P.at(x, y, -3.5)], [r / 1000, r / 1000, r / 1150], 3, 20)
 shape += ['part body'] + O1 + ['both'] + O2 + ['end']
 HEAD = open(__file__.replace('shape_me262.py', 'head_me262.txt'), encoding='utf-8').read()
 MOVE = '''[move]

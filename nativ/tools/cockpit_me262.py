@@ -57,7 +57,8 @@ hoop(-1.10, -1.137, -1.0815, -.0215, .017, .005, L40); hoop(-1.10, -1.0785, -1.0
 rivets(-1.10, .038, -.0245, 52)
 hoop(CR, CR - .036, CR - .0035, -.0245, .018, .006, L40); hoop(CR, CR - .0005, CR + .040, -.0215, .018, .006, L40); hoop(CR, CR - .012, CR + .008, -.0165, .010, .003, 3, 22, 1); rivets(CR, -.012, -.0245, 52)
 hoop(CT, CT - .020, CT + .016, -.0145, .014, .005, L40, 12, 1)
-rg = [(0, AR(z)[2], z) for z in (-1.07, -.84, -.60, -.37, -.15, -.05, .05, .15, CR, .40, .50, .60, CT)]; lo(D, sweep(rg, rrect(-.017, .017, -.0175, .012, .005), (0, 1, 0)), L40, 1, crease=.6)
+TP_ = [(bend(a[0], a[3]), a[3]) for a in AT]; TOP = [(0, smooth_table(TP_[:4], z)[0], z) for z in [lerp(-1.07, TP_[3][0], i / 30) for i in range(31)]] + [(0, *mix(TP_[3][::-1], TP_[4][::-1], i / 6)) for i in range(1, 7)] # frame along the top: follows the ridge of the glass, whose rear bow leans, as a smooth curve a few millimetres off its straight pieces
+lo(D, sweep(TOP, rrect(-.017, .017, -.0175, .012, .005), (0, 1, 0)), L40, 1, crease=.6)
 # rail: padded edge of the cockpit, on it the lower frame of the canopy
 SZ_ = [-1.16, -1.10, -1.0, -.9, -.8, -.7, -.6, -.5, -.4, -.3, -.2, -.1, 0, .08, .16, .24, CR, .37, .44, .51, .58, .65, CT - .01]
 def rail_(prof, zs, out=0): return [[(AR(z)[0] + (dx), AR(z)[1] + dy, z) for dx, dy in prof] for z in zs]
