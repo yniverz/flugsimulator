@@ -99,7 +99,7 @@ Real backs are about 1.1 m high and hide most of a window; a little lower ones l
 - `S x y z sx sy sz CHANNEL factor` changes the size around a point: at 1 by these factors
 - `H HINGE CHANNEL factor` turns around a hinge; a factor ending in `d` is in degrees
 - `? CHANNEL limit` shows the part only above, `! CHANNEL limit` only below a value
-- `curve NAME CHANNEL x y x y ...` makes a new channel from a table
+- `curve NAME CHANNEL x y x y ...` makes a new channel from a table (at most 32 of them)
 
 Channels: `one flap flapdeg flapstep ailL ailR ele rud brake ground rspL rspR rev` (surfaces, spoilers, reverser), `swing doors stay` (gear leg, bay doors, strut door),
 `pedal`, `comp0..4 wheel0..4 steer` (gear travel, wheels, nose wheel), `prop`, `ab abinv` (reheat, and 1 minus it), `alpha` (angle of attack in degrees), `canard elevonL elevonR`, `air airbody` (height above the ground in m of the lowest wheel of the outer main gear, lines 2 and 3 of `wheel`, and of the inner one, lines 4 and 5; 0 on the ground: bogies that hang tilted in the air), `level` (pitch of the plane in radians while the main wheels are at the ground: turned back by it a bogie stays level on the ground), `gearup` (1 when the gear is in and all its doors are shut: until then it can be seen in its well), `rev revinv` (also the brake parachute), and for the cockpit `stickx sticky yokep yoker throttle lever trim trimi park gearlv key ndmode ndrange land nav beacon strobe wing nose dome belts smoke selspd selhdg selalt wipe tiller` and more (list `CN` in `core/models.cpp`).

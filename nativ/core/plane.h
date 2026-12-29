@@ -29,7 +29,7 @@ void initPlanes(); std::string addPlane(const std::string &text, const std::stri
 Model buildPlane(const Plane &p, int quality); // models.cpp, cockpits.cpp
 std::vector<PartDraw> planeParts(const Plane &p, Aircraft &ac, bool inside);
 // channels: named signals that move parts
-struct Chan { static int find(const std::string &n); }; void channels(Aircraft &ac, double *c); constexpr int NCHAN = 112;
+struct Chan { static int find(const std::string &n); }; void channels(Aircraft &ac, double *c); constexpr int NCURVE = 32, NCHAN = 128; // curves a plane file may define; channels of the game and those curves behind them
 struct Pane { V3 P, U, V, out; double w, h; }; struct Wiper { double u = 0, v = 0, sweep = 1.36, r0 = .17, r1 = .80; bool on = false; };
 struct MoveOp { char t; V3 p, a; int ch; double k; }; struct Move { std::string part; std::vector<MoveOp> op; std::vector<MoveOp> cond; bool inside = false; };
 struct Rig { std::map<std::string, Hinge> hinge; std::vector<Move> mv; struct Curve { int ch, to; std::vector<double> x, y; }; std::vector<Curve> cur; std::vector<Pane> pane; Wiper wip; std::map<std::string, std::pair<int, int>> lamps; bool ok = false; }; Rig &rigOf(const Plane &p);
