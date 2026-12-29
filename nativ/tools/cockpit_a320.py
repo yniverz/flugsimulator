@@ -187,6 +187,38 @@ def lathe(c, ax, prof, mat, seg=28, crease=.4):  # prof: (distance along ax, rad
     ax = norm(ax); u = norm(np.cross(ax, A(0, 0, 1) if abs(ax[2]) < .9 else A(1, 0, 0))); v = np.cross(ax, u); t = np.arange(seg)/seg*2*np.pi
     loft([A(*c)+ax*z+r*(np.outer(np.cos(t), u)+np.outer(np.sin(t), v)) for z, r in prof], mat, 3, crease)
 
+TAGS = {}; TAG = [100, 2980, 3340, 0]  # next plate, next place in the corner of the art picture that is not lit from behind
+def tag(c, u, v, w, h, rows, bg='#f1efe6', fg='#1a1c1e', s=2.8):  # printed label of w x h mm on the plane c u v (v up); rows: text, size
+    k = str((w, h, rows, bg, fg)); new = k not in TAGS
+    if new:
+        if TAG[1]+w*s > 4090: TAG[1] = 2980; TAG[2] += TAG[3]+6; TAG[3] = 0
+        TAGS[k] = TAG[1], TAG[2]; TAG[1] += int(w*s)+6; TAG[3] = max(TAG[3], int(h*s)); assert TAG[2]+h*s <= 4094, 'corner full'
+    ax, ay = TAGS[k]
+    u, v = norm(u), norm(v); o = A(*c)-u*w/2000+v*h/2000; put('plate', TAG[0], pts([o], 5), num(u[0], 7), num(u[1], 7), num(u[2], 7), num(-v[0], 7), num(-v[1], 7), num(-v[2], 7), w, h, ax, ay, num(s, 2), 0); TAG[0] += 1
+    put('face 0 0', w, h, .35, 42)
+    if not new: return
+    put('fill 0 0', w, h, bg); y = (h-sum(q for _, q in rows)*1.45)/2
+    for t, q in rows: text(t, w/2, y+q*.72, q, fg, w=.15); y += q*1.45
+CB = ['ADIRU 1', 'VHF 1', 'FAC 1', 'ELAC 1', 'DMC 1', 'FCU 1', 'MCDU 1', 'FMGC 1', 'ILS 1', 'VOR 1', 'DME 1', 'ATC 1', 'RA 1', 'FWC 1', 'SDAC 1', 'BSCU 1', 'LGCIU 1', 'PHC 1', 'WHC 1', 'CIDS 1', 'IGN 1', 'EIU 1', 'ECB', 'FIRE 1', 'CPC 1', 'PACK 1', 'STBY', 'CLOCK', 'DFDR', 'ANN LT', 'DOME', 'FLOOD', 'STROBE', 'NAV LT', 'ADR 2', 'SEC 1', 'HF 1', 'CVR', 'TCAS', 'WXR', 'BMC 1', 'SFCC 1', 'VALVE', 'PUMP', 'TANK']
+CBR = [(r, c) for r in range(6) for c in range(26) if not ((c*7+r*11) % 13 == 0 or (r, c) in ((1, 8), (1, 9), (3, 17), (4, 4), (4, 5), (5, 21), (5, 22)) or c in ((8, 17), (17,), (8,), (12, 17), (8, 21), (8, 13))[r])]  # breakers there are, in groups with gaps
+def breakers():  # breaker panels: overhead behind the overhead panel, and their picture, which the ones on the rear wall use too
+    put('plate 36 -.3537 1.78432 -13.48467 .9 0 0 0 -.3048475 -.8467987 786 260 2960 2960 1.4 0'); put('paint 260 #54656f 0')
+    for i, (r, c) in enumerate(CBR):
+        x, y = 30+c*28, 22+r*42; put('circle', x, y, 8.6, '#0a0c0e - .4'); k = (c*5+r*3) % 11; put('circle', x, y, 6.6, '#14171a', '#2f9e4f' if k == 4 else '#c8a13a' if k == 9 else '#3b444a', 1.2)
+        text(CB[(i*7+r) % len(CB)], x, y+13.6, 3.2, '#d6dad6', w=.17); text(('3', '5', '7', '1', '3', '10', '2')[(r*3+c*5) % 7], x+11.2, y-7, 3.4, '#d6dad6', w=.17)
+    for r in range(6):
+        for x in (8, 778): text('ABCDEF'[r], x, 22+r*42, 5.5, '#d6dad6')
+        a = None
+        for c in range(27):
+            h = (r, c) in CBR
+            if h and a is None: a = c
+            if not h and a is not None:
+                if c-a > 1: line('#aeb6b6', .8, 18+a*28, 39.5+r*42, 18+a*28, 42+r*42, 42+(c-1)*28, 42+r*42, 42+(c-1)*28, 39.5+r*42)
+                a = None
+    for q in ((-13.48467, 1.78432, -13.73872, 1.69286), (-13.73872, 1.69286, -13.99276, 1.6014)):
+        put('quaduv', '-.3537 %s %s .3537 %s %s .3537 %s %s -.3537 %s %s' % tuple(num(v, 5) for v in (q[1], q[0], q[1], q[0], q[3], q[2], q[3], q[2])), '42 .722656 .72334 .991309 .72334 .991309 .810156 .722656 .810156')
+    for r, c in CBR:
+        for o in (0, 300): x, y = 30+c*28, 22+r*42/260*300*.8667+o if 0 else 22+r*42+o; put('cylinder', x, num(y*(270/260) if o == 0 else 300+(y-300)*(270/260), 2), 6, 5, 0, 7, 3, 8, 1, x, num(y*(270/260) if o == 0 else 300+(y-300)*(270/260), 2))
 def room():
     note('floor, rear wall with door, circuit breakers, lockers, folded seat')
     for y, mt in ((0, CARPET), (-.05, DARK)): loft([[(x, y, z) for x in (-w, 0, w)] for z, w in ((-15.35, .98), (-15.0, 1.16), (-14.6, 1.32), (-14.1, 1.47), (-13.5, 1.57), (-12.54, 1.64))], mt)
@@ -199,20 +231,36 @@ def room():
     pad(W(-.27, 1.0, .03), U, V, .05, .16, .006, METAL, .012, .003); tube(bend([W(-.27, 1.03, .03), W(-.27, 1.03, .075), W(-.17, 1.03, .075)], .02), .009, METAL, 14); lathe(W(0, 1.56, .034), (0, 0, -1), [(0, .013), (.006, .013), (.008, .009), (.003, .007)], SEAL)
     for y in (.3, 1.0, 1.7): tube([W(.345, y-.04, .024), W(.345, y+.04, .024)], .008, METAL, 12)
     for i, y in enumerate((1.50, 1.215)):
-        pad(W(.855, y-.13), U, V, .815, .275, .012, BLUE, .012, .004); put('plate', 90+i, pts([W(.462, y, .013)]), '1 0 0 0 -1 0 786 260 2960 2960 1.4 0'); put('face 0 0 786 256 0', 42)
-        for r in range(6):
-            for c in range(26):
-                if (c+r) % 2 == 0: put('cylinder', 30+c*28, 24+r*42, 6, 5, 0, 7, 3, 10, 1, 30+c*28, 24+r*42)
+        pad(W(.855, y-.13), U, V, .815, .275, .012, BLUE, .012, .004); put('plate', 90+i, pts([W(1.248, y, .013)]), '-1 0 0 0 -1 0 786 260 2960 2960 1.4 0'); put('face 0 0 786 256 0', 42)
+        for r, c in CBR: put('cylinder', 30+c*28, 22+r*42, 6, 5, 0, 7, 3, 10, 1, 30+c*28, 22+r*42)
     leaf(W(.80, 1.66), U, V, .60, .22, .014, DOOR); 
     for x in (.60, 1.0): pad(W(x, 1.585, .013), U, V, .045, .022, .008, SEAL, .006, .003)
+    tag(W(.80, 1.70, .0145), U, V, 110, 16, [('CREW STOWAGE', 5.5), ('MAX 5 KG', 3.6)]); tag(W(1.2, 1.372, .0125), U, V, 26, 9, [('122 VU', 4.4)], '#54656f', '#e6e8e2')
+    # door: bolt, flap over the spy hole, pins of the emergency panel, labels
+    leaf(W(-.262, 1.20, .03), U, V, .062, .085, .016, GREY, .008, .003); lathe(W(-.262, 1.20, .046), (0, 0, -1), [(0, .017), (.003, .017), (.005, .014)], METAL, 28); rbox(W(-.262, 1.20, .056), (.010, .034, .012), METAL, .3)
+    tag(W(-.262, 1.262, .0345), U, V, 44, 14, [('MANUAL BOLT', 3.4), ('LOCK  OPEN', 3)]); pad(W(.018, 1.575, .036), U, V, .030, .052, .003, METAL, .012, .001)
+    for y, h in ((.42, .56), (1.46, .72)):
+        for e in (-1, 1):
+            for g in (-1, 1): lathe(W(e*.236, y+g*(h/2-.05), .034), (0, 0, -1), [(0, .0075), (.0015, .0075), (.0025, .005)], METAL, 14)
+    tag(W(0, .63, .0345), U, V, 170, 36, [('EMERGENCY EXIT PANEL', 8), ('PULL PINS - PUSH OUT', 6)], '#a51214', '#f4e9e4'); tag(W(0, 1.75, .0345), U, V, 130, 16, [('KEEP DOOR LOCKED IN FLIGHT', 5)])
+    # crash axe between door and folded seat
+    for y in (.34, .64): pad(W(.482, y), U, V, .070, .036, .010, SEAL, .006, .003)
+    tube([W(.482, .24, .026), W(.482, .70, .026)], .0125, SEAL, 16); tube([W(.482, .70, .026), W(.482, .735, .026)], .013, RED, 16)
+    loft([[W(.482+x, .718+y, .026+z) for x, y, z in p] for p in ([(-.018, -.016, -.010), (-.018, .016, -.010), (-.018, .016, .010), (-.018, -.016, .010)], [(.018, -.016, -.010), (.018, .016, -.010), (.018, .016, .010), (.018, -.016, .010)], [(.060, -.040, -.002), (.060, .040, -.002), (.060, .040, .002), (.060, -.040, .002)])], RED, 3, .5); loft([[W(.482+x, .718+y, .026+z) for x, y, z in p] for p in ([(-.018, -.010, -.008), (-.018, .010, -.008), (-.018, .010, .008), (-.018, -.010, .008)], [(-.062, -.003, -.002), (-.062, .003, -.002), (-.062, .003, .002), (-.062, -.003, .002)])], RED, 3, .5)
+    tag(W(.482, .82, .001), U, V, 56, 16, [('CRASH AXE', 6)], '#a51214', '#f4e9e4')
     # folded seat of the third occupant
     pad(W(.80, .53), U, V, .46, .80, .03, GREY, .04, .008); pad(W(.80, .66, .03), U, V, .40, .46, .075, STRIPES, .06, .03, 6, 6); pad(W(.80, .30, .03), U, V, .40, .20, .10, STRIPES, .05, .03, 6, 6)
+    pad(W(.80, .905, .005), U, V, .27, .085, .085, CLOTH, .045, .03, 6, 6); tag(W(.80, .30, .1335), U, V, 90, 20, [('LIFE VEST', 9)], '#a51214', '#f4e9e4')
+    for e in (-1, 1): tube(bend([W(.80+e*.215, .86, .03), W(.80+e*.215, .86, .085), W(.80+e*.215, .22, .085), W(.80+e*.215, .16, .03)], .03), .011, METAL, 16); lathe(W(.80+e*.215, .47, .085), (-e, 0, 0), [(-.016, .022), (.016, .022), (.019, .016)], SEAL, 24)
+    strap([W(.80+x, .62, .118+.004*np.cos(x*9)) for x in np.linspace(-.205, .205, 9)], [(0, 0, -1)]*9, .040, DARK); pad(W(.80, .62, .121), U, V, .062, .046, .008, METAL, .008, .003)
     for e in (-1, 1): strap([W(.80+e*.10, y, .107) for y in np.linspace(.86, .46, 7)], [(0, 0, -1)]*7, .045, DARK)
     lathe(W(.80, .50, .108), (0, 0, -1), [(0, .034), (.012, .034), (.016, .028), (.017, .01)], METAL)
     # lockers behind the left seat, fire extinguisher
     for x, y, w, h in ((-.62, 1.42, .34, .56), (-.985, 1.36, .34, .44), (-.80, .85, .71, .46), (-.95, .33, .40, .50)):
         leaf(W(x, y), U, V, w, h, .016, DOOR); pad(W(x+w/2-.05, y, .015), U, V, .024, .05, .008, SEAL, .006, .003)
     lathe(W(-.56, .14, .075), V, [(0, .03), (0, .05), (.01, .058), (.34, .058), (.375, .045), (.39, .02), (.40, .016)], RED); lathe(W(-.56, .53, .075), V, [(0, .018), (.05, .018), (.055, .012)], SEAL); tube(bend([W(-.56, .575, .075), W(-.56, .59, .12), W(-.56, .54, .15)], .02), .008, SEAL); tube(bend([W(-.56, .55, .07), W(-.48, .56, .08), W(-.485, .35, .08)], .05), .009, SEAL)
+    for x, y, w, h, l in ((-.62, 1.60, 100, 16, ('CREW COATS',)), (-.985, 1.50, 100, 16, ('SMOKE HOOD',)), (-.80, 1.02, 130, 24, ('EMERGENCY EQUIPMENT', 'MAX 10 KG')), (-.95, .50, 110, 16, ('AIRCRAFT LIBRARY',))): tag(W(x, y, .0165), U, V, w, h, [(t, 6.4 if i == 0 else 4.6) for i, t in enumerate(l)], *(('#a51214', '#f4e9e4') if l[0][:5] == 'SMOKE' else ()))
+    tag(W(-.56, .33, .1345), U, V, 44, 60, [('FIRE', 7), ('EXTINGUISHER', 4), ('HALON 1211', 4), ('PULL PIN', 3.4), ('SQUEEZE', 3.4)]); lathe(W(-.60, .545, .085), (0, 0, -1), [(0, .013), (.012, .013), (.013, .011)], METAL, 24)
     for y in (.24, .42): lathe(W(-.56, y, .075), V, [(0, .0585), (0, .0605), (.02, .0605), (.02, .0585)], METAL)
 
 XI, YT = .800, .490  # inner face and top of the side console
@@ -243,6 +291,7 @@ def console():
         c = up(1.10, -13.74); pad(c, X, Z, .25, .33, .012, INSIDE, .02, .004)
         for e in (-1, 1): pad(up(1.10+e*.055, -13.75, .012), X, Z, .104, .27, .006, BLUE, .010, .003)
         pad(up(1.10, -13.63, .018), X, Z, .10, .018, .003, RED, .004, .001); pad(up(1.10, -13.875, .018), X, Z, .06, .020, .003, SEAL, .005, .001)
+        tag(up(1.10-.0+.0, -13.63, .0214), A(0, 0, -1)*0+A(1, 0, 0), Z, 96, 15, [('PRESS 100 %', 8.5)], '#a51214', '#f4e9e4'); tag(up(1.10, -13.80, .0184), A(1, 0, 0), Z, 60, 26, [('OXYGEN MASK', 6), ('PRESS TO TEST', 4)], '#c9cdc9'); lathe(up(1.165, -13.875, .018), V, [(0, .0105), (.003, .0105), (.0036, .009), (.0020, .008)], METAL, 24); lathe(up(1.165, -13.875, .018), V, [(0, .0075), (.0026, .0075)], SEAL, 20)
         for z, r in ((-14.03, .038), (-13.965+.11, .0)):
             if r: lathe(up(1.20, z), V, [(0, r+.012), (.004, r+.012), (.0065, r+.009), (.0065, r+.002), (.004, r), (.0012, r-.002)], GREY, 36, .3); lathe(up(1.20, z), V, [(0, r-.001), (.0018, r-.001)], SEAL, 36)
         for e, l in ((-1, .24), (1, .24)): rbox(up(1.21+e*.125, -13.10, .055), (.010, .11, .34), INSIDE, .06)
@@ -264,7 +313,8 @@ def stick(m, q):  # side stick after a photo: glossy grip leaning forward, hollo
     lathe(m(O+A(0, .128, -.031)), m(A(0, 0, -1)), [(-.004, .010), (.003, .010), (.006, .007)], SEAL, 20)  # push to talk at the front
     put('mesh', 'til'+side); c = m(TIL); lathe(c+Y*.010, Y, [(0, .030), (.012, .030), (.016, .027), (.017, .010)], PLASTIC, 36); 
     pad(c+Y*.026+A(0, 0, .010), X, -Z, .034, .092, .013, SEAL, .015, .005); lathe(c+A(0, .036, .046), Y, [(0, .012), (.008, .0125), (.016, .015), (.026, .016), (.032, .013), (.035, .006)], SEAL, 28, .2)
-    put('mesh cabin'); lathe(c, Y, [(0, .058), (.006, .058), (.009, .054), (.009, .033)], PLASTIC, 40, .4)
+    lathe(c+Y*.039-A(0, 0, .014), Y, [(0, .0115), (.004, .0115), (.0052, .010)], METAL, 24); lathe(c+Y*.0415-A(0, 0, .014), Y, [(0, .0088), (.005, .0085), (.0062, .006)], SEAL, 20)  # button that parts the pedals from the nose wheel
+    put('mesh cabin'); tag(m(TIL)+A(-.079*q, .0012, 0), A(1, 0, 0), A(0, 0, -1), 26, 34, [('PEDALS', 4), ('DISC', 4)], '#1a2028', '#d6dad6'); lathe(c, Y, [(0, .058), (.006, .058), (.009, .054), (.009, .033)], PLASTIC, 40, .4)
     for k in range(-5, 6): a = k*np.radians(14); d = A(np.sin(a), 0, -np.cos(a)); tube([c+Y*.0092+d*.040, c+Y*.0092+d*.050], .0009, WHITE, 5)
 def roundpoly(P, r, n=4):  # polygon with round corners
     o = []
@@ -678,8 +728,9 @@ def trim():
         for i in range(-5, 6):
             w = np.sqrt(max(.0030-(i*.0095)**2, 0))
             if w > .01: a = o+n*.0042+v*i*.0095; tube([m(a-u*w), m(a+u*w)], .0019, SEAL, 6)
-        for p, w, h in (((.56, 1.50, -14.17), .12, .10), ((.68, 1.68, -13.42), .20, .16)):  # stowage trays let into the ceiling
-            o, n, u, v = on(p); pad(m(o-n*.004), m(u)*s, m(v), w+.022, h+.022, .008, PLASTIC, .024, .004); pad(m(o-n*.004), m(u)*s, m(v), w, h, .0088, SEAL, .016, .0008)
+        for p, w, h in (((.56, 1.50, -14.17), .12, .10), ((.68, 1.68, -13.42), .20, .16)):  # covers of the compartments in the ceiling, the front one with the escape rope
+            o, n, u, v = on(p); pad(m(o-n*.004), m(u)*s, m(v), w+.006, h+.006, .0068, SEAL, .015, .001); pad(m(o-n*.004), m(u)*s, m(v), w, h, .0080, BLUE, .012, .002); a_ = o-v*(h/2-.018)+n*.0035; pad(m(a_), m(u)*s, m(v), .034, .016, .0012, SEAL, .004, .0004); pad(m(a_-v*.002), m(u)*s, m(v), .024, .007, .0022, METAL, .002, .0005)
+            if w < .15: tag(m(o+v*.012+n*.0045), np.cross(-m(v), m(n)), -m(v), 84, 17, [('ESCAPE ROPE', 8)], '#a51214', '#f4e9e4')
         o, n, u, v = on((.76, 1.60, -13.62)); pad(m(o-n*.001), m(u)*s, m(v), .022, .075, .0024, RED, .003, .0006)
         a, _, _, _ = on((1.12, 1.42, -13.52)); b, _, _, _ = on((1.14, 1.48, -13.05)); n = norm(A(-.75, -.6, 0)); tube(m(bend([a, a+n*.055, b+n*.055, b], .03, 8)), .0105, LINING, 16)
         for p in (a, b): lathe(m(p-n*.006), m(n), [(0, .024), (.012, .022), (.015, .014)], LINING, 24)
@@ -708,6 +759,6 @@ def lining():
     i = len(OUT); both(lambda m, q: seat(q)); lower(i, .13); P_ = VEST.pop()
     for q in (1, -1): p = Plane(P_.o+A(0 if q > 0 else -1.06, 0, 0), 0); p.u, p.d, p.n = P_.u, P_.d, P_.n; lifevest(p)
 def main(f):
-    s = open(f, encoding='utf8').read(); s = write(s, 'main panel', 'main panel end', lambda: (panel(), fcu_sides())); s = write(s, 'FCU', 'FCU end', fcu); s = write(s, 'levers', 'levers end', levers); s = write(s, 'lining', 'lining end', lining)
+    s = open(f, encoding='utf8').read(); s = write(s, 'main panel', 'main panel end', lambda: (panel(), fcu_sides())); s = write(s, 'FCU', 'FCU end', fcu); s = write(s, 'levers', 'levers end', levers); s = write(s, 'breakers', 'breakers end', breakers); s = write(s, 'lining', 'lining end', lining)
     open(f, 'w', encoding='utf8').write(s); print(f, len(s), 'characters')
 if __name__ == '__main__': main(sys.argv[1])
