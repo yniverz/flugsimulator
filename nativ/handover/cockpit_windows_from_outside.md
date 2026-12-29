@@ -73,7 +73,7 @@ A lighter copy (without what cannot be seen from outside) was not made: the pilo
 | Views from outside with a cockpit window in them (A320, 747: from the side, from below with the gear in and out) | differ only at the cockpit windows |
 | `functest.sh a320`, `functest.sh b748` (against the file before) | PASSED (929 and 803 lines) |
 | `--check` | 54 programs, GL error 0, also in the browser (Chromium, WebGL 2) |
-| Browser build | builds; the A320 close up looks the same as in the native program |
+| Browser build | builds; the A320 close up agrees with the native program (on average 1.5 of 255, 0.24 % of the pixels by more than 24) |
 | `q=0` | painted; `q=2`, `detail=0`: no faults seen |
 | Other people's planes (`other=1`) | A320 by day, low sun, night, 747 by day: no light worked out, no faults seen |
 | `surf=0` (as a player sees it): painted first, then the glass within a second | seen for the A320 on the ground; stored light and shading are read at the second start |
