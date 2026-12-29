@@ -230,9 +230,12 @@ tailband -1.35 .3 23.4 1.1          # grey below this height; coloured tail: hei
 stripe -1.55 -.65                   # stripe in the second colour in front of it
 titlebox -24.4 -11.4 1.62 2.98      # lettering: z from, to, height from, to
 regbox 14.2 18.2 1.72 2.62
-cockpit -29.3 -29.7 3.72 4.17       # windscreen: only in front of z, middle, lower and upper edge
-panes1 .035 .62 .66 1.16            # panes as angles from the nose
-panes2 1.21 1.74 -.06 .03
+cockpit -29.1 -29.7 3.50 4.08       # windows of the cockpit: only in front of z, middle, lower and upper edge
+panes1 .10 .78 .92 1.22             # panes as angles from the nose, for versions of the game that do not know the corners below
+panes2 1.42 1.75 -.02 .02
+pane1 .125 4.064 -30.704  .775 4.090 -30.364  .925 3.665 -30.747  .104 3.731 -31.113         # corners of the glass on the skin (right side): the openings of the flight deck (W in tools/flightdeck_b748.py) moved straight out to the hull
+pane2 .920 4.100 -30.225  1.000 4.110 -30.094  1.401 3.505 -30.149  1.078 3.615 -30.617
+pane3 1.095 4.112 -29.951  1.334 4.086 -29.514  1.696 3.466 -29.337  1.526 3.486 -29.874
 nose -28 -34.66                    # hull hidden in front of z when sitting inside, edge of the radome
 seams -23.4 -9.5 7.2 17.8
 nacelle -6.545 -8.75 .07            # seam and coloured stripe, measured like engine1
