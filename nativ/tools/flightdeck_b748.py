@@ -6,7 +6,7 @@ import sys, re
 from math import *
 OFF = (0, 2.69, -16.14); EYE = (-.55, 1.24, -14.02)
 LIN, SIDE, SEAL, FELT, DARK, TRIM, SKIN, FAB, CARP, GLASS = 53, 53, 3, 9, 44, 52, 48, 57, 56, 61  # lining, consoles and kick panels, rubber, glareshield, dark plastic, dark trim, sheepskin, fabric, carpet
-POSTM, SHELL, PAN, COL = 54, 55, 40, 46  # window posts and sills, shells of the seats, panel paint, columns
+POSTM, SHELL, PAN, COL, SHIELD = 54, 55, 40, 46, 58  # glareshield and headrests last; window posts and sills, shells of the seats, panel paint, columns
 # ---------------------------------------------------------------- vectors
 def add(a, b, k=1.): return (a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k)
 def sub(a, b): return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
@@ -297,13 +297,13 @@ def glare():
         o += [herm((yr, zr), (.045 if yt > .99 else .01, .10), (yt - .0005, zc), (.004, .22), k / 7)[::-1] for k in range(8)] + [(z - .030, yt)]
         for cy, cz, a0 in ((yt - .008, z - .008, 0), (yt - h + .008, z - .008, 90)): k = .008; o += [(cz + k * sin(radians(a0 + d)), cy + k * cos(radians(a0 + d))) for d in range(0, 91, 15)]
         yb = bedge(x); zb = -14.90 + (1 - yb) * .213; o += [(z - .030, yt - h), (lerp(z, zb, .55), lerp(yt - h, yb, .45)), (zb + .002, yb), (zb - .03, yb - .02)]; return o
-    xs = [i * .0725 for i in range(6)] + [.435 + i * .006 for i in range(12)] + [.52 + i * .015 for i in range(10)] + [.675 + .26 * i / 20 for i in range(21)]; xs[-1] = GE; xs = [-x for x in xs[:0:-1]] + xs; R = [sec(x) for x in xs]; loft([[(x, y, z) for x, (z, y) in zip(xs, [q[r] for q in R])] for r in range(len(R[0]))], TRIM, open_=True, crease=.35)
+    xs = [i * .0725 for i in range(6)] + [.435 + i * .006 for i in range(12)] + [.52 + i * .015 for i in range(10)] + [.675 + .26 * i / 20 for i in range(21)]; xs[-1] = GE; xs = [-x for x in xs[:0:-1]] + xs; R = [sec(x) for x in xs]; loft([[(x, y, z) for x, (z, y) in zip(xs, [q[r] for q in R])] for r in range(len(R[0]))], SHIELD, open_=True, crease=.35)
     # its front part lies on the frames of the windscreen up to the glass
     for e in (1, -1):
-        SGN[0] = e; w = WN[0]; fs = [f for f in [i / 40 for i in range(41)] if w.at(0, f, .001, .006)[0] < .955]; A = [w.at(0, f, .0015, .0065) for f in fs]; A[0] = (.0, A[0][1], A[0][2]); B_ = [(min(p[0], GE - .003), gtop(min(p[0], GE - .003)) - .0015, glip(min(p[0], GE - .003)) - .105) for p in A]; up_ = lambda p, h: (p[0], p[1] + h, p[2]); loft([[up_(mix(a, b, k), h) for a, b in zip(A, B_)] for k, h in ((0, 0), (.12, .010), (.3, .016), (.6, .014), (.85, .006), (1, 0))], TRIM, open_=True, crease=.3)
+        SGN[0] = e; w = WN[0]; fs = [f for f in [i / 40 for i in range(41)] if w.at(0, f, .001, .006)[0] < .955]; A = [w.at(0, f, .0015, .0065) for f in fs]; A[0] = (.0, A[0][1], A[0][2]); B_ = [(min(p[0], GE - .003), gtop(min(p[0], GE - .003)) - .0015, glip(min(p[0], GE - .003)) - .105) for p in A]; up_ = lambda p, h: (p[0], p[1] + h, p[2]); loft([[up_(mix(a, b, k), h) for a, b in zip(A, B_)] for k, h in ((0, 0), (.12, .010), (.3, .016), (.6, .014), (.85, .006), (1, 0))], SHIELD, open_=True, crease=.3)
     SGN[0] = 1
     for e in (-1, 1):
-        S = sec(GE); c = (e * GE, .86, -14.80); [emit('tri %s %s %s %d' % (P((e * GE, a[1], a[0])), P((e * GE, b[1], b[0])), P(c), TRIM)) for a, b in zip(S, S[1:] + S[:1])]
+        S = sec(GE); c = (e * GE, .86, -14.80); [emit('tri %s %s %s %d' % (P((e * GE, a[1], a[0])), P((e * GE, b[1], b[0])), P(c), SHIELD)) for a, b in zip(S, S[1:] + S[:1])]
         for x in (.50, .63, .66): screw((e * x, gtop(x) - .036, glip(x) + .0002), (0, 0, 1), .003, 3)
         cbox((e * .585, gtop(.585) + .0006, -14.765), (.150, .004, .042), DARK, .0018)  # rest pad
         for x in (.705, .738, .771):  # buttons of the data link
@@ -327,7 +327,7 @@ def cheeks(q):
     sk = lambda t, y: (lambda n: (norm(cross(n, Y)), Y, n))(cheekn(t, y))
     # indicator lamp in its red box, loudspeaker, screws
     p = o(.20, .685, .003); cbox(p, (.056, .056, .008), 52, .006, sk(.20, .685)); n = cheekn(.20, .685); tube([add(p, n, z) for z in (.003, .008, .014, .018)], [.020, .019, .013, .005], 3, 28); tube([add(p, n, .0042), add(p, n, .0052)], [.0245, .0235], 18, 32)
-    t, y = .26, .595; n = cheekn(t, y); a, b_, _ = sk(t, y); [disc(add(o(t, y, .0004), add(mul(a, r_ * cos(v)), b_, r_ * sin(v))), n, .0028, .0004, 3, 8) for r_, m in ((.006, 5), (.0135, 11), (.021, 17), (.0285, 23), (.036, 29)) for v in [2 * pi * i / m for i in range(m)]]
+    t, y = .26, .595; n = cheekn(t, y); a, b_, _ = sk(t, y); [disc(add(o(t, y, .0030), add(mul(a, r_ * cos(v)), b_, r_ * sin(v))), n, .0028, .0004, 3, 8) for r_, m in ((.006, 5), (.0135, 11), (.021, 17), (.0285, 23), (.036, 29)) for v in [2 * pi * i / m for i in range(m)]]
     [screw(o(t, y, 0), cheekn(t, y), .004) for t, y in ((.05, .50), (.05, .70), (.42, .55), (.42, .66), (.06, .30), (.5, .30), (.62, .72), (.42, .74), (.8, .80))]
     # cup holder: tray with two wells leaning on the cheek
     R = frame((X, .62)); c = (1.055, .530, -14.455); G = lambda a, b, h: add(add(add(c, X, a), R[1], h), R[2], b); O = rrect(.200, .245, .020, 5, .003); loft([[G(a * k, b * k, h) for a, b in O] for k, h in ((.94, -.09), (1, -.012), (1, -.003), (.985, 0), (.93, 0), (.90, -.003), (.89, -.020))], POSTM, 1, crease=.4); loft([[G(a * k, b * k, h) for a, b in O] for k, h in ((.89, -.018), (.0, -.018))], POSTM)
@@ -452,7 +452,7 @@ def seat(cx, zs, pilot, side):  # side: +1 folding armrest lies to the right (le
     pad(pb, .370, wb, fb, .045, FAB, rows=26); fs = lambda x, u: fb(x * .86, u) + .012; pad(pb, .352, lambda u: wb(u) * .86, fs, .02, SKIN if pilot else FAB, .45, rows=26, hid=True)
     pad(lambda x, v, h: pb(x, v, -.040 - h), .335, lambda u: wb(u) * .94, lambda x, u: .022, .01, SHELL if pilot else TRIM, .35, rows=16, hid=True)
     # headrest on two posts
-    ph = lambda x, v, h: at(*add(add(add((0, 1.330, -13.400), X, x), V, v), N, h)); pad(ph, .098, lambda u: .142 - .012 * u * u, lambda x, u: .050 + .010 * abs(x) ** 2.5, .044, TRIM if pilot else FAB, rows=18)
+    ph = lambda x, v, h: at(*add(add(add((0, 1.330, -13.400), X, x), V, v), N, h)); pad(ph, .098, lambda u: .142 - .012 * u * u, lambda x, u: .050 + .010 * abs(x) ** 2.5, .044, SHIELD if pilot else FAB, rows=18)
     for e in (-1, 1): tube([pb(e * .062, .30, -.010), ph(e * .062, 0, -.010)], .0075, 4, 16); disc(pb(e * .062, .362, -.010), V, .013, .008, 3, 20)
     # armrests on their hinge at the backrest
     for e in (-1, 1):
