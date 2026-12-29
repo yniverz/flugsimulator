@@ -199,7 +199,7 @@ def room():
     pad(W(-.27, 1.0, .03), U, V, .05, .16, .006, METAL, .012, .003); tube(bend([W(-.27, 1.03, .03), W(-.27, 1.03, .075), W(-.17, 1.03, .075)], .02), .009, METAL, 14); lathe(W(0, 1.56, .034), (0, 0, -1), [(0, .013), (.006, .013), (.008, .009), (.003, .007)], SEAL)
     for y in (.3, 1.0, 1.7): tube([W(.345, y-.04, .024), W(.345, y+.04, .024)], .008, METAL, 12)
     for i, y in enumerate((1.50, 1.215)):
-        pad(W(.855, y-.13), U, V, .815, .275, .012, BLUE, .012, .004); put('plate', 90+i, pts([W(.462, y, .013)]), '1 0 0 0 -1 0 786 260 2960 0 1.4 0'); put('face 0 0 786 256 0', 42)
+        pad(W(.855, y-.13), U, V, .815, .275, .012, BLUE, .012, .004); put('plate', 90+i, pts([W(.462, y, .013)]), '1 0 0 0 -1 0 786 260 2960 2960 1.4 0'); put('face 0 0 786 256 0', 42)
         for r in range(6):
             for c in range(26):
                 if (c+r) % 2 == 0: put('cylinder', 30+c*28, 24+r*42, 6, 5, 0, 7, 3, 10, 1, 30+c*28, 24+r*42)
@@ -447,7 +447,7 @@ def panel():
         lathe(SID.at(e*(XN+20), 188, -.5), SID.n, [(0, .0065), (.0022, .0065), (.003, .005)], METAL, 16)
         quad(q(e*E1, -28, 0), q(e*E1, 226, 0), q(e*E1, 226, -60), q(e*E1, -28, -60), BLUE); quad(q(e*E0, 226, 0), q(e*E1, 226, 0), q(e*E1, 226, -70), q(e*E0, 226, -70), INSIDE)
     # registration and speed limits
-    plate(CEN, -236, -21, 124, 86); put('fill 2 1 112 23', '#5a6b78'); put('frame 2 1 112 23', '#1c262d', .4); screws((6, 12.5), (110, 12.5))
+    plate(CEN, -236, -21, 124, 86, share=(2420, 3500)); put('fill 2 1 112 23', '#5a6b78'); put('frame 2 1 112 23', '#1c262d', .4); screws((6, 12.5), (110, 12.5))
     text('D-ANHV', 34, 14.5, 9); line(WH, .7, 62.5, 4, 62.5, 22); text('NH-AV', 85, 14.5, 8.4); text('SELCAL CODE', 88, 4.6, 2.2)
     text('LIMIT', 72, 29, 2.6, al=1); text('SPD(IAS)', 108, 29, 2.6, al=2)
     for i, (a, b, c) in enumerate((('VLE', '', '280KT/M67'), ('VLO', 'EXT', '250KT'), ('', 'RET', '220KT'), ('VFE', '1', '230KT'), ('', '1+F', '215KT'), ('', '2', '200KT'), ('', '3', '185KT'), ('', 'FULL', '177KT'))): y = 35+i*5+(1.6 if i > 2 else 0); text(a, 64, y, 3, al=1); text(b, 92 if i > 2 else 89, y, 3, al=2); text(c, 114, y, 3, al=2)
@@ -496,10 +496,10 @@ def panel():
     # brightness panels outside the displays: the left one and its mirror image
     for e in (-1, 1):
         x0 = e*706-60; plate(SID, x0, -6, 120, 120, .4, 4); X = lambda x: x if e < 0 else 120-x; b = 100 if e < 0 else 20
-        button(b, 12, 16, 16, 'GPWS', 'G/S', 'gpws', 2.4); put('frame 3 26 114 86', '#e8b58c', .35); line('#e8b58c', .35, 3, 70, 117, 70); line('#e8b58c', .35, X(48), 70, X(48), 112)
-        text('PFD', X(20), 31, 3); text('ND', X(98), 31, 3); text('PFD/ND', 60, 31, 2.4); text('XFR', 60, 35, 2.4); text('LOUD SPEAKER', X(25), 75, 2.4); text('CONSOLE/FLOOR', X(82), 75, 2.4)
-        for x, y in ((20, 49), (98, 49), (22, 93)): put('arc', num(X(x), 1), y, 11.5, -2.2, 2.2, WH, .35); text('OFF', X(x)-9, y+14.5, 2); text('BRT' if y < 60 else 'MAX', X(x)+9, y+14.5, 2); put('knob', num(X(x), 1), y, 7.6, 14, 60, WHITE, 3, 1.5, 7.6, 3)
-        put('circle', 60, 49, 8.2, '#0a0c0e', '#e8b58c', .5); put('knob 60 49 5.6 5 0 3 0 1.1 5.6 3'); text('BRT', X(100), 83, 2.2); text('DIM', X(102), 92, 2.2); text('OFF', X(100), 101, 2.2); put('toggle cabin', num(X(82), 1), 93, '-.8 13 5.6 0 0'); screws((8, 20), (112, 20), (8, 116), (112, 116))
+        button(b, 12, 16, 16, 'GPWS', 'G/S', 'gpws', 2.4); put('frame 3 26 114 86', WH, .5); line(WH, .5, 3, 70, 117, 70); line(WH, .5, X(48), 70, X(48), 112)
+        text('PFD', X(20), 31, 3.6); text('ND', X(98), 31, 3.6); text('PFD/ND', 60, 31, 2.9); text('XFR', 60, 35.6, 2.9); text('LOUD SPEAKER', X(25), 75, 2.8); text('CONSOLE/FLOOR', X(83), 75, 2.8)
+        for x, y in ((20, 49), (98, 49), (22, 93)): put('arc', num(X(x), 1), y, 11.5, -2.2, 2.2, WH, .6); text('OFF', X(x)-9, y+14.5, 2.6); text('BRT' if y < 60 else 'MAX', X(x)+9, y+14.5, 2.6); put('knob', num(X(x), 1), y, 7.6, 14, 60, WHITE, 3, 1.5, 7.6, 3)
+        put('circle', 60, 49, 8.2, '#0a0c0e', '#e8b58c', .5); put('knob 60 49 5.6 5 0 3 0 1.1 5.6 3'); text('BRT', X(100), 83, 2.7); text('DIM', X(102), 92, 2.7); text('OFF', X(100), 101, 2.7); put('toggle cabin', num(X(82), 1), 93, '-.8 13 5.6 0 0'); screws((8, 20), (112, 20), (8, 116), (112, 116))
 def levers():
     note('thrust levers, levers of speed brake and flaps, engine switches, ribbed roll at the rear edge of the pedestal')
     X, up, aft = A(1, 0, 0), A(0, .993395, .114747), A(0, -.114747, .993395)
@@ -581,7 +581,7 @@ def fcu():
 
 VEST = [None]
 def lifevest(p):
-    r = plate(p, 0, 0, 110, 40, 0, 2.2, VEST[0], False); put('face 0 0 110 40 0', 42)
+    r = plate(p, 0, 0, 110, 40, 0, 2.2, (2420, 3400), False); put('face 0 0 110 40 0', 42)  # in the corner of the picture that is not lit from behind
     if VEST[0] is None: put('fill 0 0 110 40 #a51214'); text('LIFE VEST', 55, 20, 12.4, '#f4e9e4', w=.17); VEST[0] = r
 def seat(q):
     cx = q*.53; X, Y, Z = np.eye(3); note('seat '+('right' if q > 0 else 'left'))
