@@ -197,6 +197,21 @@ note('pitot tubes, angle of attack vanes')
 for y, z in ((-.62, -15.15), (-.98, -14.75)): x = HULL.side(y, z); bar(85, (x - .02, y, z), (x + .115, y - .035, z - .03), .060, .014, .035, .010); tube(85, [(x + .115, y - .035, z + .01, .009), (x + .115, y - .035, z - .13, .007)], 8)
 x = HULL.side(-.36, -14.3); bar(85, (x - .01, -.36, -14.30), (x + .07, -.37, -14.27), .035, .006)
 
+block('wipers')
+note('windscreen wipers, parked along the lower edge; only drawn from outside: the pilot sees those of [cockpit]')
+W0, W1_, W3 = (np.array(p) for p in ((.07, .84, -15.25), (.90, .86, -14.83), (.03, 1.27, -14.86)))  # lower corners and upper inner corner of pane1
+WU = (W1_ - W0) / np.linalg.norm(W1_ - W0); WN = np.cross(WU, W3 - W0); WN = WN / np.linalg.norm(WN); WN = WN if WN[2] < 0 else -WN; WV = (W3 - W0) - (W3 - W0) @ WU * WU; WV = WV / np.linalg.norm(WV)
+def onhull(p):  # moves p along the normal of the pane until it lies on the skin
+    a, b = -.3, .3
+    for _ in range(40): m = (a + b) / 2; q = p + WN * m; a, b = (m, b) if abs(q[0]) < HULL.side(q[1], q[2]) else (a, m)
+    return p + WN * a
+Wp = lambda r, s_, h: onhull(W0 + WU * r + WV * s_) + WN * h
+WH = Wp(.055, -.105, 0); b0, b1 = Wp(.33, -.038, .012), Wp(.88, -.030, .012); bl = lambda t, h: tuple(b0 + (b1 - b0) * t + WN * h)
+tube(3, [(*(WH - WN * .01), .021), (*(WH + WN * .030), .021), (*(WH + WN * .036), .014)], 16, 2)
+tube(1, [(*(WH + WN * .026), .015), (*Wp(.16, -.088, .040), .012), (*Wp(.40, -.052, .050), .0095), (*bl(.5, .040), .008)], 10, 3)
+tube(1, [(*bl(.44, .034), .011), (*bl(.56, .034), .011)], 8, 3); tube(3, [(*bl(0, .014), .005), (*bl(.25, .024), .006), (*bl(.5, .028), .007), (*bl(.75, .024), .006), (*bl(1, .014), .005)], 8, 3); tube(83, [(*bl(-.01, .006), .0055), (*bl(1.01, .006), .0055)], 6, 3)
+WMOVE = 'move wipo%% R %s %s wipe 1.36' % (' '.join(num(x, 4) for x in WH), ' '.join(num(x, 5) for x in (np.cross(WU, WV))))
+
 # ---------------------------------------------------------------- main gear
 PX, PY, PZ = 3.82, -.65, .82; GX, WY, WZ = 3.795, -3.08, 1.0; SWING = -89.3
 def L(y, dx=0, dz=0): t = (PY - y) / (PY - WY); return PX + (GX - PX) * t + dx, y, PZ + (WZ - PZ) * t + dz  # point of the leg at height y
@@ -437,6 +452,7 @@ trav = leg + ' T %s comp%%' % f(*ax)
 raw('move mgW%' + H + trav + ' R %s 1 0 0 comp%% %sd' % (f(*LO), num(-KM, 2)), 'move mgp%' + H + trav, 'move mw%' + H + trav + ' R %s 1 0 0 wheel%% -1' % f(GX, WY, WZ))
 for i, q in enumerate(TR): z, y = PIV[q[0]]; raw('move flt%d%% T 0 -.03 .12 out R %s 1 0 0 flap .62' % (i + 1, f(q[0], y, z)))
 raw('move dm%% R %s 0 0 1 doors -80d' % f(BX0, BELLY(BX0, 1.0) - .012, 0), 'move dq%% ? swing .01 R %s 0 0 1 rootd -1d' % f(1.98, und(1.98, .8), 0))
+raw(WMOVE)
 raw('end')
 nl = 'R 0 %s 1 0 0 swing %sd' % (f(*NP), num(NSW)); na = np.array((0, NP[0] - NW[0], NP[1] - NW[1])); na = na / np.linalg.norm(na); st = nl + ' T %s comp0 R 0 %s %s steer -1' % (f(*na), f(*NP), f(*na))
 raw('move ng' + H + nl, 'move ngS' + H + 'R 0 %s 1 0 0 nstayT 1d' % f(*NT), 'move ngB' + H + nl + ' R 0 %s 1 0 0 nstayB 1d' % f(*NA))

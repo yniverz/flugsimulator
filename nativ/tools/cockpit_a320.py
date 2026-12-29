@@ -288,7 +288,7 @@ def corner(m, q):  # dark piece under the outer end of the glareshield, in front
     R[0] = [(.652, .915, R[0][1][2]-.02)]*6; R[0][0] = R[1][0]
     loft(np.array([[m(p) for p in r] for r in R]).transpose(1, 0, 2), INSIDE, 4, .4)
 def cheek(m, q):  # dark wall between that panel, the end of the glareshield and the side wall
-    a = [A(.800, .935, -14.79), SID.at(786, -10, -4), spk(0, 34, -.003), spk(22, 38, -.003), spk(172, 165, -.003), spk(178, 290, -.003), spk(180, 330, -.003)]; b = [A(.985, y, z) for y, z in ((.94, -14.70), (.88, -14.70), (.82, -14.695), (.80, -14.69), (.70, -14.68), (.58, -14.67), (.44, -14.67))]
+    a = [A(.800, .900, -14.79), SID.at(786, -10, -4), spk(0, 34, -.003), spk(22, 38, -.003), spk(172, 165, -.003), spk(178, 290, -.003), spk(180, 330, -.003)]; b = [A(.985, y, z) for y, z in ((.895, -14.70), (.88, -14.70), (.82, -14.695), (.80, -14.69), (.70, -14.68), (.58, -14.67), (.44, -14.67))]
     loft([[m(p*(1-t)+w*t) for t in np.linspace(0, 1, 6)] for p, w in zip(a, b)], INSIDE, 4, .75); loft([[m(p*(1-t)+w*t+A(.01, 0, -.03)) for t in (0, 1)] for p, w in zip(a, b)], DARK, 4, .75)
     loft([[m(spk(a_, 306-16*a_/178, -.003-.10*t)) for a_ in (0, 60, 120, 178)] for t in (0, 1)], DARK)
 
@@ -387,7 +387,7 @@ def soffit():
 T_ = np.arange(20)/20*2*np.pi+1e-3
 
 # ---------------------------------------------------------------- main panel, measured on photos: the display glass is 159 mm wide, everything else follows from it
-PC, WH, DIM, RIM = '#667886', '#ffecca', '#33383c', '#f4dfc0'  # paint of the panels, lettering, lettering that is off, lit rim of a button
+PC, WH, DIM, RIM = '#68768a', '#ffecca', '#33383c', '#f4dfc0'  # paint of the panels, lettering, lettering that is off, lit rim of a button
 class Plane:  # flat piece of the panel: x to the right, s down along the panel, h out of it; millimetres
     def __init__(s, o, lean, plate=0, art=None):
         a = np.radians(lean); s.o, s.u, s.d, s.n = A(*o), A(1, 0, 0), A(0, -np.cos(a), np.sin(a)), A(0, np.sin(a), np.cos(a)); s.k = plate; s.lean = lean
