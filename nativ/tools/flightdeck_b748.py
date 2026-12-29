@@ -82,7 +82,7 @@ def sweep(path, sec, m, up=Y, cap=3, crease=.3, scale=None):  # closed section (
     loft(rs, m, cap, crease=crease)
 def screw(p, n, r=.004, m=19): n = norm(n); tube([p, add(p, n, .0008), add(p, n, .0014)], [r, r * .95, r * .6], m, 10)
 # ---------------------------------------------------------------- window frames
-W = [[(.086, .985, -14.950), (.912, .930, -14.592), (.758, 1.360, -14.189), (.108, 1.335, -14.530)], [(1.037, .895, -14.455), (1.360, .785, -13.986), (.959, 1.390, -13.932), (.879, 1.380, -14.062)], [(1.480, .770, -13.716), (1.650, .750, -13.179), (1.288, 1.370, -13.356), (1.047, 1.395, -13.792)]]
+W = [[(.086, .998, -14.936), (.912, .944, -14.580), (.758, 1.360, -14.189), (.108, 1.335, -14.530)], [(1.037, .895, -14.455), (1.360, .785, -13.986), (.959, 1.390, -13.932), (.879, 1.380, -14.062)], [(1.480, .770, -13.716), (1.650, .750, -13.179), (1.288, 1.370, -13.356), (1.047, 1.395, -13.792)]]
 # the openings: outer edge of the seal. Edges of the panes traced on photographs and laid on the hull, 55 mm inside it; the last window's rear edge and the lower edge of the windscreen, hidden by the glareshield, are estimates
 FR = [0, .011, .022, .034, .046, .06, .085, .13, .19, .26, .36, .5]; FR = FR + [1 - f for f in reversed(FR[:-1])]
 class Win:
@@ -114,7 +114,7 @@ class Win:
     def dir(s, i, f): return norm(sub(s.at(i, f, .01, 0), s.at(i, f, 0, 0)))
 WN = [Win(w) for w in W]
 MIR = lambda p: (-p[0], p[1], p[2])
-CR, TOP, BOT = .012, .070, .030  # crown of the posts, lining above and below the openings
+CR, TOP, BOT = .012, .070, .022  # crown of the posts, lining above and below the openings
 def post(b0, b1, t0, t1, n0, n1):
     n = norm(add(n0, n1)); lo, hi = add(mix(b0, b1, .5), n, CR), add(mix(t0, t1, .5), n, CR); d = norm(sub(hi, lo)); c = norm(add(norm(sub(b1, b0)), norm(sub(t1, t0)))); c = norm(sub(c, mul(d, dot(c, d)))); return dict(lo=add(lo, d, -BOT), hi=add(hi, d, TOP), d=d, c=c, n=n)
 wa = lambda k: norm(sub(W[2][k[0]], W[2][k[1]])); EDGE = .055
@@ -162,7 +162,7 @@ def windows(skin):  # skin: only the lining, which is smoothed together with cei
         g = [at(s, f, -.007, -.046) for s, f in pos[::2]]; m = mul(tuple(map(sum, zip(*g))), 1 / len(g)); loft([[mix(m, p, k) for p in g] for k in (1, .55, 0)], GLASS)  # pane, its edge lies inside the rubber
         out = [[at(s, f, .0008, -.040) for s, f in pos[::2]], [at(s, f, .012, -.043) for s, f in pos[::2]]]; loft(out + [[add(p, w.n, -.010 if s == 2 else -.045) for (p, t), (s, f) in list(zip(bd, pos))[::2]]], DARK)  # back of the frame: no light through the lining
 # ---------------------------------------------------------------- ceiling, side wall below the windows
-ZF, YF, SL = -14.500, 1.405, .36; XP = .452  # front edge of the overhead panel: z, y, slope; half width of its frame. Seen just above and behind the windscreen on photographs
+ZF, YF, SL = -14.310, 1.402, .36; XP = .452  # front edge of the overhead panel: z, y, slope; half width of its frame. Seen just above and behind the windscreen on photographs
 ZA = -12.80  # end of the breaker panels behind it
 def py(z): return YF + (z - ZF) * SL if z < ZA else interp([(ZA, YF + (ZA - ZF) * SL), (ZA + .09, 2.040), (ZA + .25, 2.066), (BACK, 2.090)], z)
 def cols():
@@ -265,7 +265,7 @@ def roof(q):
         for i in range(4): f = f0 + i * .034; p = dn(f, .012, .004); ax = norm(add(mul(w.n, 1), w.dir(2, f), -.9)); tube([add(p, ax, z) for z in (-.004, .006, .007, .022, .030, .032)], [.0075, .0075, .0095, .0095, .0080, .005], 3, 20); tube([add(p, ax, z) for z in (.0325, .0345)], [.0050, .0040], 19, 14)
     pa, pb = dn(.39, .016, .006), dn(.53, .016, .006); out_ = add(mul(w.n, .036), w.dir(2, .5), -.022); tube(bend([pa, add(pa, out_), add(pb, out_), pb], .014, 8), .0055, 3, 16)
     # broad panels of the ceiling: joints, screws
-    for j in (n1, 2 * n1, 3 * n1 + 2): strip(ceil, [(j, t) for t in [.10 + .89 * i / 24 for i in range(25)]], .004, .0018, SEAL); [screw(on(ceil, j + e * .9, t), cn(ceil, j + e * .9, t), .0042) for e in (-1, 1) for t in (.18, .42, .66, .88)]
+    for j in (n1, 2 * n1, 3 * n1 + 2): strip(ceil, [(j, t) for t in [.10 + .89 * i / 24 for i in range(25)]], .004, .0030, SEAL); [screw(on(ceil, j + e * .9, t), cn(ceil, j + e * .9, t), .0042) for e in (-1, 1) for t in (.18, .42, .66, .88)]
     # deep pocket with rounded corners beside the head, oval lamp and loudspeaker plate between it and the overhead panel
     jz = lambda z, t: min(range(0, 10 * N), key=lambda i: abs(ceil(i / 10, t)[2] - z)) / 10
     def patch(z, t, w_, h_, r, depth, m, rim, mr):  # plate or pocket lying on the ceiling at z, t
@@ -280,7 +280,7 @@ def roof(q):
     f, o, a, b, n = patch(-14.02, .80, .17, .12, .012, 0, LIN, 0, 0); loft([f(1, -.002), f(1, .0035), f(.985, .0045), f(.5, .0045)], POSTM, 2, crease=.3); [disc(add(add(add(o, a, r_ * cos(v)), b, r_ * sin(v)), n, .0045), n, .0024, .0006, 3, 6) for r_, m in ((0, 1), (.007, 6), (.014, 12), (.021, 18), (.028, 24), (.035, 30), (.042, 36)) for v in [2 * pi * i / m for i in range(m)]]; [screw(add(add(add(o, a, x), b, y), n, .0045), n, .004) for x in (-.075, .075) for y in (-.05, .05)]
     # black reading lamp beside the front corner of the overhead panel
     j = jz(-14.20, .86); n = cn(ceil, j, .86); p = on(ceil, j, .86); disc(p, n, .026, .006, 3, 32); e = norm(add(n, (-.15, -.1, -.75))); q0 = add(p, n, .024); tube([add(p, n, .004), add(p, n, .020)], [.013, .012], 3, 20); tube([add(q0, e, z) for z in (-.024, -.022, -.010, .012, .034, .038, .038, .030)], [.010, .018, .0225, .0235, .0225, .021, .0185, .017], 3, 32, 1); disc(add(q0, e, .029), e, .017, .002, 41, 28)
-OHC, OHL = (-.430, YF - .012, ZF + .015), 1.79  # front left corner of the overhead panel, its length with the breaker panels behind it
+OHC, OHL = (-.430, YF - .012, ZF + .015), 1.60  # front left corner of the overhead panel, its length with the breaker panels behind it
 def overhead():
     # frame round the panel
     oD = norm((0, -SL, -1)); oA = add(OHC, oD, -OHL); n = norm(cross(oD, X)); n = n if n[1] < 0 else mul(n, -1); g = lambda a, b, h: add(add(add(oA, X, a), oD, b), n, h); w, l, e, r = .860, OHL, .0125, .026; path = []
@@ -296,7 +296,7 @@ def overhead():
 GE = .940  # end of the glareshield
 gtop = lambda x: 1.047 - .012 * smooth(.455, .495, abs(x)) - 1.10 * (sqrt((abs(x) - .725) ** 2 + .0016) + abs(x) - .725) / 2
 glip = lambda x: -14.722 + .22 * smooth(.50, .93, abs(x))  # its ends sweep back along the windscreen
-ggl = lambda x: -14.942 + .433 * max(abs(x) - .086, 0)  # lower edge of the windscreen
+ggl = lambda x: -14.930 + .431 * max(abs(x) - .086, 0)  # lower edge of the windscreen
 gcr = lambda x: max(glip(x) - .085, lerp(ggl(x), glip(x), .45))  # crest
 bedge = lambda x: .918 if abs(x) < .44 else lerp(.905, .762, clamp((abs(x) - .44) / (.862 - .44)))  # upper edge of the instrument board, as in panels_b748.py
 def glare():
@@ -304,7 +304,7 @@ def glare():
         yt, z = gtop(x), glip(x); h = lerp(.0165, .044, smooth(.425, .448, abs(x))); zr = ggl(x); yr = min(.992 - .062 * abs(x), yt - .004); zc = gcr(x); o = [(zr - .02, yr - .03)]
         o += [herm((yr, zr), (.045 if yt > .99 else .01, (zc - zr) * .5), (yt - .0005, zc), (.004, zc - zr), k / 7)[::-1] for k in range(8)] + [(max(z - .030, lerp(zc, z, .5)), yt)]
         for cy, cz, a0 in ((yt - .008, z - .008, 0), (yt - h + .008, z - .008, 90)): k = .008; o += [(cz + k * sin(radians(a0 + d)), cy + k * cos(radians(a0 + d))) for d in range(0, 91, 15)]
-        yb = bedge(x); zb = -14.90 + (1 - yb) * .213; o += [(z - .014, yt - h), (z - .045, lerp(yt - h, yb, .35)), (lerp(z, zb, .45), lerp(yt - h, yb, .62)), (zb + .002, yb), (zb - .03, yb - .02)]; return o
+        yb = bedge(x); zb = -14.90 + (1 - yb) * .213; o += [(z - .012, yt - h), (z - .020, lerp(yt - h, yb, .32)), (lerp(z, zb, .32), lerp(yt - h, yb, .57)), (zb + .002, yb), (zb - .03, yb - .02)]; return o
     xs = [i * .0725 for i in range(6)] + [.435 + i * .006 for i in range(12)] + [.52 + i * .015 for i in range(10)] + [.675 + .26 * i / 20 for i in range(21)]; xs[-1] = GE; xs = [-x for x in xs[:0:-1]] + xs; R = [sec(x) for x in xs]; loft([[(x, y, z) for x, (z, y) in zip(xs, [q[r] for q in R])] for r in range(len(R[0]))], SHIELD, open_=True, crease=.35)
     # its front part lies on the frames of the windscreen up to the glass
     for e in (1, -1):

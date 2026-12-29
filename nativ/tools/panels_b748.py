@@ -20,7 +20,7 @@ def place(w, h):
     a, b = int(w + 15) // 8, int(h + 15) // 8; I = np.pad(OCC.cumsum(0).cumsum(1), ((1, 0), (1, 0))); S = I[b:, a:] - I[:-b, a:] - I[b:, :-a] + I[:-b, :-a]; q = np.argwhere(S == 0); assert len(q), ('art picture is full', w, h)
     y, x = q[0]; OCC[y:y + b, x:x + a] = True; return int(x) * 8, int(y) * 8
 NID = [0]
-BIG = {n: place(w, h) for n, w, h in (('mcp', 4058, 412), ('oh', 2064, 1680), ('aisle', 1442, 1430), ('cdu', 584, 916), ('gear', 392, 1057), ('isfd', 399, 1042), ('quad', 1080, 878), ('brk', 731, 927))}  # large ones first
+BIG = {n: place(w, h) for n, w, h in (('mcp', 4058, 412), ('oh', 2064, 1680), ('aisle', 1442, 1430), ('cdu', 584, 916), ('gear', 392, 1057), ('isfd', 399, 1042), ('quad', 1080, 878), ('brk', 731, 765))}  # large ones first
 class Panel:
     def __init__(s, o, d, w, h, k, u=X, at=None):
         s.o, s.u, s.d, s.w, s.h, s.k = o, norm(u), norm(d), w, h, k; n = norm(cross(s.u, s.d)); s.n = n if dot(n, sub(EYE, o)) > 0 else mul(n, -1); s.art = at or place(w * k, h * k); s.id = NID[0]; NID[0] += 1; s.sel()
@@ -378,8 +378,8 @@ def overhead():
     for a, b, w in ((XL + 76, 624, 180), (XM + 14, 624, 256), (XR + 14, 624, 248)): p.box(a, b, w, 58, '#15110d', .8); [p.screw(X_, y, 2.4) for X_ in (a + 6, a + w - 6) for y in (b + 6, b + 52)]
 def breakers():  # the long breaker panels behind the switches: two columns, between them a sunk strip with the handle of the smoke outlet
     oD = norm((0, -F.SL, -1)); L = round((F.OHL - .70) * 1000); p = Panel(add(F.OHC, oD, -F.OHL), oD, 860, L, .85, at=BIG['brk']); p.paint('#5b4f42'); p.face(0, 0, 388, L).face(472, 0, 388, L); p.block(0, 0, 860, L, -60, -22, BROWN); [p.block(a, 0, 3, L, -22, 0, BROWN) for a in (385, 472)]
-    for i in range(4): [bp(p, x, 12 + i * 268, 378, 246) for x in (6, 476)]
-    [p.screw(a, 6 + i * 268, 3) for a in (14, 200, 380, 480, 660, 846) for i in range(5)]; Y = L - 150; p.block(398, Y, 64, 92, -22, 2, BROWN); p.block(410, Y + 12, 40, 34, 2, 5, 44); p.block(418, Y + 20, 24, 18, 5, 6.5, 12 if 0 else 41); p.cyl(430, Y + 72, 9, 9, 2, 16, BLACK, 24); p.t('SMOKE EVAC', 430, Y + 100, 5); [p.block(404, 30 + i * 150, 52, 120, -22, -17, 44) for i in range(6)]
+    for i in range(3): [bp(p, x, 62 + i * 268, 378, 246) for x in (6, 476)]
+    [p.screw(a, 56 + i * 268, 3) for a in (14, 200, 380, 480, 660, 846) for i in range(4)]; Y = L - 150; p.block(398, Y, 64, 92, -22, 2, BROWN); p.block(410, Y + 12, 40, 34, 2, 5, 44); p.block(418, Y + 20, 24, 18, 5, 6.5, 12 if 0 else 41); p.cyl(430, Y + 72, 9, 9, 2, 16, BLACK, 24); p.t('SMOKE EVAC', 430, Y + 100, 5); [p.block(404, 30 + i * 150, 52, 120, -22, -17, 44) for i in range(5)]
 def bp(p, x, y, w, h):  # circuit breakers: rows of black buttons with a ring, bars with the names of the systems above them
     p.box(x, y, w, h, '#15110d', 1.2); p.fill(x + 1, y + 1, w - 2, h - 2, '#4e4438'); names = ('FLT CONT', 'HYDRAULIC', 'STAB TRIM', 'WSHLD', 'VHF', 'NAV RADIO', 'LANDING GEAR', 'OXYGEN', 'ELEC', 'AILERON', 'FUEL', 'FIRE', 'EIU', 'ADC', 'COMM', 'IRS')
     for r in range(8):
