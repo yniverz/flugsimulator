@@ -251,7 +251,7 @@ def rear():
     tube(bend([(.22, 1.70, b - .024), (.22, 1.70, b - .055), (.22, 1.735, b - .062)], .012), .005, 41, 12)  # coat hook
     # breaker panel right, stowage below it
     x0, y0, w, h = 1.165, 1.700, 830, 800; cbox((x0 - w / 2000, y0 - h / 2000, b - .055), (w / 1000 + .03, h / 1000 + .03, .11), SIDE, .012)
-    emit('plate 40 %s -1 0 0 0 -1 0 %d %d 1230 3110 1.19 0' % (P((x0, y0, b - .1105)), w, h)); emit('paint %d #655c50 0' % h); emit('face 0 0 %d %d 0 42' % (w, h)); WH = '#d8d6cc'
+    emit('plate 40 %s -1 0 0 0 -1 0 %d %d 1230 3110 1.19 0' % (P((x0, y0, b - .1105)), w, h)); emit('paint %d #655c50 0' % h); emit('face 0 0 %d %d 0 42' % (w, h)); WH = '#8c877c'
     for r in range(8):
         y = 62 + r * 92; emit('frame 14 %d %d 80 #f0eee473 .7' % (y - 38, w - 28)); T = ['AC BUS 1', 'AC BUS 2', 'AC BUS 3', 'AC BUS 4', 'DC BUS', 'BATTERY', 'FUEL', 'LIGHTING'][r]; emit('fill %d %d %d 9 #655c50' % (w / 2 - len(T) * 3.6, y - 43, len(T) * 7.2)); emit('text "%s" %d %d 6.5 %s 0 .12' % (T, w / 2, y - 38, WH))
         for i in range(20):
@@ -348,6 +348,7 @@ def glare():
     for x in (-.40, -.29, -.20, -.10, .10, .20, .29, .40): screw((x, .9385, -14.7271), (0, 0, 1), .0028)
     tube([(-.38, .9275, -14.752), (.38, .9275, -14.752)], .0032, DARK, 10)  # strip light above the board
     emit('floodstrip %s %s' % (P((-.74, .905, -14.745)), P((.74, .905, -14.745)))); emit('floodstrip %s %s' % (P((-.40, 1.027, -14.726)), P((.40, 1.027, -14.726))))  # flood light: on the board, and from under the lip on the mode control panel
+    emit('screenlight -.64 3.42 -30.95 .64 3.42 -30.95 0 .208 .978 .08')  # light of the displays on what is near
     emit('floodspot %s %s 27' % (P((0, 1.500, -13.940)), P((0, .400, -14.130))))  # lamp in the overhead panel over the aisle stand
     quad((-1.00, .545, -14.90), (1.00, .545, -14.90), (1.00, .62, -15.12), (-1.00, .62, -15.12), DARK); quad((-1.02, -.02, -15.12), (1.02, -.02, -15.12), (.90, .80, -15.12), (-.90, .80, -15.12), DARK)
 # ---------------------------------------------------------------- side of the cockpit: ledge under the windows and below it one wall from the instrument board to the rear wall, with what is fixed to it

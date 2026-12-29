@@ -384,12 +384,12 @@ def bp(p, x, y, w, h):  # circuit breakers: rows of black buttons with a ring, b
     p.box(x, y, w, h, '#15110d', 1.2); p.fill(x + 1, y + 1, w - 2, h - 2, '#4e4438'); names = ('FLT CONT', 'HYDRAULIC', 'STAB TRIM', 'WSHLD', 'VHF', 'NAV RADIO', 'LANDING GEAR', 'OXYGEN', 'ELEC', 'AILERON', 'FUEL', 'FIRE', 'EIU', 'ADC', 'COMM', 'IRS')
     for r in range(8):
         Y = y + 20 + r * 28; n = round((w - 16) / 26.6); p.fill(x + 6, Y - 15, w - 12, 8, '#3a3229'); k = 0; i = 0
-        while k < n: m = 2 + (r * 5 + k * 3 + int(x)) % 4; m = min(m, n - k); X0, X1 = x + 20 + k * 26.6, x + 20 + (k + m - 1) * 26.6; p.ln(X0, Y - 7, X0, Y - 11, X1, Y - 11, X1, Y - 7, c='#efece299', w=.4); t = names[(r * 3 + i * 5 + int(x)) % len(names)]; m > 2 and p.fill((X0 + X1) / 2 - len(t) * 1.25, Y - 13, len(t) * 2.5, 4, '#3a3229').t(t, (X0 + X1) / 2, Y - 11, 2.4); k += m; i += 1
+        while k < n: m = 2 + (r * 5 + k * 3 + int(x)) % 4; m = min(m, n - k); X0, X1 = x + 20 + k * 26.6, x + 20 + (k + m - 1) * 26.6; p.ln(X0, Y - 7, X0, Y - 11, X1, Y - 11, X1, Y - 7, c='#8a857a', w=.5); t = names[(r * 3 + i * 5 + int(x)) % len(names)]; m > 2 and p.fill((X0 + X1) / 2 - len(t) * 1.25, Y - 13, len(t) * 2.5, 4, '#3a3229').t(t, (X0 + X1) / 2, Y - 11, 2.4, c='#8c877c'); k += m; i += 1
         for i in range(n):
             if (i * 7 + r * 3 + int(x)) % 17 in (4, 9) or (i * 5 + r * 11 + int(y)) % 23 == 3: continue
             col = {2: '#c9781e', 9: '#c9781e', 14: '#a82a1c'}.get((i * 13 + r * 7 + int(x) + int(y)) % 29)  # collars on breakers that are not to be touched
             if col: p.cyl(X_ if 0 else x + 20 + i * 26.6, Y, 6.2, 6.0, 0, 2.6, 18 if col == '#a82a1c' else 63, 14)
-            X_ = x + 20 + i * 26.6; p.circ(X_, Y, 6.8, '#0c0b0a', '#8a857a', .5); p.cyl(X_, Y, 4.6, 4.3, 0, 7.5, BLACK, 12); p.t('%d' % (3, 5, 7, 10, 15)[(i * 3 + r) % 5], X_ + 9.5, Y + 5, 2.2)
+            X_ = x + 20 + i * 26.6; p.circ(X_, Y, 6.8, '#0c0b0a', '#8a857a', .5); p.cyl(X_, Y, 4.6, 4.3, 0, 7.5, BLACK, 12); p.t('%d' % (3, 5, 7, 10, 15)[(i * 3 + r) % 5], X_ + 9.5, Y + 5, 2.2, c='#8c877c')  # lettering below the limit of letterglow: no lamps behind these panels
 # ----------------------------------------------------------------
 HEAD = '''eye -.55 3.93 -30.16
 art 4096 %s''' % BR

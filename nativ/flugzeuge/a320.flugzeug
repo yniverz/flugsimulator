@@ -260,7 +260,7 @@ inside4 .028 .038 .080 4            # dark blue cloth with pinstripes
 inside5 .050 .061 .080 1            # dark blue-grey plastic: side walls, pedals, seat shells
 inside6 .022 .030 .052 5            # carpet
 knobcolour .50 .50 .47 1             # knobs light warm grey
-letterglow .56 .65 .68 .70               # lettering is lit from behind from this brightness on; the lower right corner of the art is not
+letterglow .56 .65 .585 .70               # lettering is lit from behind from this brightness on; the lower right corner of the art is not
 letterlamp 1 .66 .26 4                 # the lamps behind it: warm, dimmed by the knob
 floodlamp 1 .97 .92 1                 # flood light, nearly white
 screenlamp .012 .026 .100 2.6             # displays at night: glow of their dark parts, brightness
