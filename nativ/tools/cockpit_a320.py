@@ -169,6 +169,7 @@ def shell():
     rr = [loop+inw*.007*(1-np.cos(a))+A(0, .007*np.sin(a), 0) for a in np.linspace(0, np.pi/2, 5)]; loft(rr+[rr[-1]+A(0, .05, 0)], LINING, 0)
     z = E[E[:, 2] > -13.212][:, 2]; z = np.unique(np.r_[-13.212, z]); g = np.array([[(x, float(ye(v)), v) for x in np.r_[-.364, -.360, np.linspace(-.35, .35, 9), .360, .364]] for v in z]); loft(g, CEIL)
     m = len(E)//2; roof = np.array([E[m-len(E[m:])+1:m+1][::-1], E[m:]]).transpose(1, 0, 2)*A(1.25, 1, 1)+A(0, .10, 0); roof = roof[roof[:, 0, 2] > -14.48]; y0, z0 = roof[0, 0, 1:]; front = [[(q*.5, y0+a, z0-b) for q in (-1, 1)] for a, b in ((-.12, .16), (-.04, .10), (0, .004))]; loft(np.r_[front, roof[:-1:3], roof[-1:]], DARK, d=3)  # laps over the outer skin in front and on both sides
+    loft([[(x, float(ye(z))+.045, z) for x in (-.40, .40)] for z in (-14.16, -14.0148, -13.6, -13.1)], DARK)  # behind the joints of the overhead panels
     # section at the rear wall
     ARCH = np.r_[[(WALL[-1, 0], -.01, ZR), (WALL[-1, 0], .33, ZR)], SILL[::-1, -1], PA[-1, 1:], HEAD[1:, -1], [(0, float(ye(ZR)), ZR)]]
 
@@ -529,6 +530,10 @@ def fcu_sides():
         button(X(113), 37, 18, 18.5, 'MASTER', 'WARN', 'mwarn', 2.4, 3.2, '#4a1512'); button(X(114), 63, 18, 18.5, 'MASTER', 'CAUT', 'mcaut', 2.4, 3.2, '#4a3512'); button(X(276), 65, 18, 17, 'AUTO', 'LAND', 'aland', 2.6, 3.2, '#4a1512'); screws((X(12), 20), (X(12), 81), (X(85), 63), (X(215), 58), (X(326), 60), (X(326), 82))
         hot('chrono', FC.at(x0+X(26), 35, 6), .0085); hot('mwarn', FC.at(x0+X(113), 37, 8), .0125); hot('mcaut', FC.at(x0+X(114), 63, 8), .0125)
 
+VEST = [None]
+def lifevest(p):
+    r = plate(p, 0, 0, 110, 40, 0, 2.2, VEST[0], False); put('face 0 0 110 40 0', 42)
+    if VEST[0] is None: put('fill 0 0 110 40 #a51214'); text('LIFE VEST', 55, 20, 15, '#f4e9e4', w=.17); VEST[0] = r
 def seat(q):
     cx = q*.53; X, Y, Z = np.eye(3); note('seat '+('right' if q > 0 else 'left'))
     # cushion: blue base, fleece cover with a hollow and a rolled front edge
@@ -548,7 +553,11 @@ def seat(q):
             g = egg(t, 3.6); h = h0+(h1-h0)*t; W = (wid(h)+w)*egg(t, 5.5); r = superring(base+D*h+F*(off+lum(h)), X, F, W, d*g, e, n); u = np.abs(r[:, 0]-cx)/W; fr = (r-base-D*h)@F > off+lum(h); r[fr] += np.outer(wing*sm01((u[fr]-.55)/.4)*np.sin(np.pi*t), F); R.append(r)
         loft(R, mat, 3, .2)
     sm01 = lambda x: (lambda t: t*t*(3-2*t))(np.clip(x, 0, 1))
-    back(0, 0, .055, STRIPES, -.01, .665, .5, .018); back(-.052, .016, .036, CLOTH, -.03, .685, .4, .03); back(-.088, -.004, .012, INSIDE, .02, .655, .35, 0, 21, 32)  # the shell at the back is out of the pilots' sight
+    back(0, 0, .055, STRIPES, -.01, .665, .5, .018); back(-.052, .016, .036, CLOTH, -.03, .685, .4, .03); back(-.094, .010, .020, INSIDE, -.02, .675, .35, 0, 25, 40)  # the shell at the back is out of the pilots' sight
+    # back of the shell: plate with the red notice, pocket, lever of the recline
+    n = -F; o = base+D*.33+F*(-.1215+lum(.33)); pad(o, -X, D, .30, .40, .004, INSIDE, .03, .003); pad(o+D*.115+n*.004, -X, D, .12, .044, .0015, RED, .008, .0008); PLT = Plane(o+D*.137+n*.0062+X*.055, 0); PLT.u, PLT.d, PLT.n = -X, -D, n
+    pad(o-D*.02+n*.004, -X, D, .17, .075, .0012, SEAL, .02, .0006); pad(base+D*.27+F*(-.116+lum(.27))+X*q*.200, -X, D, .05, .24, .018, PLASTIC, .012, .006); rbox(base+D*.355+F*(-.133+lum(.3))+X*q*.200, (.018, .05, .012), SEAL, .3)
+    lifevest(PLT)
     # head rest on two rods
     c = A(cx, 1.318, -13.420); R = []
     for t in cosp(23): g = egg(t, 3.0); h = -.118+.240*t; r = superring(c+D*h, X, F, .186*egg(t, 5.0), .052*g, .62, 48); u = np.abs(r[:, 0]-cx)/.180; fr = (r-c-D*h)@F > 0; r[fr] += np.outer(.018*u[fr]**2*g, F); R.append(r)
