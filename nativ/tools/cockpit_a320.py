@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Main panel, lining, consoles, seats and trim of the A320: writes the lines between "# main panel" and "# main panel end", "# levers" and "# levers end" and between "# lining" and "# lining end" in [cockpit] of the plane file. Everything else in that file is edited by hand and stays.
+# Main panel, lining, consoles, seats and trim of the A320: writes the lines between "# main panel" and "# main panel end", "# FCU" and "# FCU end", "# levers" and "# levers end" and between "# lining" and "# lining end" in [cockpit] of the plane file. Everything else in that file is edited by hand and stays.
 # Usage: python3 tools/cockpit_a320.py flugzeuge/a320.flugzeug
 # x right, y up, z to the back. Every surface that is smooth in reality is one loft, or several that share their border points and their tangent there (skin()).
 import sys, numpy as np
@@ -387,7 +387,7 @@ def soffit():
 T_ = np.arange(20)/20*2*np.pi+1e-3
 
 # ---------------------------------------------------------------- main panel, measured on photos: the display glass is 159 mm wide, everything else follows from it
-PC, WH, DIM, RIM = '#667886', '#f6f7f2', '#33383c', '#ffcb92'  # paint of the panels, lettering, lettering that is off, lit rim of a button
+PC, WH, DIM, RIM = '#667886', '#ffecca', '#33383c', '#f4dfc0'  # paint of the panels, lettering, lettering that is off, lit rim of a button
 class Plane:  # flat piece of the panel: x to the right, s down along the panel, h out of it; millimetres
     def __init__(s, o, lean, plate=0, art=None):
         a = np.radians(lean); s.o, s.u, s.d, s.n = A(*o), A(1, 0, 0), A(0, -np.cos(a), np.sin(a)), A(0, np.sin(a), np.cos(a)); s.k = plate; s.lean = lean
@@ -408,7 +408,7 @@ def line(c, w, *p): put('line', c, w, len(p)//2, *[num(v, 2) for v in p])
 def screws(*p):
     for x, y in p: put('circle', num(x, 1), num(y, 1), 3, '#0c1013 - .4'); put('screw', num(x, 1), num(y, 1), 2.2)
 def octo(x, y, w, h, c): return [x+c, y, x+w-c, y, x+w, y+c, x+w, y+h-c, x+w-c, y+h, x+c, y+h, x, y+h-c, x, y+c, x+c, y]
-def button(x, y, w, h, a='', b='', lamp='', ts=2.1, z=3.2, ac=DIM, face='#14171a', fr=0, bc=None): put('button', num(x, 2), num(y, 2), w, h, z, '"%s" "%s" "" "%s"' % (a, b, lamp), ts, 2, ac, bc or ac, RIM, face, fr); w >= 13 and put('frame', num(x-w/2-1, 2), num(y-h/2-1, 2), num(w+2, 2), num(h+2, 2), RIM, .7)
+def button(x, y, w, h, a='', b='', lamp='', ts=2.1, z=3.2, ac=DIM, face='#14171a', fr=0, bc=None): put('button', num(x, 2), num(y, 2), w, h, z, '"%s" "%s" "" "%s"' % (a, b, lamp), ts, 2, ac, bc or ac, RIM, face, fr); w >= 13 and put('frame', num(x-w/2-1, 2), num(y-h/2-1, 2), num(w+2, 2), num(h+2, 2), RIM, .9)
 def hot(n, p, r): put('hot', n, pts([p], 5), r)
 def rise(p, x, t, w, h, c, z, mat=None, step=1.2):  # body of a plate with cut corners that stands z out of the panel
     q = np.array(octo(x, t, w, h, c)[:-2]).reshape(-1, 2); m = q.mean(0); f = lambda k, z: np.array([p.at(*(v-np.sign(v-m)*k), z) for v in q]); loft([f(0, 0), f(0, z-step), f(step, z)], mat or BLUE, 0, .9)
@@ -526,9 +526,56 @@ def fcu_sides():
     for e in (-1, 1):
         w = 336; x0 = 586 if e > 0 else -2-w; ax, ay = 0, 800 if e > 0 else 444; plate(FC, x0, 0, w, 88, 0, 4, (ax, ay), False); X = lambda x: x if e > 0 else w-x; put('paint', 88, PC, 0)
         q = [(0, 0), (w, 47), (w, 88), (0, 88)]; put('quaduv', pts([FC.at(x0+X(x), y) for x, y in q], 5), 42, ' '.join(num((ax+X(x)*4)/4096, 6)+' '+num((ay+y*4)/4096, 6) for x, y in q))  # its upper edge falls to the outside
-        text('CHRONO', X(26), 24, 3); put('circle', num(X(26), 1), 35, 7.6, '#07090b', '#2c343a', .6); put('knob', num(X(26), 1), 35, 6.4, 3, 0, 3, 0, 1.2, 6.4, 3); text('SIDE STICK PRIORITY', X(29), 48.5, 2.7); button(X(27), 63, 18, 19, 'CAPT' if e < 0 else 'F/O', '', '', 2.6)
+        text('CHRONO', X(26), 23.5, 3.6); put('circle', num(X(26), 1), 35, 7.6, '#07090b', '#2c343a', .6); put('knob', num(X(26), 1), 35, 6.4, 3, 0, 3, 0, 1.2, 6.4, 3); text('SIDE STICK PRIORITY', X(31.5), 48.6, 3.1); button(X(27), 63, 18, 19, 'CAPT' if e < 0 else 'F/O', '', '', 2.6)
         button(X(113), 37, 18, 18.5, 'MASTER', 'WARN', 'mwarn', 2.4, 3.2, '#4a1512'); button(X(114), 63, 18, 18.5, 'MASTER', 'CAUT', 'mcaut', 2.4, 3.2, '#4a3512'); button(X(276), 65, 18, 17, 'AUTO', 'LAND', 'aland', 2.6, 3.2, '#4a1512'); screws((X(12), 20), (X(12), 81), (X(85), 63), (X(215), 58), (X(326), 60), (X(326), 82))
         hot('chrono', FC.at(x0+X(26), 35, 6), .0085); hot('mwarn', FC.at(x0+X(113), 37, 8), .0125); hot('mcaut', FC.at(x0+X(114), 63, 8), .0125)
+
+def fcu():
+    note('FCU with both EFIS panels, 584 x 88 mm, places measured on a photo taken from the middle of the cockpit')
+    X0 = -292; n = lambda v: num(v, 2); pos = lambda x, y, h=0: FC.at(x, y, h); LT = WH
+    PLATE[0] = 15; put('plate 15', pts([FC.o], 5), '1 0 0', num(FC.d[0], 7), num(FC.d[1], 7), num(FC.d[2], 7), '584 88 0 0 5 0'); put('paint 88', PC, 0); put('face 0 0 584 88 0 42'); put('block 0 0 584 88 -8 -.05 3 3')
+    def key(x, y, w, h, l, lamp='', ts=2.9, z=3.2): put('button', n(x), n(y), w, h, z, '"" "%s" "" ""' % l, ts, 2, LT, LT, '#20272c', '#14171a', 0); lamp and put('lamp', lamp, n(x-w/2+.6), n(y-h/2+.6), n(w-1.2), n(h*.46), n(z+.12)); put('frame', n(x-w/2-.9), n(y-h/2-.9), n(w+1.8), n(h+1.8), '#0c1013', .7)  # no lit rim: at night only the lettering of these keys glows
+    def small(x, y): put('circle', n(x), n(y), 8.4, '#0a0c0e', LT, .55); put('knob', n(x), n(y), 5.2, 4, 0, 3, 0, 1, 5, 3)  # round push button in a ring
+    def base(x, y, r): put('circle', n(x), n(y), r, '#0c0f11', LT, .7)  # lit gap around a knob
+    def piv(k, x, y): put('pivot', k, pts([FC.at(x, y)], 5), pts([FC.n], 6))
+    def zone(k, x, y, h, r): put('hot', k, pts([FC.at(x, y, h)], 5), r)
+    # frames and screws of the three panels
+    for x0, w in ((1, 157), (159, 266), (426, 157)): put('frame', x0, 1, w, 86, '#080c0fe6', .8)
+    for x in (6, 153, 164, 420, 431, 578): put('screw', x, 5, 2.1); put('screw', x, 83, 2.1)
+    for e, side in ((-1, 'L'), (1, 'R')):
+        M = lambda x: x if e < 0 else 584-x  # place on the right panel, mirrored; the scales are not
+        x = M(33.4); put('fill', n(x-16.5), 16.5, 33, 16, '#0a0a09'); put('screen', n(x-15.5), 17.4, 31, 14.2, *((1024, 512, 1152, 560) if e < 0 else (1152, 512, 1280, 560)), .3)
+        x = M(30.1); text('IN HG', x-10, 41.5, 2.6); text('HPA', x+13, 41.5, 2.6); put('arc', n(x), 55, 13.6, -.75, .75, LT, .5); base(x, 55, 11.4); put('mesh cabin'); put('knob', n(x), 55, 8.8, 9, 0, 45, 0, 1.7, 8.8, 3); put('knob', n(x), 55, 7.0, 17, 0, 45, 1, 1.2, 6, 3)
+        for x, l, c in ((21.3, 'FD', 'fd'), (41.3, 'LS', 'ls')):
+            x = M(21.3 if (l == 'FD') else 41.3); key(x, 76.5, 14.5, 10.5, l, c, 3.2); zone(c, x, 76.5, 4, .0085)
+        line(LT, .5, M(54.4), 43, M(54.4), 80)
+        for i, l in enumerate(('CSTR', 'WPT', 'VOR.D', 'NDB', 'ARPT')): x = M(67.4+19.45*i); key(x, 17.4, 15.5, 11, l, 'nd'+l, 2.8); zone('nd'+l, x, 17.4, 4, .0088)
+        x = M(81.5) if e < 0 else 584-81.5; put('arc', n(x), 48.5, 16.5, -1.5, -.15, LT, .4)  # ROSE: LS, VOR, NAV
+        for a, l, dx, dy in ((-90, 'LS', -20, .6), (-49, 'VOR', -15.8, -10), (0, 'NAV', 0, -16.6), (49, 'ARC', 15.6, -10), (90, 'PLAN', 21, .6)):
+            if l != 'LS' and l != 'VOR': line(LT, .5, x+13*np.sin(np.radians(a)), 48.5-13*np.cos(np.radians(a)), x+15*np.sin(np.radians(a)), 48.5-15*np.cos(np.radians(a)))
+            text(l, x+dx, 48.5+dy, 2.8)
+        text('ROSE', x-16.8, 30.8, 2.6); base(x, 48.5, 12.8); put('mesh', 'kMode'+side); put('knob', n(x), 48.5, 10.6, 9, 0, 45, 6, 2.7, 10.6, 3); piv('kMode'+side, x, 48.5); zone('ndmode', x, 48.5, 12, .0125); put('mesh cabin')
+        x2 = M(132.5)
+        for a, l in ((-93, '10'), (-51, '20'), (0, '40'), (47, '80'), (90, '160'), (131, '320')): b = np.radians(a); line(LT, .5, x2+13*np.sin(b), 48.5-13*np.cos(b), x2+15*np.sin(b), 48.5-15*np.cos(b)); text(l, x2+18.4*np.sin(b)-(1.2 if a > 80 else 0), 48.5-17.6*np.cos(b)+(.6 if a == 0 else 0), 2.8)
+        base(x2, 48.5, 12.8); put('mesh', 'kRng'+side); put('knob', n(x2), 48.5, 10.6, 9, 0, 45, 6, 2.7, 10.6, 3); piv('kRng'+side, x2, 48.5); zone('ndrange', x2, 48.5, 12, .0125); put('mesh cabin')
+        for x, l in ((x, '1' if e < 0 else '2'), (x2, '2' if e < 0 else '1')):
+            text(l, x, 64.4, 2.8); text('ADF', x-13.6, 73.5, 2.8); text('VOR', x+13.6, 73.5, 2.8); text('OFF', x, 83.3, 2.8); base(x, 73.5, 6.2); put('toggle cabin', n(x), 73.5, 0, 12, 4.2, 0, 1); put('cylinder', n(x), 73.5, 4.2, 3.2, 0, 2.2, METAL, 24, 1, n(x), 73.5); put('cylinder', n(x), 73.5, 1.9, 2.5, 7, 13, METAL, 18, 1, n(x), 73.5)
+    # FCU
+    put('fill 180.5 5.5 223 18 #0b0c0b'); put('screen 181.5 7 221 15 0 512 1024 576 .3')
+    small(171.4, 34.5); text('SPD', 171.4, 46, 2.7); text('MACH', 171.4, 50.6, 2.7)
+    for k, x, y, r in (('kSpd', 197.5, 48.5, 11.2), ('kHdg', 241.2, 48.5, 11.2)): base(x, y, 14.4); put('mesh', k); put('knob', n(x), n(y), r, 15.5, 0, 45, 1, 2.2, r, 3); piv(k, x, y); zone(k, x, y, 16, .0145)
+    x, y = 241.2, 48.5; a = lambda k, h: [FC.at(x+k*u, y+k*v, h) for u, v in ((0, -7.0), (6.2, 4.2), (-6.2, 4.2))]; o, i_ = a(1, 15.75), a(.66, 15.75)  # blue triangle on the heading knob
+    for j in range(3): k = (j+1) % 3; quad(o[j], o[k], i_[k], i_[j], 2)
+    put('mesh cabin'); key(241.2, 77, 16.5, 11.5, 'LOC', 'loc', 3.1); zone('loc', 241.2, 77, 4, .0105)
+    for x in (267.3, 317.5): line(LT, .5, x, 32, x, 81)
+    text('HDG', 277.4, 33.4, 2.7); text('TRK', 277.4, 38.2, 2.7); text('V/S', 307, 33.4, 2.7); text('FPA', 307, 38.2, 2.7); small(292.2, 35)
+    key(281.2, 53.5, 16.5, 14.5, 'AP1', 'ap1', 3.3); key(303.6, 53.5, 16.5, 14.5, 'AP2', 'ap2', 3.3); key(292.2, 75, 17, 14.5, 'A/THR', 'athr', 2.9); zone('ap', 281.2, 53.5, 4, .0098); zone('ap', 303.6, 53.5, 4, .0098); zone('athr', 292.2, 75, 4, .0105)
+    x, y = 339.6, 47.5; text('100', x-10, 30.5, 2.8); text('1000', x+9, 30.5, 2.8); put('arc', n(x), n(y), 14.8, -.62, .62, LT, .5); base(x, y, 13.2); put('mesh kAlt'); put('knob', n(x), n(y), 11, 6, 0, 45, 0, 2.2, 11, 3); put('knob', n(x), n(y), 9.2, 17, 0, 45, 1, 1.9, 9, 3); piv('kAlt', x, y); zone('kAlt', x, y, 16, .0145); put('mesh cabin')
+    key(338.4, 77, 16.5, 11.5, 'EXPED', '', 2.7); small(364.9, 34.5); text('METRIC', 364.9, 46, 2.7); text('ALT', 364.9, 50.6, 2.7)
+    x, y = 392.5, 48.5; text('UP', x, 29.6, 2.8); text('DN', x, 67.8, 2.8); put('arc', n(x), n(y), 16.4, -2.75, -.4, LT, .55); base(x, y, 14.4); put('mesh kVs'); put('knob', n(x), n(y), 11.2, 15.5, 0, 45, 1, 2.2, 11.2, 3); piv('kVs', x, y); zone('kVs', x, y, 16, .0145); put('mesh cabin')
+    for w, b in ((-.4, 1), (-2.75, -1)): u = A(np.sin(w), -np.cos(w)); t = A(-u[1], u[0])*b; c = A(x, y)+u*16.4; put('line', LT, .55, 3, *[num(v, 2) for q in (c-t*2.6+u*1.6, c, c-t*2.6-u*1.6) for v in q])
+    for i, l in enumerate(('PUSH', 'TO', 'LEVEL', 'OFF')): text(l, 414.6, 42+i*4.7, 2.6)
+    key(392.5, 77, 16.5, 11.5, 'APPR', 'appr', 3); zone('appr', 392.5, 77, 4, .0105)
 
 VEST = [None]
 def lifevest(p):
@@ -659,6 +706,6 @@ def lining():
     shell(); room(); console(); both(stick); panel_sides(); footwell(); glareshield(); soffit(); trim()
     for q in (-1, 1): i = len(OUT); seat(q); lower(i, .13)
 def main(f):
-    s = open(f, encoding='utf8').read(); s = write(s, 'main panel', 'main panel end', lambda: (panel(), fcu_sides())); s = write(s, 'levers', 'levers end', levers); s = write(s, 'lining', 'lining end', lining)
+    s = open(f, encoding='utf8').read(); s = write(s, 'main panel', 'main panel end', lambda: (panel(), fcu_sides())); s = write(s, 'FCU', 'FCU end', fcu); s = write(s, 'levers', 'levers end', levers); s = write(s, 'lining', 'lining end', lining)
     open(f, 'w', encoding='utf8').write(s); print(f, len(s), 'characters')
 if __name__ == '__main__': main(sys.argv[1])
