@@ -36,6 +36,9 @@ Wreck::Wreck(Aircraft &ac, World &w, Renderer &rr) : W(w), r(rr), P(rr.q.steps >
   else { if (kind == Water) splash(im.pos, .5 + v / 90); else dust(im.pos, 14, v); if (kind == Obst && v > 30) { split("nose", 4); split("eng", 4); split("wL", 6); split("wR", 6); shard(im.pos, im.vel, jet ? 140 : 60, 14); boom(im.pos, im.vel * .1, take(.8), 1); } else if (vn > 13 && v > 38 && kind != Water) boom(im.pos, im.vel * .4, take(.6), 1); events.push_back({Ev::Hit, clamp(v / 60, .3, 1.2)}); }
   shake = jsMax(shake, clamp(v / 80, .3, 1)); focus = im.pos;
 }
+void Wreck::apart(double f) { // for test pictures: all pieces side by side without fire and smoke, each f times as far from the middle of the plane as it belongs
+  for (int k = 0; k < np; k++) split(k, 0); for (auto &b : bodies) { b->pos = im.pos + R3::mul(Q::mat(b->q), b->com * f); b->vel = b->om = {}; } P.p.clear(); emit.clear(); shards.clear(); flash = scorch = shake = 0; hasGouge = false;
+}
 Wreck::~Wreck() { for (auto &p : part) if (p.has) { glDeleteVertexArrays(1, &p.mesh.vao); glDeleteBuffers(1, &p.mesh.buf); } }
 double Wreck::take(double f) { double s = 0; for (auto &p : part) { double q = p.fuel * f; p.fuel -= q; s += q; } return s; }
 Wreck::Body *Wreck::body(const std::vector<int> &ks, const V3 &pos, const Quat &q, const V3 &vel, const V3 &om, const V3 &ref) { // pos: world position of the model point ref

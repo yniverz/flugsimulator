@@ -78,6 +78,7 @@ All of this is optional:
 | `joints 1 strength halfwidth` | the third number, half the width of a joint in m, only counts with `finish` (.0022) |
 | `glasstint r g b share` | tint of the canopy (material 61) from outside |
 | `finishmore heat edges soft` | heat: material 73 (exhaust cone) in heat colours that run the other way than those of 72, blue and violet in front, brown and gold behind, 0 to 1. edges 1: the bare front edges of the fan blades (75) are pieces of their own in material 74, the painted ones are left out. soft 0 to 1: paint seen straight on does not mirror wing and engines of the plane sharply. All 0 without the line |
+| `logolight x y z POWER` | logo lights: a lamp at this place in the right half of the tailplane and one mirrored on the left shine up on the fin at night, as long as the navigation lights are on (POWER about 30). A cover of material 84 at the same place glows |
 | `signal r g b 1` | colour of material 89, paint of warnings and markings (red). Without the line 89 is plain grey |
 
 Materials for it: 70 perforated lining of an intake, 71 bare metal lip of an intake, 72 hot nozzle (from the cool front to the hot end), 73 exhaust cone, 74 metal and 75 composite fan blades, 76 painted duct, 77 nozzle made of petals, 78 wheel hub, 79 tyre (4 and 5 of `wheel` become these by themselves), 80 chrome of a shock strut, 81 wheel well, 82 painted gear leg, 83 rubber, 84 clear cover of a light, 85 bare weathered sheet metal, 86 soot, 87 scaled steel, 88 brass.

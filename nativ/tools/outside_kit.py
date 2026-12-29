@@ -43,6 +43,7 @@ class Wing:  # a surface of `wing NAME`: the same sums as in the game
 class Hull:  # lower half of a `hull`, linear between the rows
     def __init__(self, path, name): self.K = np.array([r[:5] for r in table(path, 'hull ' + name)])
     def row(self, z): return [float(np.interp(z, self.K[:, 0], self.K[:, i])) for i in range(1, 5)]
+    def top(self, z): return self.row(z)[1]
     def under(self, x, z): w, _, b, m = self.row(z); return m - (m - b) * math.sqrt(max(0, 1 - (x / w) ** 2))
     def side(self, y, z): w, _, b, m = self.row(z); return w * math.sqrt(max(0, 1 - ((m - y) / (m - b)) ** 2))
 def bulge(z0, z1, cy, rx, ry, p, e):  # lower side of a `bulge`

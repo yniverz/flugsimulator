@@ -4,7 +4,7 @@
 # The game's plane is an A320-214: CFM56-5B engines with four pivoting reverser doors, sharklets, 37.57 m. Sizes were taken off photos with the cameras worked out from known lengths (wheelbase 12.64 m, track 7.59 m, fan 1.735 m, tyres 46x17 R20 and 30x8.8 R15).
 from outside_kit import *
 P_ = sys.argv[1]
-WING, HULL = Wing(P_, 'W'), Hull(P_, 'H')
+WING, HULL = Wing(P_, 'W'), Hull(P_, 'H'); TAIL = Wing(P_, 'T')
 BEL = [l for l in open(P_, encoding='utf8') if l.startswith('bulge B ')][0].split(); BEL = [float(x) for x in BEL[3:8]] + [float(dict(q.split('=') for q in BEL[8:] if '=' in q).get(k, v)) for k, v in (('round', .45), ('box', .62))]
 BELLY = bulge(*BEL)  # lower side of the fairing
 deg = lambda a: a * 360 / TAU
@@ -210,6 +210,35 @@ note('pitot tubes, angle of attack vanes')
 for y, z in ((-.62, -15.15), (-.98, -14.75)): x = HULL.side(y, z); bar(85, (x - .02, y, z), (x + .115, y - .035, z - .03), .060, .014, .035, .010); tube(85, [(x + .115, y - .035, z + .01, .009), (x + .115, y - .035, z - .13, .007)], 8)
 x = HULL.side(-.36, -14.3); bar(85, (x - .01, -.36, -14.30), (x + .07, -.37, -14.27), .035, .006)
 
+block('aerials')
+note('flat aerials on the back (seen from the side in a photo): place z, length, width')
+for z, l, w in ((-7.9, .30, .20), (.70, .46, .22), (2.95, .46, .22)):
+    t = HULL.top(z); loft(1, [[(w / 2 * k * math.cos(TAU * i / 20), HULL.top(z + l / 2 * k * math.sin(TAU * i / 20)) - .4 * (w / 2 * k * math.cos(TAU * i / 20)) ** 2 + h, z + l / 2 * k * math.sin(TAU * i / 20)) for i in range(20)] for k, h in ((1.02, -.004), (1, .006), (.96, .016), (.86, .024), (.5, .029), (.01, .030))], crease=.6)
+note('blade below behind the wheel bay (photo); drain masts and the small blades of transponder and distance measuring are placed from knowledge')
+def below(x, z): return min(HULL.under(x, z), BELLY(x, z) if BEL[0] < z < BEL[1] else 9)
+def fin_(mat, x, z, h, c0, c1, sweep, t=.012): y = below(x, z); loft(mat, [[(x + t * k * a, y + .02 - u * (h + .02), z + sweep * u + (c0 + (c1 - c0) * u) * b) for a, b in ((0, 0), (.7, .12), (1, .35), (.7, .7), (0, 1), (-.7, .7), (-1, .35), (-.7, .12))] for u, k in ((0, 1), (.4, .9), (.85, .7), (1, .35))], caps=3, crease=.9)
+fin_(1, 0, 3.75, .24, .30, .14, .16)
+for z in (-10.55, -9.95, 6.9, 7.5): fin_(1, 0, z, .075, .11, .08, .03, .008)
+for x, z in ((.22, -6.35), (-.18, 8.9)):
+    fin_(85, x, z, .20, .17, .10, .14, .016); y = below(x, z) - .19; tube(85, [(x, y, z + .13, .012), (x, y, z + .30, .010)], 10)
+note('lamps in the tailplane that light the fin')
+for e in (1, -1):
+    y = TAIL.y(1.75, .22, 1); z = TAIL.z(1.75, .22); loft(85, [[(e * (1.75 + .085 * k * math.cos(TAU * i / 20)), TAIL.y(1.75 + .085 * k * math.cos(TAU * i / 20), .22 + .13 * k * math.sin(TAU * i / 20) / 3.5, 1) + h, z + .13 * k * math.sin(TAU * i / 20)) for i in range(20)] for k, h in ((1.15, -.004), (1.1, .010), (1.0, .013))], open=0, crease=.6)
+    loft(84, [[(e * (1.75 + .085 * k * math.cos(TAU * i / 20)), TAIL.y(1.75 + .085 * k * math.cos(TAU * i / 20), .22 + .13 * k * math.sin(TAU * i / 20) / 3.5, 1) + h, z + .13 * k * math.sin(TAU * i / 20)) for i in range(20)] for k, h in ((1.0, .012), (.8, .018), (.4, .022), (.01, .023))], open=0)
+block('fin wicks')
+note('static dischargers at the rear edge of the rudder (photo)')
+for y in (6.75, 7.25, 7.75): z = sum(fin(y)); tube(83, [(0, y, z - .03, .006), (0, y + .02, z + .19, .003)], 5)
+block('nose door arms')
+note('inside of the front doors (photo): goose neck hinges, frame, ribs and the inner sheet')
+def inn(x, z, o): return x, HULL.under(x, z) + .016 + o, z
+for z, w in ((-13.90, .030), (-13.30, .030), (-12.50, .030)):
+    P = [(.200, .012, .010), (.250, .020, .018), (.310, .034, .026), (.360, .062, .030), (.400, .088, .028), (.432, .094, .024), (.455, .078, .022), (.462, .058, .020)]
+    loft(82, [[(x_ + a * .30 * h_, inn(x_ if x_ < .44 else .44, z, o_)[1] + b * h_ * .5, z + zz * w / 2) for a, b, zz in ((0, 1, -1), (0, 1, 1), (0, -1, 1), (0, -1, -1))] for x_, o_, h_ in P], caps=3, crease=.4); y = inn(.44, z, .058)[1]
+    tube(85, [(.460, y, z - .034, .016), (.460, y, z + .034, .016)], 12); loft(82, [[inn(.30 + a * k_, z + b * k_, o_) for a, b in rounded(.20, .15, .02, 2)] for k_, o_ in ((1, .001), (.95, .007), (.9, .007), (.01, .007))], crease=.5)
+for x in (.035, .425): loft(82, [[inn(x + a, z, o) for a, o in ((-.012, .001), (-.012, .010), (.012, .010), (.012, .001))] for z in np.linspace(-14.02, -12.25, 9)], caps=3, crease=.5)
+for z in (-14.02, -13.62, -13.05, -12.78, -12.25): loft(82, [[inn(x, z + a, o) for a, o in ((-.014, .001), (-.010, .014), (.010, .014), (.014, .001))] for x in np.linspace(.03, .43, 7)], caps=3, crease=.5)
+for x in (.09, .37):
+    for z in np.linspace(-13.95, -12.32, 14): tube(85, [(*inn(x, z, .001), .005), (*inn(x, z, .005), .004)], 6)
 block('slats')
 note('five slats: bare metal over the nose, short heel below, hollow behind; the gap to the round front of the wing opens when they go out')
 SLT = ((2.5, 4.9, 4, .130), (6.55, 9.44, 5, .150), (9.456, 11.88, 4, .155), (11.896, 14.1, 4, .160), (14.116, 16.2, 4, .165))
@@ -251,7 +280,7 @@ WH = Wp(.055, -.105, 0); b0, b1 = Wp(.33, -.038, .012), Wp(.88, -.030, .012); bl
 tube(3, [(*(WH - WN * .01), .021), (*(WH + WN * .030), .021), (*(WH + WN * .036), .014)], 16, 2)
 tube(1, [(*(WH + WN * .026), .015), (*Wp(.16, -.088, .040), .012), (*Wp(.40, -.052, .050), .0095), (*bl(.5, .040), .008)], 10, 3)
 tube(1, [(*bl(.44, .034), .011), (*bl(.56, .034), .011)], 8, 3); tube(3, [(*bl(0, .014), .005), (*bl(.25, .024), .006), (*bl(.5, .028), .007), (*bl(.75, .024), .006), (*bl(1, .014), .005)], 8, 3); tube(83, [(*bl(-.01, .006), .0055), (*bl(1.01, .006), .0055)], 6, 3)
-WMOVE = 'move wipo%% R %s %s wipe 1.36' % (' '.join(num(x, 4) for x in WH), ' '.join(num(x, 5) for x in (np.cross(WU, WV))))
+WMOVE = 'move wipo%% R %s %s wipe .86' % (' '.join(num(x, 4) for x in WH), ' '.join(num(x, 5) for x in (np.cross(WU, WV))))
 
 # ---------------------------------------------------------------- main gear
 PX, PY, PZ = 3.82, -.65, .82; GX, WY, WZ = 3.795, -3.08, 1.0; SWING = -89.3
@@ -337,11 +366,17 @@ def bigwheel(c, R, w, rim, side, bolts, grooves, seg=72, cage=False):  # tyre wi
     lathe(79, [(-a, b) for a, b in T] + [(a, b) for a, b in T[-2::-1]], seg, at=c, axis='x', crease=.42)
     f = rim * 1.075; b = h * .80; d = b - w * .30
     P = [(b - .10 * h, f - .012), (b + .015 * h, f + .002), (b + .055 * h, f - .004), (b + .055 * h, f - .014), (b + .02 * h, rim * .985), (b - .02 * h, rim * .955), (b - .16 * h, rim * .935), (b - .40 * h, rim * .915), (d + .06 * h, rim * .885), (d, rim * .84), (d, rim * .60), (d + .035 * h, rim * .575), (d + .20 * h, rim * .54), (d + .26 * h, rim * .50)]
-    P += [(d + .27 * h, rim * .46), (d + .22 * h, rim * .43), (d + .22 * h, rim * .30), (d + .30 * h, rim * .285), (d + .33 * h, rim * .20), (d + .33 * h, .001)] if cage else [(d + .24 * h, rim * .36), (d + .24 * h, rim * .30), (d + .62 * h, rim * .285), (d + .68 * h, rim * .25), (d + .68 * h, .001)]
+    if cage: P = P[:-6] + [(d + .06 * h, rim * .945), (d, rim * .915), (d, rim * .775), (d - .20 * h, rim * .768)]  # main wheel: 18 slots between spokes, a ring of bolts outside them, large hub cap
+    else: P += [(d + .24 * h, rim * .36), (d + .24 * h, rim * .30), (d + .62 * h, rim * .285), (d + .68 * h, rim * .25), (d + .68 * h, .001)]
     lathe(78, [(x * side, r) for x, r in P], 48, at=c, axis='x', crease=.5)
     lathe(78, [(x * side, r) for x, r in ((-b + .10 * h, f - .012), (-b - .015 * h, f + .002), (-b - .055 * h, f - .006), (-b - .03 * h, rim * .97), (-b + .10 * h, rim * .93), (d - .03 * h, rim * .90))], 40, at=c, axis='x', crease=.5)
-    n = rim * .034; tube(73, [(0, rim * .72, (d + .004) * side, n * 1.35), (0, rim * .72, (d + n * .5) * side, n * 1.35), (0, rim * .72, (d + n * .52) * side, n), (0, rim * .72, (d + n * 2.3) * side, n * .9)], 8, at=c, axis='x', around=bolts)
-    if cage: loft(86, [[(rim * r * math.cos(rad(a)), rim * r * math.sin(rad(a)), (d + .226 * h) * side) for a in (-23, -11, 0, 11, 23)] for r in (.31, .425)], open=1, at=c, axis='x', around=6)
+    n = rim * .034; ra = .845 if cage else .72; tube(80, [(0, rim * ra, (d + .004) * side, n * 1.35), (0, rim * ra, (d + n * .5) * side, n * 1.35), (0, rim * ra, (d + n * .52) * side, n), (0, rim * ra, (d + n * 2.3) * side, n * .9)], 8, at=c, axis='x', around=bolts)
+    if cage:
+        t = d - .20 * h; lathe(83, [(t * side, rim * .772), (t * side, rim * .44)], 36, at=c, axis='x'); lathe(78, [(x * side, r) for x, r in ((t, rim * .485), (d, rim * .478), (d, rim * .405), (d - .06 * h, rim * .400))], 48, at=c, axis='x', crease=.5)
+        lathe(83, [(x * side, r) for x, r in ((d - .06 * h, rim * .402), (d - .06 * h, rim * .36))], 48, at=c, axis='x'); lathe(78, [(x * side, r) for x, r in ((d - .06 * h, rim * .372), (d + .40 * h, rim * .366), (d + .47 * h, rim * .345), (d + .52 * h, rim * .30), (d + .54 * h, rim * .16), (d + .54 * h, .001))], 48, at=c, axis='x', crease=.5)
+        q = [(.472, .0215), (.490, .0150), (.515, .0118), (.56, .0115), (.63, .0135), (.695, .0165), (.735, .0215), (.760, .0290), (.780, .0370)]
+        loft(78, [[(rim * a, y, x * side) for y, x in ((-w_ - .0015, t), (-w_, d - .003), (-w_ + .0035, d), (w_ - .0035, d), (w_, d - .003), (w_ + .0015, t))[::side]] for a, w_ in q], open=1, crease=.6, at=c, axis='x', around=(18, 10, 20))
+    else: tube(86, [(0, rim * .80, (d + .001) * side, .011), (0, rim * .80, (d + .0015) * side, .0105)], 10, at=c, axis='x', around=(12, 15, 30))
 block('main wheels')
 for s in (-1, 1): bigwheel((GX + s * WS, WY, WZ), .584, .435, .262, s, 18, ((.040, .0085), (.112, .0085)), 80, True)
 
