@@ -54,6 +54,8 @@ Materials: 0 propeller-plane hull, 1 white, 2 main colour, 3 black, 4 metal, 5 t
 30 jet hull with windows, 31 grey, 32 wing tip, 33 engine cowling, 34 bright leading edge, 35 fin, 36 spoiler, 37 intake, 38 fan blades, 39 spinner,
 60 painted skin (hull, wings and fin alike), 61 canopy glass, 62 painted skin of engine pods, 63 varnished wood, 64 leather, 65 flame of the reheat (only in parts called `flm...`), 66 glass of the head-up display (only in the cockpit part `hud`).
 
+Cockpit windows of an airliner (material 30): `cockpit z middle lower upper` with `panes1` and `panes2` (panes as angles from the nose, upright edges), or with their real shape: `pane1`, `pane2`, `pane3` with three to six corners `x y z` each, on the right side, in order around the pane, no corner pointing inwards. The glass is then flat, has round corners, a black seal, a bare rim (the second and third pane) and screws in its frame. `cockpit` is needed for both, its first number has to lie behind the last pane; versions of the game that do not know `pane1` refuse the file.
+
 Material 60 takes its look from `[paint]`: `skintop r g b gloss`, `skinlow r g b height` (lower colour and where it begins), `skincamo r g b 1` (second colour in splinters),
 `skinnose r g b z` (colour in front of z), `skinline height slope halfwidth ribs`, `skinlow2 height distance` (the same height for material 62; from which distance from the centre on a level surface counts as wing; for a biplane the height between the wings and how far back the lettering below the lower wing sits),
 `mottle strength width`, `crosshull z y size`, `crosswing x z size core` (Balkenkreuz), `reghull` and `regwing` (field for the lettering: from, to, from, to) and `letters r g b` (fourth number 1 in jets).
