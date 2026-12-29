@@ -166,7 +166,13 @@ PW, PH, PS = 740, 500, 2.0
 P = Panel((-.37, .455, -1.045), (1, 0, 0), (0, -1, .10), PW, PH, PS); g = P.g; g[0] += ' #1d1f21'
 # stepped board of the A-1a: on the left the blind flying group on a sheet of its own, on the right the engines. mm(): from a drawing with the origin 1187, 10 and .25 mm a step
 def mm(x, y): return (370 + (x - 1187) * .25, (y - 10) * .25)
-O = [mm(*q) for q in ((640, 14), (850, 10), (1100, 16), (1250, 42), (1340, 86), (1400, 150), (1440, 215), (1480, 242), (1540, 252), (2110, 255), (2170, 270), (2205, 305), (2218, 360), (2226, 560), (2290, 580), (2306, 620), (2240, 1310), (165, 1330), (75, 600), (90, 560), (150, 545), (138, 330), (160, 230), (220, 130), (330, 60), (460, 28))]; P.face(O); P.edge(O, 16, 3)
+O = [mm(*q) for q in ((640, 14), (850, 10), (1100, 16), (1250, 42), (1340, 86), (1400, 150), (1440, 215), (1480, 242), (1540, 252), (2110, 255), (2170, 270), (2205, 305), (2218, 360), (2226, 560), (2290, 580), (2306, 620), (2240, 1310), (165, 1330), (75, 600), (90, 560), (150, 545), (138, 330), (160, 230), (220, 130), (330, 60), (460, 28))]
+def bent(o, r, n=5): # corners of a closed line rounded: r to both sides, but never more than half an edge
+    out = []
+    for a, b, c in zip(o[-1:] + o[:-1], o, o[1:] + o[:1]):
+        p, q = [lerp(0, 1, min(r / math.dist(b, k), .5)) for k in (a, c)]; p, q = [tuple(lerp(u, v, t) for u, v in zip(b, k)) for t, k in ((p, a), (q, c))]; out += [tuple((1 - t) ** 2 * u + 2 * t * (1 - t) * v + t * t * w_ for u, v, w_ in zip(p, b, q)) for t in [i / n for i in range(n + 1)]]
+    return [p for i, p in enumerate(out) if math.dist(p, out[i - 1]) > .02]
+O = bent(O, 14); P.face(O); P.edge(O, 16, 3)
 def dial(t, u, x, y, r, rg, st, *o): g.append('dial "%s" "%s" %s %s %s %s %s %s' % (t, u, rf(x), rf(y), f(r), rg, st, ' '.join(o))); P.ring(x, y, r, 6, 3, 3.4)
 rf = lambda v: f(round(v, 2)); txt = lambda t, x, y, h, *o: g.append(' '.join(['text "%s" %s %s %s' % (t, rf(x), rf(y), f(h))] + list(o)))
 SPD, HOR, VSI, ALT, CMP, AFN = [mm(*q) for q in ((385, 312), (810, 320), (1235, 320), (487, 722), (825, 765), (1175, 725))]
@@ -177,7 +183,7 @@ for v, a_, h_ in ((100, -158, 6.4), (200, -129, 4.8), (300, -94, 6.4), (400, -44
 g.append('horizon %s %s %s' % (rf(HOR[0]), rf(HOR[1]), RH)); P.ring(*HOR, RH, 6, 3, 3.4)
 dial('', '', *VSI, RM, '-30 30 0 1', '2.5 2 10', 'size=7.6', 'map=-30,-222,-20,-197,-10,-168,-5,-139,0,-90,5,-42,10,-7,20,20,30,40'); txt('Steigt', VSI[0], VSI[1] - 12, 5.4); txt('Sinkt', VSI[0], VSI[1] + 12, 5.4); txt('m/s', VSI[0] + 23, VSI[1] + 3, 4.6); txt('5', VSI[0] - 15, VSI[1] - 17, 6.6); txt('5', VSI[0] - 15, VSI[1] + 17, 6.6); g += ['hand vsi .86 .045']
 dial('', '', *ALT, RM, '0 1000 180 540', '20 5 100', 'per=1000', 'ring=1', 'size=6.6'); txt('km', ALT[0], ALT[1] + 9, 5.6); g += ['hand alt .82 .05 wrap=1', 'counter alt %s %s 12 7.5 times=.001 digits=2' % (rf(ALT[0]), rf(ALT[1] + 17))]
-g.append('compass %s %s %s' % (rf(CMP[0]), rf(CMP[1]), RM)); P.ring(*CMP, RM, 6, 3, 3.4); g.append('beacon %s %s 23' % (rf(AFN[0]), rf(AFN[1]))); P.ring(*AFN, 23, 6, 3, 3.4); txt('nahe', AFN[0] - 11, AFN[1] - 13, 3.6)
+g.append('compass %s %s %s' % (rf(CMP[0]), rf(CMP[1]), RM)); P.ring(*CMP, RM, 6, 3, 3.4); g.append('beacon %s %s 23' % (rf(AFN[0]), rf(AFN[1]))); P.ring(*AFN, 23, 6, 3, 3.4); txt('nahe', AFN[0] - 7, AFN[1] - 6, 3.6)
 for (x, y), n in ((RP1, 1), (RP2, 2)): dial('', '', x, y, 33, '20 150 0 1', '5 2 20', 'per=10', 'size=6.6', 'map=20,-137,40,-107,60,-73,80,-28,100,18,120,67,140,107,150,132'); txt('U/min', x, y + 16, 5.2); txt('x 1000', x, y + 23, 4.2); g += ['hand rpm%d .84 .05 times=.01' % n]
 for (x, y), n in ((GT1, 1), (GT2, 2)): dial('', '', x, y, RK, '300 1000 0 1', '50 2 300', 'per=100', 'size=5.6', 'map=300,-68,600,-20,900,46,1000,68'); txt('x 100', x, y + 7.5, 3.6); txt('°C', x, y + 14, 4.8); g += ['hand egt%d .84 .06' % n]; txt('Gastemperatur', x, y + 29.4, 3.7)
 for x, y in (IP1, IP2): dial('', 'kg/cm²', x, y, RK, '0 60 -90 90', '5 4 20', 'size=5.6', 'uy=.5'); g += ['hand flow .84 .06 range=0,3390,-90,90']; txt('Einspritzdruck', x, y + 29.4, 3.7)
