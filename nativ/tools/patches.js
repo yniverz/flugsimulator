@@ -275,5 +275,6 @@ const FS_LENS = GL_HEAD`]);
 require('./patches_cabin.js')(R, module.exports.programs);
 require('./patches_deck.js')(R, module.exports.programs); // after the cabin: it counts on its cov and uWin
 require('./patches_surface.js')(R);
+require('./patches_flex.js')(R); // after the finish: it needs the way to the corners as those patches leave it
 require('./patches_real.js')(R);
 module.exports.programs.push(['terrR', 'VS_TERR_R', 'FS_TERR_R'], ['surfR', 'VS_FULL', 'FS_SURF_R'], ['treeR', 'VS_TREE_R', 'FS_TREE'], ['treeDR', 'VS_TREE_R', 'FS_TREED'], ['skyR', 'VS_FULL', 'FS_SKY_R'], ['clip', 'VS_CLIP', 'FS_CLIP']); // these six have to stay the last ones: they are only compiled when a server with a map is used

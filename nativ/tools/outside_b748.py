@@ -133,7 +133,9 @@ def pylondetails(n, AT):
         if s < 0: disc(3, S, -1.62, 1.86, .10, .16, 12); [outline(S, [(-1.62 + x, 1.73), (-1.62 + x, 1.99)], .018, 82, False) for x in (-.05, 0, .05)]
         H = lambda z, y: (X + s * (PW(z) + .017), Y + y, Z + z)
         for z in (-3.42, -2.95) if n == 'a' else (-3.30,): disc(82, H, z, .86 if z < -3.2 else .76, .085, .070)
-block('pylons'); [pylon(n, a) for n, a in ENG.items()]; [pylondetails(n, a) for n, a in ENG.items()]
+block('pylons')  # parts of their own: they move with the engines when the wing bends
+for n, a in ENG.items(): part('py%s%%' % n); pylon(n, a); pylondetails(n, a)
+part('body')
 TR = ((6.1, -1.45, 5.35, .36, .74), (9.0, .30, 6.60, .35, .70), (15.1, 4.25, 9.90, .31, .60), (18.5, 6.65, 11.95, .29, .55)); SPLIT = (.42, .42, .28, .28)  # where the moving rear part begins
 def track(x, z0, z1, wd, h, a, b, n=10, mat=31):  # fairing of a flap track between the shares a and b of its length: pointed in front, hangs from the lower side of the wing, ends in a point behind it
     te = WING.z(x, .97); R = []; f = lambda t: math.sin(min(t / .50, 1) * TAU / 4) ** .82 if t < .50 else 1 - ((t - .50) / .50) ** 2.1
@@ -158,7 +160,9 @@ def krueger(spans, s0, s1):  # leading edge flaps as they are when they are out:
         loft(31, R, caps=3, crease=.6)
 for n, q in (('a', (((4.8, 6.8), (6.85, 9.1), (9.15, 10.7)), .03, .125)), ('b', (((12.8, 15.3), (15.35, 17.6), (17.65, 19.8)), .03, .15)), ('c', (((21.9, 24.3), (24.35, 26.7), (26.75, 29), (29.05, 30.9)), .03, .16))): block('krueger ' + n); krueger(*q)
 block('pylons 2')
-note('strakes on the side of the hull'); [strake(33, a, 145, cowl, -8.7, -7.35, .26, .028) for a in ENG.values()]
+note('strakes on the side of the hull')
+for n, a in ENG.items(): part('py%s%%' % n); strake(33, a, 145, cowl, -8.7, -7.35, .26, .028)
+part('body')
 note('probes on the nose')
 for y, z in ((.15, -33.6), (-.20, -33.4)): x = HULL.side(y, z); bar(85, (x - .03, y, z), (x + .15, y - .02, z - .05), .085, .018, .045, .012); tube(85, [(x + .15, y - .02, z + .01, .012), (x + .15, y - .02, z - .20, .009)], 8)
 

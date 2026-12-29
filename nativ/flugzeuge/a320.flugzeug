@@ -425,6 +425,7 @@ wingtip 32
   17.894 3.1 5.99 .22 .06 1
 # outside tip end
 # outside pylon
+part pyl%
 loft 31 caps=3 crease=.55
   5.7649 -.6515 -4.11 5.7643 -.6341 -4.11 5.763 -.6241 -4.11 5.7608 -.6182 -4.11 5.7569 -.6154 -4.11 5.7431 -.6154 -4.11 5.7392 -.6182 -4.11 5.737 -.6241 -4.11 5.7357 -.6341 -4.11 5.7351 -.6515 -4.11 5.7351 -.7135 -4.11 5.7357 -.7309 -4.11 5.737 -.7409 -4.11 5.7392 -.7468 -4.11 5.7431 -.7496 -4.11 5.7569 -.7496 -4.11 5.7608 -.7468 -4.11 5.763 -.7409 -4.11 5.7643 -.7309 -4.11 5.7649 -.7135 -4.11
   5.8196 -.6078 -4.03 5.8167 -.5825 -4.03 5.8105 -.5682 -4.03 5.8002 -.5596 -4.03 5.7821 -.5555 -4.03 5.7179 -.5555 -4.03 5.6998 -.5596 -4.03 5.6895 -.5682 -4.03 5.6833 -.5825 -4.03 5.6804 -.6078 -4.03 5.6804 -.6972 -4.03 5.6833 -.7225 -4.03 5.6895 -.7368 -4.03 5.6998 -.7454 -4.03 5.7179 -.7495 -4.03 5.7821 -.7495 -4.03 5.8002 -.7454 -4.03 5.8105 -.7368 -4.03 5.8167 -.7225 -4.03 5.8196 -.6972 -4.03
@@ -1773,12 +1774,14 @@ loft 83 open=1
   5.9189 -1.168 -.13 5.9187 -1.172 -.13 5.9185 -1.176 -.13
   5.9135 -1.168 0 5.9132 -1.172 0 5.913 -1.176 0
   5.906 -1.168 .13 5.9058 -1.172 .13 5.9056 -1.176 .13
+part body
 # fixed leading edge where there is no slat
 skin W 1.6 2.5 1 0 .07 31
 skin W 4.9 6.55 2 0 .07 31
 # round front of the wing behind the slats
 skin W 2.5 4.9 3 .022 .07 31 nose=.047 thin=.97
 skin W 6.55 16.2 8 .026 .07 31 nose=.043 thin=.97
+part pyl%
 # it goes on inside the fan duct, a second wall stands at the bottom
 loft 76 caps=1 crease=.5 at=5.75,-1.82,0
   .0119 .9221 -3.53 .0108 1.0171 -3.53 .0087 1.071 -3.53 .0049 1.0968 -3.53 -.0049 1.0968 -3.53 -.0087 1.071 -3.53 -.0108 1.0171 -3.53 -.0119 .9221 -3.53 -.0119 .6779 -3.53 -.0108 .5829 -3.53 -.0087 .529 -3.53 -.0049 .5032 -3.53 .0049 .5032 -3.53 .0087 .529 -3.53 .0108 .5829 -3.53 .0119 .6779 -3.53
@@ -1794,6 +1797,7 @@ loft 76 caps=3 crease=.5 at=5.75,-1.72,0
   .0693 -.5834 -2.53 .0632 -.5121 -2.53 .0507 -.4717 -2.53 .0285 -.4524 -2.53 -.0285 -.4524 -2.53 -.0507 -.4717 -2.53 -.0632 -.5121 -2.53 -.0693 -.5834 -2.53 -.0693 -.7666 -2.53 -.0632 -.8379 -2.53 -.0507 -.8783 -2.53 -.0285 -.8976 -2.53 .0285 -.8976 -2.53 .0507 -.8783 -2.53 .0632 -.8379 -2.53 .0693 -.7666 -2.53
   .0495 -.5692 -2.08 .0452 -.5055 -2.08 .0362 -.4694 -2.08 .0204 -.4521 -2.08 -.0204 -.4521 -2.08 -.0362 -.4694 -2.08 -.0452 -.5055 -2.08 -.0495 -.5692 -2.08 -.0495 -.7328 -2.08 -.0452 -.7965 -2.08 -.0362 -.8326 -2.08 -.0204 -.8499 -2.08 .0204 -.8499 -2.08 .0362 -.8326 -2.08 .0452 -.7965 -2.08 .0495 -.7328 -2.08
   .0119 -.565 -1.87 .0108 -.5036 -1.87 .0087 -.4687 -1.87 .0049 -.4521 -1.87 -.0049 -.4521 -1.87 -.0087 -.4687 -1.87 -.0108 -.5036 -1.87 -.0119 -.565 -1.87 -.0119 -.723 -1.87 -.0108 -.7844 -1.87 -.0087 -.8193 -1.87 -.0049 -.8359 -1.87 .0049 -.8359 -1.87 .0087 -.8193 -1.87 .0108 -.7844 -1.87 .0119 -.723 -1.87
+part body
 # outside pylon end
 # outside tracks
 # front parts of the fairings of the flap tracks
@@ -12214,6 +12218,17 @@ tube 85 seg=6
 # outside rear nose bay end
 end
 
+[flex]                  # how the wings bend, only for the eye; heights of the wing tip in m
+wing 4.1 17.05 -.867 .089 13      # bends from x to x (inside of it are the legs of the gear), line the sections turn around: height at the centre, slope; nothing behind this z
+sweep .365 -2.955 .434            # aft sweep: the rear edge rises more than the front; elastic axis: z at the centre, slope
+lift 1.0 61000                    # up when the wings carry this mass, kg
+own .12                           # down by the weight of wing and engine
+fuel .02 .13 12500                # down per ton of fuel in the wing, its share in the swinging mass, what both wings hold, kg
+rest -.07                         # height when parked with the fuel of the start
+swing 2.2 .03 .10                 # per second without fuel, damping of the structure and of the air
+ailerons 14.6
+engine 5.75 -.355 -.46 .30 3.2 eng% pyl% fan% reva% revb% revc% revd%   # hangs at this point, nods by so many degrees per g, times per second
+still mg% mgS% mgB% mgU% mgV% mgT% mgW% mgp% mw% lidD% dm% dq% holeM% lidS%
 [move]
 curve slat flapdeg 0 0 10 18 15 22 20 22 35 27
 curve out flapdeg 0 0 20 1
@@ -12229,6 +12244,7 @@ move slt% T 0 -.42 -.75 slat 1d H sl% slat -.8d
 move sp% H sp% brake -22d H sp% ground -48d H sp% rsp% -20d
 move el% H el% ele
 move eng%
+move pyl%
 move holeM% ? doors .01
 move dF% R .46 -1.592 0 0 0 1 doors 86d
 move holeF% ? doors .01

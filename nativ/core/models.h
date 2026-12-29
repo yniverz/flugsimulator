@@ -25,6 +25,6 @@ struct Hinge { V3 p, ax; };
 using Parts = std::map<std::string, MB>;
 struct HotSpot { std::string id; V3 p; double r; }; struct Model { Parts parts; V3 eye; std::vector<HotSpot> hot; std::vector<V3> strip, /* ends of the flood light strips */ spot, /* lamp over the aisle stand: place, direction, cosine of its half angle */ screens; /* row of displays: from, to, where they face, strength */ Canvas art; std::vector<std::string> skip; std::string err; }; // skip: cockpit parts that do not break off in a crash
 Parts buildProps(const Parts &c172);
-struct PartDraw { std::string k; Mat4 m; };
+struct PartDraw { std::string k; Mat4 m; bool bends = false; double up[2] = {}; /* follows the bent wings (flex.h): height of the tips */ };
 struct GearSeq { double sw, dm; }; GearSeq gearSeq(double g);
 std::vector<float> floraMesh(int kind, int seed); // 13 floats per vertex

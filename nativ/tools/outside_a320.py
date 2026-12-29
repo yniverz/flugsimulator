@@ -160,7 +160,7 @@ for r, z, n, s in ((.1625, -.171, 9, .006), (.284, .102, 30, .0042)): tube(85, [
 raw('uvxy')
 
 # ---------------------------------------------------------------- pylon
-block('pylon')
+block('pylon'); part('pyl%')  # a part of its own: it moves with the engine when the wing bends
 W = lambda z: WING.under(5.75, z); R = []; top0 = -1.72 + 1.09
 for z, w, t, b in ((DZ + .12, .015, top0 + .015, -.75), (DZ + .20, .070, top0 + .075, -.75), (DZ + .35, .120, top0 + .145, -.75), (DZ + .60, .155, top0 + .205, -.75), (DZ + .95, .175, top0 + .255, -.75), (DZ + 1.35, .185, top0 + .300, -.75), (DZ + 1.75, .190, WING.y(5.75, 0, 1) - .015, -.80), (DZ + 2.05, .190, None, -.88), (DZ + 2.30, .188, None, -1.02), (DZ + 2.40, .185, None, -1.20), (DZ + 2.64, .182, None, -1.232), (DZ + 3.0, .180, None, -1.256), (DZ + 3.4, .175, None, -1.312), (DZ + 3.75, .170, None, -1.390), (DZ + 4.15, .162, None, -1.405), (DZ + 4.38, .150, None, -1.375), (DZ + 4.8, .125, None, -1.165), (DZ + 5.2, .090, None, -.965), (DZ + 5.55, .050, None, -.80), (DZ + 5.8, .014, None, -.68)):
     R.append([(5.75 + x, y, z) for x, y, _ in rail(z, w, t if t is not None else W(z) + .09, b, 20, .42)])
@@ -182,11 +182,11 @@ for s in (-1, 1):
         for k in range(9): y = hi(d) - .03 + (lo(d) + .06 - hi(d)) * k / 8; disc(4, Pc, d, y, .0062, .0062, 6)
     disc(31, Pc, 3.20, -.925, .110, .110, 28); disc(31, Pc, 2.50, -.76, .055, .055, 20); outline(Pc, [(3.20 + .112 * math.cos(TAU * k / 28), -.925 + .112 * math.sin(TAU * k / 28)) for k in range(28)], .006)
     outline(Pc, dense([(3.66, -1.172), (3.66, -1.36)], .1, False), .008, closed=False); outline(Pc, dense([(3.06, -1.172), (3.06, -1.26)], .1, False), .008, closed=False); outline(Pc, dense([(2.80, -1.172), (4.10, -1.172), (4.36, -1.172)], .15, False), .008, closed=False)
-note('fixed leading edge where there is no slat'); raw('skin W 1.6 2.5 1 0 .07 31', 'skin W 4.9 6.55 2 0 .07 31')
+part('body'); note('fixed leading edge where there is no slat'); raw('skin W 1.6 2.5 1 0 .07 31', 'skin W 4.9 6.55 2 0 .07 31')
 note('round front of the wing behind the slats'); raw('skin W 2.5 4.9 3 .022 .07 31 nose=.047 thin=.97', 'skin W 6.55 16.2 8 .026 .07 31 nose=.043 thin=.97')
-note('it goes on inside the fan duct, a second wall stands at the bottom')
+part('pyl%'); note('it goes on inside the fan duct, a second wall stands at the bottom')
 loft(76, [rail(z, w, 1.10, .50) for z, w in ((DZ + .70, .012), (DZ + .78, .045), (DZ + 1.0, .085), (DZ + 1.5, .14), (DZ + 2.0, .175), (DZ + 2.42, .183))], caps=1, crease=.5, at=(5.75, -1.82, 0))
-loft(76, [rail(z, w, -.45, b) for z, w, b in ((DZ + .72, .012, -.93), (DZ + .80, .04, -.94), (DZ + 1.2, .065, -.945), (DZ + 1.7, .07, -.90), (DZ + 2.15, .05, -.852), (DZ + 2.36, .012, -.838))], caps=3, crease=.5, at=(5.75, -1.72, 0))
+loft(76, [rail(z, w, -.45, b) for z, w, b in ((DZ + .72, .012, -.93), (DZ + .80, .04, -.94), (DZ + 1.2, .065, -.945), (DZ + 1.7, .07, -.90), (DZ + 2.15, .05, -.852), (DZ + 2.36, .012, -.838))], caps=3, crease=.5, at=(5.75, -1.72, 0)); part('body')
 
 # ---------------------------------------------------------------- fairings of the flap tracks: front part fixed, rear part goes down with the flap
 TR = ((4.87, .15, 3.06, .170, .345, 1), (8.10, .75, 3.66, .165, .335, 2), (11.35, 2.02, 4.74, .140, .285, 2)); PIV = {}

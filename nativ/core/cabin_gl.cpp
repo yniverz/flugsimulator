@@ -36,7 +36,8 @@ void Renderer::bakeTick(const Scene &S, double dt) { // what is worked out besid
   cabOn = false; if (!in && !surfAll && !ty->cab.ready && !S.wreck && !ac.hidden) { const auto b = bakes.find(ty->p); const bool idle = b == bakes.end() || !b->second || surfaceKnown(ty->p) > 0; if (first || idle) { qi = full ? qi : 0; cabinGrid(planeParts(*ac.pl, ac, true), idle); qi = q0; } }
 }
 void Renderer::cabinDraw(const std::vector<PartDraw> &ps, const Mat4 &model, int mode) { // depth only
-  const Program &u = useProg(P_aci); uM(u["uModel"], model); glUniform1i(u["uPass"], mode); glUniform1f(u["uCurv"], 0); glUniform1f(u["uMode"], float(mode)); glUniform1f(u["uPush"], float(.12 / (2 * cabS.dep))); glUniform4fv(u["uG[0]"], NUG, ty->p->look.u); const GLint l = u["uPart"]; for (auto &p : ps) { if ((p.k == "prop" && rpm > (mode ? 300 : 450)) || seeThrough(p.k)) continue; auto g = ty->m.find(p.k); if (g == ty->m.end()) continue; uM(l, p.m); glBindVertexArray(g->second.vao); glDrawArrays(GL_TRIANGLES, 0, g->second.n); }
+  const Program &u = useProg(P_aci); uM(u["uModel"], model); glUniform1i(u["uPass"], mode); glUniform1f(u["uCurv"], 0); glUniform1f(u["uMode"], float(mode)); glUniform1f(u["uPush"], float(.12 / (2 * cabS.dep))); glUniform4fv(u["uG[0]"], NUG, ty->p->look.u); for (auto &p : ps) { if ((p.k == "prop" && rpm > (mode ? 300 : 450)) || seeThrough(p.k)) continue; auto g = ty->m.find(p.k); if (g == ty->m.end()) continue; partU(u, p); glBindVertexArray(g->second.vao); glDrawArrays(GL_TRIANGLES, 0, g->second.n); }
+  flat(u);
 }
 void Renderer::cabinShadow(const std::vector<PartDraw> &ps, const Mat4 &model, const V3 &aRel, const Mat3 &Ra) {
   cabinGrid(ps, true); Cabin &C = ty->cab; auto &I = cabS; if (!I.f) { glGenFramebuffers(1, &I.f); glBindFramebuffer(GL_FRAMEBUFFER, I.f); glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, tCas, 0, 3); glDrawBuffer(GL_NONE); glReadBuffer(GL_NONE); } // the fourth layer of the cascades

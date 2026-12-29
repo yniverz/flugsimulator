@@ -15,7 +15,7 @@ OBJ     := $(CORE:core/%.cpp=build/mac/%.o) build/mac/main.o build/mac/platnet.o
 APP     := build/Flugsimulator.app
 BIN     := $(APP)/Contents/MacOS/Flugsimulator
 mac: $(BIN)
-build/gen/shaders_gen.h: tools/pack.js tools/pack_shaders.js tools/patches.js tools/patches_planes.js tools/patches_cabin.js tools/patches_deck.js tools/patches_surface.js tools/patches_real.js $(wildcard ../quellcode/js/*.js)
+build/gen/shaders_gen.h: tools/pack.js tools/pack_shaders.js tools/patches.js tools/patches_planes.js tools/patches_cabin.js tools/patches_deck.js tools/patches_surface.js tools/patches_flex.js tools/patches_real.js $(wildcard ../quellcode/js/*.js)
 	@mkdir -p build/gen; node tools/pack_shaders.js "$(CURDIR)/.." $@
 build/gen/planes_gen.h: tools/pack.js tools/pack_planes.js $(PLANES)
 	@mkdir -p build/gen; node tools/pack_planes.js $@ $(PLANES)
@@ -49,8 +49,8 @@ build/linux/platnet.o: platform/linux/net.cpp core/platform.h
 build/linux/flugsimulator: $(CORE:core/%.cpp=build/linux/%.o) build/linux/main.o build/linux/platnet.o
 	@clang++ $^ -Wl,--gc-sections -s -lGL -lX11 -lfreetype -lfontconfig -ldl -lpthread -o $@; echo "$@: $$(stat -c %s $@) bytes"
 # make server  ../server/traffic.wasm: the planes of the computer for the multiplayer server; needs clang, lld, wasi-libc and libc++ for wasm32 (Debian, Ubuntu: wasi-libc libc++-18-dev-wasm32 libc++abi-18-dev-wasm32 libclang-rt-18-dev-wasm32)
-SRVSRC  := $(addprefix core/,airtraffic.cpp wire.cpp world.cpp physics.cpp plane.cpp models.cpp math.cpp unpack.cpp cockpits.cpp meshbuilder.cpp atmo.cpp program.cpp)
-SRVALL  := platform/server/traffic.cpp $(SRVSRC) $(addprefix core/,airtraffic.h wire.h world.h physics.h plane.h models.h cockpits.h math.h) $(PLANES)
+SRVSRC  := $(addprefix core/,airtraffic.cpp wire.cpp world.cpp physics.cpp flex.cpp plane.cpp models.cpp math.cpp unpack.cpp cockpits.cpp meshbuilder.cpp atmo.cpp program.cpp)
+SRVALL  := platform/server/traffic.cpp $(SRVSRC) $(addprefix core/,airtraffic.h wire.h world.h physics.h flex.h plane.h models.h cockpits.h math.h) $(PLANES)
 server: ../server/traffic.wasm
 server-check:
 	@node tools/server_sum.js ../server/traffic.src $(SRVALL)

@@ -31,6 +31,7 @@ If something is wrong in a file, the game names the line. A name that exists alr
 | `[crash]` | pieces the plane breaks into (`part`), and which triangles belong to which piece (`take`, first match wins) |
 | `[shape]` | the outside, see below |
 | `[move]` | which part moves with what |
+| `[flex]` | how the wings bend under their load, see below; optional: without it they are rigid |
 | `[cockpit]` | the inside, see below; optional |
 
 ## Shapes (`[shape]`)
@@ -112,6 +113,25 @@ Channels: `one flap flapdeg flapstep ailL ailR ele rud brake ground rspL rspR re
 `pedal`, `comp0..4 wheel0..4 steer` (gear travel, wheels, nose wheel), `prop`, `ab abinv` (reheat, and 1 minus it), `alpha` (angle of attack in degrees), `canard elevonL elevonR`, `air airbody` (height above the ground in m of the lowest wheel of the outer main gear, lines 2 and 3 of `wheel`, and of the inner one, lines 4 and 5; 0 on the ground: bogies that hang tilted in the air), `level` (pitch of the plane in radians while the main wheels are at the ground: turned back by it a bogie stays level on the ground), `gearup` (1 when the gear is in and all its doors are shut: until then it can be seen in its well), `landout` (retractable landing lights: goes from 0 to 1 in six seconds after they are switched on), `rev revinv` (also the brake parachute), and for the cockpit `stickx sticky yokep yoker throttle lever trim trimi park gearlv key ndmode ndrange land nav beacon strobe wing nose dome belts smoke selspd selhdg selalt wipe tiller` and more (list `CN` in `core/models.cpp`).
 
 A part that has no `move` line is not drawn. A part whose name begins with `wipo` is not drawn for the pilot: wipers seen from outside, next to those of `wiper` in `[cockpit]` (channel `wipe`). A part whose name begins with `lid` only throws shade on itself: for gear doors that hang open while the gear is out and lie flush in the skin when it is in.
+
+## Wings that bend (`[flex]`)
+
+Only for the eye: flight, wheels, contact points and crash know nothing of it. Each wing is a damped spring that is pulled up by the lift the physics works out for it and down by what hangs on it; the shape is that of a tapered beam fixed at the root. All heights are those of the wing tip in m. Numbers and where they come from: `handover/wing_flex.md`.
+
+| Statement | Meaning |
+|---|---|
+| `wing x0 x1 y slope [z]` | needed: the wing bends from x0 (inside it, where hull and gear are, nothing moves) to the tip x1. y and slope: line along the wing the sections turn around, its height at the centre and its rise per m. What lies behind z never moves (tailplane) |
+| `sweep share z slope` | swept wings twist when they bend: share is about sin times cos of the sweep; z and slope: the elastic axis (about 40 % of the chord), its z at the centre and its shift per m |
+| `lift up mass` | how far the tip rises when the wings carry this mass in kg in cruise |
+| `own down` | how far it sinks under the weight of wing, engines and pylons |
+| `fuel down share tanks` | how far it sinks per ton of fuel in this wing; share of that ton that swings with it, against the swinging mass of the empty wing; what the tanks of both wings hold together in kg |
+| `rest up` | height of the tip against the shape in the file when the plane is parked with the fuel of `fuel0` (0 if missing) |
+| `swing hz damping air` | swings per second without fuel; damping as share of the critical one: of the structure, and what the air adds per 100 kg/(m2 s) of density times speed |
+| `ailerons x` | where the ailerons lift (.8 of x1 if missing) |
+| `engine x y z nod hz PART ...` | these parts (`%` for both sides) stay rigid, hang at this point (right side) and move with it; they nod by so many degrees per g and at full thrust, so many times per second. Engine, pylon, reverser and fan belong in one line. Up to four lines |
+| `still PART ...` | parts that never move with the wing: the legs, wheels and doors of the gear |
+
+Everything else outside follows by its place: flaps, slats, spoilers, ailerons, winglets, lamps, trails. Where the shape changes over a short way it needs corners there; pieces longer than about a metre are cut by the game when the plane is near (`finish`).
 
 ## Cockpit (`[cockpit]`)
 
