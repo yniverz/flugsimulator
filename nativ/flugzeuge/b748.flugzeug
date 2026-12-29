@@ -274,7 +274,7 @@ panelcolour .212 .157 .105 1        # brown Boeing panels
 plasticcolour .060 .046 .034 1      # columns
 finishmore .9 1 1                      # heat colours of the exhaust plug, blue in front and gold behind; 1: the bare edges of the fan blades are modelled; how soft the plane is mirrored in its own paint
 knobcolour .60 .53 .40 1            # cream knobs and grips
-letterglow .39 .80                  # white lettering on the brown paint, lit from behind
+letterglow .39 .80 0 .904               # white lettering on the brown paint, lit from behind; nothing below this place of the art picture (placards)
 inside1 .45 .438 .405 6             # lining of ceiling and side walls: light grey
 inside2 .235 .175 .120 6             # window posts, sills, rails
 inside3 .34 .255 .165 6             # shells of the seats
