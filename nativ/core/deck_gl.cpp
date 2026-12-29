@@ -32,7 +32,7 @@ const DeckGfx &Renderer::deckOf(TypeGfx &t) { // worked out when somebody comes 
 void Renderer::deckTick(double dt) { for (auto &[p, d] : decks) if (d.on) d.fade = jsMin(d.fade + dt * 1.2, 1); } // the paint gives way to the glass within a second
 // How wide a cockpit window is in the picture, in pixels; 0: draw it painted. The own plane from 12 pixels on, others from 30; with less detail 40 and 90
 double Renderer::deckPx(const Mat4 &m, double inside, double tanH, double H) {
-  if (inside > .5 || qi == 0 || !ty->p || !deckCan(*ty->p) || (ty->raw.empty() && !decks.count(ty->p))) return 0;  const V3 e = eyeIn(m); const double k = H / jsMax(tanH * 2, 1e-6), lim = deckFrom(inside); if (.9 / jsMax(V::len(e - ty->eye) - 1.5, .5) * k < lim) return 0; // too far away for any window: nothing has to be built for that
+  if (inside > .5 || !deckOn || qi == 0 || !ty->p || !deckCan(*ty->p) || (ty->raw.empty() && !decks.count(ty->p))) return 0;  const V3 e = eyeIn(m); const double k = H / jsMax(tanH * 2, 1e-6), lim = deckFrom(inside); if (.9 / jsMax(V::len(e - ty->eye) - 1.5, .5) * k < lim) return 0; // too far away for any window: nothing has to be built for that
   const DeckGfx &d = deckOf(*ty); if (!d.on) return 0; const double px = d.w / jsMax(V::len(e - d.mid) - d.rad * .5, .3) * k; return px < lim ? 0 : px;
 }
 double Renderer::deckFrom(double inside) const { return inside > -.5 ? full ? 12 : 40 : full ? 30 : 90; }
