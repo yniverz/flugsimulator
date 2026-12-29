@@ -265,19 +265,23 @@ def roof(q):
         for i in range(4): f = f0 + i * .034; p = dn(f, .012, .004); ax = norm(add(mul(w.n, 1), w.dir(2, f), -.9)); tube([add(p, ax, z) for z in (-.004, .006, .007, .022, .030, .032)], [.0075, .0075, .0095, .0095, .0080, .005], 3, 20); tube([add(p, ax, z) for z in (.0325, .0345)], [.0050, .0040], 19, 14)
     pa, pb = dn(.39, .016, .006), dn(.53, .016, .006); out_ = add(mul(w.n, .036), w.dir(2, .5), -.022); tube(bend([pa, add(pa, out_), add(pb, out_), pb], .014, 8), .0055, 3, 16)
     # broad panels of the ceiling: joints, screws
-    for j in (n1, 2 * n1, 3 * n1 + 2): strip(ceil, [(j, t) for t in [.10 + .89 * i / 24 for i in range(25)]], .004, .0030, SEAL); [screw(on(ceil, j + e * .9, t), cn(ceil, j + e * .9, t), .0042) for e in (-1, 1) for t in (.18, .42, .66, .88)]
+    for j in (n1, 2 * n1, 3 * n1 + 2): strip(ceil, [(j, t) for t in [.16 + .83 * i / 24 for i in range(25)]], .004, .0030, SEAL); [screw(on(ceil, j + e * .9, t), cn(ceil, j + e * .9, t), .0042) for e in (-1, 1) for t in (.18, .42, .66, .88)]
     # deep pocket with rounded corners beside the head, oval lamp and loudspeaker plate between it and the overhead panel
     jz = lambda z, t: min(range(0, 10 * N), key=lambda i: abs(ceil(i / 10, t)[2] - z)) / 10
     def patch(z, t, w_, h_, r, depth, m, rim, mr):  # plate or pocket lying on the ceiling at z, t
-        j = jz(z, t); o = ceil(j, t); n = cn(ceil, j, t); pt = sub(ceil(j, min(t + .05, 1)), ceil(j, t - .05)); pj = sub(ceil(j + 1, t), ceil(j - 1, t)); b = norm(sub(pt, mul(n, dot(pt, n)))); a = cross(n, b); lt, lj = ln(pt) / .1, dot(pj, a) / 2; sk = dot(pj, b) / 2
+        j = jz(z, t); o = ceil(j, t); n = cn(ceil, j, t); pt = sub(ceil(j, min(t + .05, 1)), ceil(j, t - .05)); pj = sub(ceil(j + 1, t), ceil(j - 1, t)); b = norm(sub(pt, mul(n, dot(pt, n)))); a = cross(n, b)
+        def at_(x, y):  # place on the ceiling x and y from the middle of the plate
+            u, v = j, t; g = add(add(o, a, x), b, y)
+            for _ in range(8): q = ceil(u, v); du, dv = sub(ceil(u + .2, v), ceil(u - .2, v)), sub(ceil(u, v + .01), ceil(u, v - .01)); e_ = sub(g, q); m = [dot(du, a) / .4, dot(dv, a) / .02, dot(du, b) / .4, dot(dv, b) / .02]; D_ = m[0] * m[3] - m[1] * m[2] or 1e-9; ex, ey = dot(e_, a), dot(e_, b); u = clamp(u + clamp((ex * m[3] - ey * m[1]) / D_, -3, 3), .3, N - .3); v = clamp(v + clamp((ey * m[0] - ex * m[2]) / D_, -.2, .2), .02, .98)
+            return ceil(u, v)
         def f(k, h, e=0):  # its outline follows the ceiling
             r_ = []
-            for x, y in rrect(w_, h_, r, 7, .002): x = x * k + e * (1 if x > 0 else -1); y = y * k + e * (1 if y > 0 else -1); dj = x / lj; q = ceil(j + dj, clamp(t + (y - dj * sk) / lt, 0, 1)); r_.append(add(q, n, h))
+            for x, y in rrect(w_, h_, r, 7, .002): x = x * k + e * (1 if x > 0 else -1); y = y * k + e * (1 if y > 0 else -1); r_.append(add(at_(x, y), n, h))
             return r_
-        return f, o, a, b, n
-    f, o, a, b, n = patch(-13.55, .42, .30, .24, .035, 0, LIN, 0, 0); loft([f(1, -.004, .012), f(1, .004, .010), f(1, .0065, .005), f(1, .0055, .0), f(.985, .0025)], LIN, crease=.3); loft([f(.985, .0025), f(.90, .0022), f(.5, .0022), f(.05, .0022)], POSTM, 2)
-    f, o, a, b, n = patch(-13.62, .80, .17, .075, .036, 0, LIN, 0, 0); loft([f(1, -.002, .008), f(1, .010, .006), f(1, .014, .0), f(.93, .012)], TRIM, crease=.3); loft([f(.93, .011), f(.6, .016), f(.1, .018)], 45, 2)
-    f, o, a, b, n = patch(-14.02, .80, .17, .12, .012, 0, LIN, 0, 0); loft([f(1, -.002), f(1, .0035), f(.985, .0045), f(.5, .0045)], POSTM, 2, crease=.3); [disc(add(add(add(o, a, r_ * cos(v)), b, r_ * sin(v)), n, .0045), n, .0024, .0006, 3, 6) for r_, m in ((0, 1), (.007, 6), (.014, 12), (.021, 18), (.028, 24), (.035, 30), (.042, 36)) for v in [2 * pi * i / m for i in range(m)]]; [screw(add(add(add(o, a, x), b, y), n, .0045), n, .004) for x in (-.075, .075) for y in (-.05, .05)]
+        return f, o, a, b, n, at_
+    f, o, a, b, n, at_ = patch(-13.55, .42, .30, .24, .035, 0, LIN, 0, 0); loft([f(1, -.004, .012), f(1, .004, .010), f(1, .0065, .005), f(1, .0055, .0), f(.985, .0025)], LIN, crease=.3); loft([f(.985, .0025), f(.90, .0022), f(.5, .0022), f(.05, .0022)], POSTM, 2)
+    f, o, a, b, n, at_ = patch(-13.62, .80, .17, .075, .036, 0, LIN, 0, 0); loft([f(1, -.002, .008), f(1, .010, .006), f(1, .014, .0), f(.93, .012)], TRIM, crease=.3); loft([f(.93, .011), f(.6, .016), f(.1, .018)], 45, 2)
+    f, o, a, b, n, at_ = patch(-14.02, .80, .17, .12, .012, 0, LIN, 0, 0); loft([f(1, -.002), f(1, .0035), f(.985, .0045), f(.5, .0045)], POSTM, 2, crease=.3); [disc(add(at_(r_ * cos(v), r_ * sin(v)), n, .0045), n, .0024, .0006, 3, 6) for r_, m in ((0, 1), (.007, 6), (.014, 12), (.021, 18), (.028, 24), (.035, 30), (.042, 36)) for v in [2 * pi * i / m for i in range(m)]]; [screw(add(at_(x, y), n, .0045), n, .004) for x in (-.075, .075) for y in (-.05, .05)]
     # black reading lamp beside the front corner of the overhead panel
     j = jz(-14.20, .86); n = cn(ceil, j, .86); p = on(ceil, j, .86); disc(p, n, .026, .006, 3, 32); e = norm(add(n, (-.15, -.1, -.75))); q0 = add(p, n, .024); tube([add(p, n, .004), add(p, n, .020)], [.013, .012], 3, 20); tube([add(q0, e, z) for z in (-.024, -.022, -.010, .012, .034, .038, .038, .030)], [.010, .018, .0225, .0235, .0225, .021, .0185, .017], 3, 32, 1); disc(add(q0, e, .029), e, .017, .002, 41, 28)
 OHC, OHL = (-.430, YF - .012, ZF + .015), 1.60  # front left corner of the overhead panel, its length with the breaker panels behind it
@@ -391,7 +395,7 @@ def fittings(q):
     c = cz(-13.62); t = .52; p0 = POST[2]; b = add(mix(p0['lo'], p0['hi'], .52), p0['n'], .012); n = p0['n']; nh = flat_(n); sd = norm(cross(Y, nh)); disc(add(b, n, -.004), n, .016, .012, 4, 24); tube([add(b, n, .004), add(b, n, .038), add(add(b, n, .044), (0, .014, 0))], .0055, 3, 14)
     hc = add(b, nh, .030); arc = [add(add(hc, (0, -.078 + .080 * sin(a), 0)), sd, .078 * cos(a)) for a in [pi * i / 28 for i in range(29)]]; sweep(arc, rrect(.022, .007, .003, 3), 3, up=[norm(sub(p, add(hc, (0, -.078, 0)))) for p in arc])
     for e in (-1, 1): pc = add(add(hc, (0, -.108, 0)), sd, e * .078); tube([add(pc, sd, e * z) for z in (-.022, -.020, -.008, -.006, .008, .012, .013)], [.026, .033, .033, .027, .029, .022, .010], 3, 32); cbox(add(pc, (0, .030, 0)), (.012, .050, .008), 19, .003)
-    pc = add(add(hc, (0, -.140, 0)), sd, -.078); tube(spline([pc, add(pc, (0, -.10, 0)), ledge(.60, .120, .010), ledge(.63, .150, -.02), wallp(cz(-13.40), .58, .02), wallp(cz(-13.30), .45, .06)], 12), .0024, 3, 10)
+    pc = add(add(hc, (0, -.140, 0)), sd, -.078); tube(spline([pc, add(pc, (0, -.10, 0)), ledge(.545, .120, -.002), ledge(.560, .158, -.030), wallp(cz(-13.50), .640, .012), wallp(cz(-13.47), .600, .030)], 12), .0024, 3, 10); c = cz(-13.47); cbox(wallp(c, .600, .003), (.046, .070, .008), 41, .004, wframe(c)); tube([wallp(c, .600, h) for h in (.006, .012, .014, .034, .036)], [.0095, .0095, .0060, .0060, .004], 3, 18); disc(wallp(c, .618, .007), walln(c), .006, .002, 3, 14)
     # counter behind the pilots with a breaker cabinet under it, torch in its holder
     x0, z0, z1, yc = 1.165, -12.94, -12.46, .640; w = wallx(z0) + .04; O = lambda k: [(x0 + .02 * k, yc - .02 * k), (x0, yc - .055), (x0, .06)]
     T = lambda k, y: [(clamp(x, x0 + k, w), y, z) for x, z in rrect_(x0 + k, w + .1, z0 + k, z1 - 0 * k, .035)]
