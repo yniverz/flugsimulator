@@ -12,7 +12,7 @@ Looked at in the game (free camera, runway, landing) by day, in low sun and at n
 ### What is built
 | Part | State |
 |---|---|
-| Engine from behind | fan nozzle and hot nozzle with round valleys and sharp tips, core cowl (material 76) with its ring of bare metal, plug with vent pipe, fairing of the latches |
+| Engine from behind | fan nozzle and hot nozzle with round valleys and sharp tips, core cowl (material 76, dark at its front inside the duct as in every photo) with its ring of bare metal, plug with vent pipe, fairing of the latches |
 | Fan | S-shaped leading edges, all four engines turn the same way, bolts on the hub, white comma only at the point of the cone |
 | Reverser | the sleeve slides back 0.62 m and shows cascades. They are parts of their own (`engac%`, `engbc%`), only drawn when it is open |
 | Pylons | heat shield ends in a free point below the rising rear edge of the pylon; the dark patch there is gone (no painted corner of the pylon lies inside the shield any more) |
@@ -23,6 +23,8 @@ Looked at in the game (free camera, runway, landing) by day, in low sun and at n
 | Bogies | in the air 50 and 7 degrees tail down with the legs extended; before touchdown they follow the height of their own wheels above the ground, on the ground they stay level while the nose is up |
 | Flaps, spoilers | upper skin reaches over the front of the flaps, the outer spoilers have their own hinge line, fairings turn down with the flaps |
 | Rudder, elevators, ailerons | gaps of 2 to 8 cm (they were 25 cm of black) |
+| Leading edge flaps | when they are out: curved panels with a thick round nose (`kna%` to `knc%`); the flat ones (`ka%` to `kc%`) are the closed state |
+| Pylon, cowl, belly | joints, round and square covers, louvre towards the fuselage, ovals on the heat shield, covers and vents on the cowls, bay doors and outlets with slats in the fairing, three square plates in front of it, cargo doors on the right. Drawn as narrow strips 1 to 1.6 cm in front of the skin (`outline`, `cover`, `disc` in the script) |
 | Tail | exhaust of the auxiliary power unit as an open pipe, white light below it, bare front edge of the fin, rounded top |
 | Lights | mirrors with a bulb in the wing root and on the nose leg, domes for the two beacons |
 
@@ -43,7 +45,7 @@ Landing (autoland, runway 07, about 5 degrees nose up, 210 ft/min): both bogies 
 - `core/surface.cpp`: parts called `lid...` only shade themselves.
 
 ### Checks
-- `--load`: ok, after 10 s 249 kt 1009 m, the same as before the work. Triangles in the file 594,546 before the work, 753,194 in the first stage, 734,470 now, 19,072 of them (cascades) only drawn with the reverser open.
+- `--load`: ok, after 10 s 249 kt 1009 m, the same as before the work. Triangles in the file 594,546 before the work, 753,194 in the first stage, 754,270 now, 19,072 of them (cascades) only drawn with the reverser open.
 - `--reg747`: every line identical with the plane before the work: autoland 209 ft/min, 139 kt, 4.0 m beside the middle, 679 m behind the threshold; in a thunderstorm 320 ft/min, 133 kt; take-off run 1078 m, 31 s, 159 kt. `[info]`, `[physics]` and `[start]` are unchanged, so the stance is too (5.0 m).
 - `functest.sh`: 783 click places and switch actions identical; differing control lines are all outside parts in `[move]`.
 - `--check` 52 programs, `original.sha256` unchanged, the script gives the committed file.
@@ -110,15 +112,14 @@ Side struts from the collar up and outwards, one drag stay in front with a small
 ## 4. Not yet corrected, in priority order
 3. **Heat colours of the plug**: need a material whose colours run the other way (blue in front, gold behind). `tools/patches_surface.js`, material 73: a term like the one of 72 with `1.-s`, amount small. Affects the A320 plug too; make it optional.
 4. **Leading edges of the fan blades**: the bright strip of material 75 is measured along z, so it gets narrow near the tip; in the photos it is equally wide from root to tip.
-5. **Belly**: joints, cargo doors front and rear on the right side, belly panels, square plates in front of the gear, access covers. Best as lines in the hull shader, otherwise thin panels in `block('details')`.
-6. **Side of the pylon**: round and square covers, louvre, light ovals on the heat shield (small flush discs in `pylon()`).
-7. **Cowl**: vent grilles, notices, latch lines, mast (`engine()`, `sleeve()`).
+5. **Small things on belly and cowl**: writing and notices, latch lines of the cowl, drain mast. Place of the rear cargo door, the bulk door and the covers below is by what is known of the type, not measured; the front cargo door is measured (`b747_low_sun_dark_sky_1`: z -23.45 to -20.75, y -2.4 to -.2).
 8. **Blanked windows** beside the doors: no statement for it in `[paint]` yet.
 9. **Hoses and bogie**: brake hoses that follow the bogie, pressure lines with blue clips, notices, box on the front of the wing gear leg.
 11. **Nose gear of the 747-8**: no close photo. Taxi and turn-off lights, door shapes, steering jacks to be checked.
 13. **Tail**: not compared closely; no photo of the tail cone, APU outlet, stabiliser root. The only rear view (`b747_low_sun_2`) is a 747-400.
-14. **Krueger flaps**: now painted like the wing when folded; extended they are flat plates, real ones are curved outboard and have round noses.
 15. **Tread and side wall**: about six grooves in the photos, four in the shader; lettering on the side wall.
+
+16. **Cockpit windows on the hull** (shared with the flight deck, not changed here). Measured in `b747_low_sun_dark_sky_1` with the solved camera, good to 0.1 m in height and only 0.5 to 1 m along z: lower edge y 3.50 to 3.56, upper edge 4.25 to 4.36, rear end about z -28.8. The game has 3.72, 4.17 and -29.3 (`[paint] cockpit`). So the band of windows is about 0.75 m high on the photo and 0.45 m in the game. The windows wear covers with taped edges on that photo, the glass itself is a few centimetres smaller on every side. Needs a second photo before anything is changed.
 
 Stays a guess: size and packing of the wells, angle by which the gear axis is turned (18 degrees; between 10 and 25 fit the photo), path of the folding links, chord share of the flaps (inner .765, outer .705), how far they travel, cascades, everything inside the wing opening.
 

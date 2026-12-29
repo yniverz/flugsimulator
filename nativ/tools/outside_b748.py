@@ -44,7 +44,7 @@ def engine(AT):
     lathe(70, smooth([(Z1, inner[-1][1]), (-8.9, 1.314), (-8.43, 1.3265)], .16), 96, at=AT); lathe(76, [(-8.405, 1.345), (-8.40, 1.3275), (-8.15, 1.3285), (-7.96, 1.3295)], 96, at=AT, crease=.6)
     lathe(70, smooth([(-7.961, 1.3305), (-7.73, 1.336), (-7.3, 1.375), (-6.9, 1.42), (-6.53, 1.44)], .3), 60, at=AT); lathe(76, [(-6.56, 1.64), (-6.56, 1.40)], 60, at=AT)
     note('splitter, inlet of the core, outlet guide vanes of the fan')
-    lathe(76, [(-7.30, .655), (-7.52, .668), (-7.655, .685), (-7.668, .697)] + smooth([(-7.65, .710), (-7.45, .755), (-7.0, .845), (-6.3, .965), (-5.7, 1.030), (-5.1, 1.050), (-4.94, 1.046)], .5), 48, at=AT, crease=.3)
+    lathe(76, [(-7.30, .655), (-7.52, .668), (-7.655, .685), (-7.668, .697)] + smooth([(-7.65, .710), (-7.45, .755), (-7.0, .845), (-6.3, .965), (-5.7, 1.030)], .5), 48, at=AT, crease=.3); lathe(37, [(-5.7, 1.030), (-5.35, 1.044), (-5.1, 1.050), (-4.94, 1.046)], 48, at=AT)
     lathe(76, [(-7.80, .470), (-7.55, .505), (-7.30, .530)], 48, at=AT); lathe(86, [(-7.32, .528), (-7.27, .657)], 48, at=AT)
     vanes(85, 48, .492, .678, -7.60, -7.42, 14, 3, .005, AT); vanes(76, 50, .790, 1.418, -7.28, -6.92, 13, 0, .020, AT)
     note('cowl: covers, drain, small vents'); C = lambda w, z: ((cowl(z) + .004) * math.cos(w / 1.69), (cowl(z) + .004) * math.sin(w / 1.69), z); C2 = lambda w, z: tuple(np.array(C(w, z)) + np.array(AT))
@@ -56,7 +56,8 @@ def engine(AT):
     for k in range(10): w = (-.30 + k * .62 if k % 2 else -.62 + k * .62); disc(37, Q, w, -4.12, .022, .045, 8)
     outline(Q, dense([(-.95, -4.02), (.6, -4.02)], .15, False), .010, closed=False); outline(Q, dense([(TAU / 2 * .97 - .6, -4.02), (TAU / 2 * .97 + .95, -4.02)], .15, False), .010, closed=False)
     note('cowl of the core with its ring of bare metal, gap, hot nozzle with wide teeth, plug with the vent pipe')
-    lathe(76, smooth(CORE, .16), 72, at=AT); lathe(85, [(-3.952, .866), (-3.950, .873), (-3.85, .840), (-3.752, .802), (-3.745, .795), (-3.752, .786), (-3.86, .800)], 72, at=AT, crease=.4)
+    q = smooth(CORE, .13); k = next(i for i, v in enumerate(q) if v[0] > -4.62); lathe(37, q[:k + 1], 72, at=AT); lathe(76, q[k:], 72, at=AT);  # its front lies in the shade of the duct, dark in every photo
+    lathe(85, [(-3.952, .866), (-3.950, .873), (-3.85, .840), (-3.752, .802), (-3.745, .795), (-3.752, .786), (-3.86, .800)], 72, at=AT, crease=.4)
     lathe(86, [(-3.86, .801), (-3.93, .800), (-3.94, .750)], 60, at=AT); nozzle(72, JET, JIN, -3.96, -3.56, .25, HOT, AT, 12, 4, -4.08)
     lathe(86, [(-4.07, .73), (-4.08, .50)], 48, at=AT); vanes(73, 14, .50, .715, -4.06, -3.86, 6, 0, .035, AT, 13)
     lathe(73, smooth([(-4.09, .490), (-3.75, .500), (-3.42, .478), (-3.36, .468), (-2.75, .275), (-2.16, .088)], .2) + [(-2.155, .078), (-2.02, .076), (-2.00, .070), (-2.02, .064)], 44, at=AT, crease=.35); lathe(86, [(-2.02, .064), (-2.14, .060), (-2.142, .001)], 24, at=AT)
@@ -69,7 +70,7 @@ def sleeve(AT):
     lathe(33, [(-6.54, 1.635)] + [(z, FAN(z)) for z in np.linspace(-6.54, -4.95, 9)], 96, at=AT)
     note('teeth: painted as the cowl, grey inside'); nozzle(33, FAN, lambda z: FAN(z) - .012, -4.96, -4.68, .34, TEETH, AT, 8, 4, -4.80)
     nozzle(37, lambda z: FAN(z) - .014, FIN, -4.90, -4.695, .33, TEETH, AT, 8, 3, -5.0)
-    lathe(76, smooth([(-6.53, 1.44), (-6.1, 1.452), (-5.4, 1.420), (-4.99, FIN(-4.99))], .4), 60, at=AT); lathe(76, [(-6.535, 1.44), (-6.537, 1.64)], 60, at=AT)
+    lathe(76, smooth([(-6.53, 1.44), (-6.1, 1.452), (-5.7, 1.437)], .4), 60, at=AT); lathe(37, [(-5.7, 1.437), (-5.4, 1.420), (-4.99, FIN(-4.99))], 60, at=AT); lathe(76, [(-6.535, 1.44), (-6.537, 1.64)], 60, at=AT)
     note('fairing of the latches below: it stays level while the cowl gets narrower, and ends in a point'); R = []
     for z, w, u, d in ((-6.9, .10, -1.60, -1.672), (-6.5, .22, -1.55, -1.690), (-6.0, .30, -1.50, -1.700), (-5.5, .33, -1.42, -1.690), (-5.0, .33, -1.34, -1.640), (-4.7, .29, -1.31, -1.565), (-4.5, .22, -1.30, -1.490), (-4.37, .13, -1.29, -1.420), (-4.30, .04, -1.30, -1.355)): R.append(rail(z, w, u, d, 20, .75))
     loft(33, R, caps=3, crease=.3, at=AT)
@@ -108,7 +109,7 @@ def pylon(n, AT):
     loft(85, R, caps=3, crease=.5, at=AT)
     note('it goes on inside the fan duct, a second wall stands at the bottom')
     loft(76, [rail(z, w, 1.52, b) for z, w, b in ((-6.86, .015, .84), (-6.75, .07, .85), (-6.4, .13, .90), (-5.7, .22, .98), (-4.9, .285, 1.00), (-4.3, .300, .93), (-3.99, .29, .87))], caps=1, crease=.5, at=AT)
-    loft(76, [rail(z, w, -.80, -1.47 if z < -5.4 else -1.36) for z, w in ((-6.86, .015), (-6.75, .055), (-6.2, .095), (-5.8, .10), (-5.4, .085), (-5.1, .05), (-4.95, .012))], caps=3, crease=.5, at=AT)
+    loft(37, [rail(z, w, -.80, -1.47 if z < -5.4 else -1.36) for z, w in ((-6.86, .015), (-6.75, .055), (-6.2, .095), (-5.8, .10), (-5.4, .085), (-5.1, .05), (-4.95, .012))], caps=3, crease=.5, at=AT)
 def pylondetails(n, AT):
     note('side of the pylon: joints, round and square covers, louvre towards the fuselage, light ovals on the heat shield'); X, Y, Z = AT; PW = lambda z: float(np.interp(z, (-5.0, -4.2, -2.5, -.8, 0), (.300, .318, .318, .290, .268)))
     low = lambda z: float(np.interp(z, (-4.9, -4.5, -3.75, -3.2, -2.3, -.7, -.4), (1.62, 1.60, 1.12, 1.02, .79, .75, .76))); up = lambda z: WING.under(X, Z + z) - Y - .05 if z > WING.at(X)[1] - Z + .6 else 2.0
