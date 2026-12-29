@@ -82,7 +82,7 @@ S = []
 for r in (.40, .50, .60, .70, .80, .90, 1.0, 1.1, 1.2, 1.27, TIP): c, st, cam, t, z, le = (float(np.interp(r, K[:, 0], K[:, i])) for i in range(1, 7)); S.append((r, c, st, cam, t, z, le + math.degrees(.5 * c * math.sin(math.radians(st)) / r)))
 loft(75, [[(x, -y, z) for x, y, z in ring] for ring in blade(S, 6, .0018)], caps=2, crease=.3, around=TEETH, at=(0, 0, 0))
 note('bare metal edge of the blades, as wide at the tip as at the root')
-def sheath(ring, w=.068, off=.0012):  # both faces of a section from its front edge on for the width w, a little outside the blade
+def sheath(ring, w=.068, off=.0035):  # both faces of a section from its front edge on for the width w, a little outside the blade
     P = [np.array(p) for p in ring]; i0 = min(range(len(P)), key=lambda i: P[i][2]); P = P[i0:] + P[:i0]
     def go(Q, d):
         for a, b in zip(Q, Q[1:]):

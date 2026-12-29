@@ -411,9 +411,20 @@ def fittings(q):
     # low box along the floor with the slots of the air outlet
     a, b = cz(-14.12), cz(-12.70); rows = [[wallp(lerp(a, b, i / 40), yy, h) for h, yy in ((.001, .118), (.100, .110), (.108, .106), (.112, .098), (.112, 0))] for i in range(41)]; loft(rows, LIN, open_=True, crease=.5); quad(wallp(a, 0, 0), wallp(a, .117, 0), wallp(a, .106, .110), wallp(a, 0, .111), LIN)
     for k in range(5): loft([[wallp(lerp(a, b, .06 + .86 * i / 40), .1185 - .08 * (h - .001) + .0006 * e, h) for i in range(41)] for h, e in ((.026 + k * .014, 0), (.026 + k * .014, 1), (.034 + k * .014, 1), (.034 + k * .014, 0))], 3, open_=True)
-    # tray with a round and a long well below the loudspeaker
-    c = cz(-14.46); R0 = wframe(c); o = wallp(c, .395, .090); tl = lambda v: v; u = norm(add(R0[2], Y, .55)); n = norm(cross(R0[0], u)); n = n if n[1] > 0 else mul(n, -1); G = lambda a, b, h: add(add(add(o, R0[0], a), u, b), n, h); O = rrect(.225, .165, .020, 5, .003); loft([[G(a * k, b * k, h) for a, b in O] for k, h in ((.92, -.075), (1, -.012), (1, -.003), (.985, 0), (.93, 0), (.90, -.003), (.89, -.012), (.0, -.012))], POSTM, 1, crease=.4)
-    W2 = lambda k, h: [G(-.052 + .036 * k * cos(v), .0 + .036 * k * sin(v), h) for v in [2 * pi * i / 36 for i in range(36)]]; loft([W2(1.06, -.0112), W2(1, -.0118), W2(.97, -.0119), W2(.2, -.0119)], PAN, 2); W3_ = lambda k, h: [G(.045 + a * k, b * k, h) for a, b in rrect(.085, .105, .030, 6, .002)]; loft([W3_(1.03, -.0112), W3_(1, -.0118), W3_(.97, -.0119), W3_(.2, -.0119)], PAN, 2)
+    # box beside the pilot's knee: light grey sides, brown top that slopes towards him, in it a round well for a cup and a square one for papers
+    z0, z1, wd_ = -14.640, -14.245, .235; ca, cb = cz(z0), cz(z1); yt_ = lambda h: .470 - .085 * h / wd_; tz = lambda a: wallp(lerp(ca, cb, a), .45); nn = norm(add(walln(cz(-14.44)), (0, 0, .0))); fa = norm(sub(tz(1), tz(0))); fa = norm((fa[0], 0, fa[2])); L_ = ln(sub(tz(1), tz(0))); o = tz(0)
+    G = lambda a, h, y: add(add((o[0], y, o[2]), fa, a * L_), nn, h); rim_ = lambda k, dy, e=0.: [G(.5 + a * k, .5 * wd_ + (b * k) * wd_, yt_(.5 * wd_ + b * k * wd_) + dy) for a, b in rrect(1, 1, .09, 5, .003)]
+    wellr = [(.40 + .150 * cos(a), .52 + .245 * sin(a)) for a in [2 * pi * i / 32 for i in range(32)]]; wells = [(.78 + a, .5 + b) for a, b in rrect(.30, .72, .07, 7, .003)]
+    loft([[G(.5 + a, wd_ * (.5 + b), y_ if y_ == 0 else yt_(wd_ * (.5 + b)) - .012) for a, b in rrect(.985, .97, .08, 5, .003)] for y_ in (0, 1)], LIN, crease=.5)
+    loft([rim_(.97, -.016), rim_(1.0, -.012), rim_(1.0, -.003), rim_(.985, .001), rim_(.93, .0015)], POSTM, crease=.35)
+    pt = lambda p, d=0.: G(p[0], p[1] * wd_, yt_(p[1] * wd_) + .0015 - d)
+    def ringto(W_, c, box):  # flat ring from the edge of a well to the borders of its part of the top
+        x0, x1, y0, y1 = box; o_ = []
+        for p in W_: dx, dy = p[0] - c[0], p[1] - c[1]; t = min([((x1 if dx > 0 else x0) - c[0]) / dx if abs(dx) > 1e-9 else 9e9, ((y1 if dy > 0 else y0) - c[1]) / dy if abs(dy) > 1e-9 else 9e9]); o_.append((c[0] + dx * t, c[1] + dy * t))
+        for q in ((x0, y0), (x0, y1), (x1, y0), (x1, y1)): o_[min(range(len(o_)), key=lambda i: hypot(o_[i][0] - q[0], o_[i][1] - q[1]))] = q  # the corners
+        return o_
+    for W_, c, box, dp in ((wellr, (.40, .52), (.03, .605, .03, .97), .085), (wells, (.78, .5), (.605, .97, .03, .97), .11)):
+        loft([[pt(p) for p in ringto(W_, c, box)], [pt(p) for p in W_]], POSTM, open_=False, crease=.2); sh = lambda k, d: [pt((c[0] + (p[0] - c[0]) * k, c[1] + (p[1] - c[1]) * k), d) for p in W_]; loft([sh(1, 0), sh(.985, .004), sh(.95, dp), sh(.85, dp + .006), sh(.02, dp + .006)], POSTM, crease=.5)
     # headset on its hook at the rear post
     c = cz(-13.62); t = .52; p0 = POST[2]; b = add(mix(p0['lo'], p0['hi'], .52), p0['n'], .012); n = p0['n']; nh = flat_(n); sd = norm(cross(Y, nh)); disc(add(b, n, -.004), n, .016, .012, 4, 24); tube([add(b, n, .004), add(b, n, .038), add(add(b, n, .044), (0, .014, 0))], .0055, 3, 14)
     hc = add(b, nh, .030); arc = [add(add(hc, (0, -.078 + .080 * sin(a), 0)), sd, .078 * cos(a)) for a in [pi * i / 28 for i in range(29)]]; sweep(arc, rrect(.022, .007, .003, 3), 3, up=[norm(sub(p, add(hc, (0, -.078, 0)))) for p in arc])
@@ -508,7 +519,7 @@ def pseat(cx, side, dz=0., obs=False):  # side: +1 the aisle is to the right; ob
     def front(x): x = abs(x); return zf + (0 if obs or x > cw + .03 else .012 * (cw + .03 - x) / .024 if x > cw + .006 else lerp(.012, .035, (cw + .006 - x) / .006) if x > cw else cd - .060 + .045 * (cw - x) / .025 if x > cw - .025 else cd - .015 * x / (cw - .025) if 1 else 0) + (.02 * (x - wd + .02) / .02 if x > wd - .02 else 0)
     xs = [-wd + 1e-4, -wd + .004, -wd + .010, -wd + .02, -.215, -.185, -.155, -.130, -.112, -.100, -cw - .029, -cw - .018, -cw - .007, -cw - .003, -cw + .0005, -cw + .006, -cw + .014, -.036, -.020, -.008]; xs = xs + [0] + [-x for x in xs[::-1]]; ts = [0, .012, .03, .06, .10, .15, .22, .30, .39, .49, .60, .71, .82, .91, .97, 1]
     H = lambda x, z: .418 + .062 * sqrt(max(1 - (1 - min(dist(x, z) / .055, 1)) ** 2, 0)) + .020 * smooth(.10, .25, abs(x)) - .018 * smooth(-13.95, -13.62, z) + .010 * smooth(-13.98, -14.08, z) * 0
-    G = [[(x, lerp(front(x), zb, t)) for x in xs] for t in ts]; loft([[at(x, .372, front(x) + .004) for x in xs], [at(x, .392, front(x)) for x in xs]] + [[at(x, H(x, z), z) for x, z in r] for r in G], SKIN, open_=True, crease=-.2)
+    G = [[(x, lerp(front(x), zb, t)) for x in xs] for t in ts]; loft([[at(x, .372, front(x) + .004) for x in xs], [at(x, .392, front(x)) for x in xs]] + [[at(x, H(x, z), z) for x, z in r] for r in G], FAB, open_=True, crease=-.2)
     for e in (-1, 1): loft([[at(e * wd * k, y if y else H(e * (wd - 1e-4), lerp(front(wd - 1e-4), zb, t)), lerp(front(wd - 1e-4), zb, t)) for t in ts] for k, y in ((.985, .366), (1.004, .378), (1.004, .405), (1, 0))], FAB, open_=True, crease=0)
     # upholstery of the back: tweed bolsters, sheepskin in the middle
     K = 36
