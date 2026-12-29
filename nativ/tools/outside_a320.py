@@ -10,6 +10,19 @@ BELLY = bulge(*BEL)  # lower side of the fairing
 deg = lambda a: a * 360 / TAU
 rad = lambda a: a * TAU / 360
 
+# thin strips and small sheets just in front of a surface S(u, v): joints, covers, lettering
+def outline(S, P, w=.014, mat=83, closed=True):  # P: corners or curve in u, v
+    P = [np.array(q, float) for q in P]; P = [q for i, q in enumerate(P) if (i == 0 and not closed) or np.linalg.norm(q - P[i - 1]) > 1e-6]; n = len(P); R = []
+    for i in range(n + 1 if closed else n):
+        a, b, c = (P[(i - 1) % n], P[i % n], P[(i + 1) % n]) if closed else (P[max(i - 1, 0)], P[i], P[min(i + 1, n - 1)]); t1, t2 = (norm(x) if np.linalg.norm(x) > 1e-9 else None for x in (b - a, c - b)); t1 = t2 if t1 is None else t1; t2 = t1 if t2 is None else t2
+        m = norm(t1 + t2); m = np.array((-m[1], m[0])) * w / 2 / max(.5, float(m @ t1)); R.append([S(*(b + m)), S(*b), S(*(b - m))])
+    loft(mat, R, open=1)
+def dense(P, step=.3, closed=True):  # points in between, so that a strip follows a curved surface
+    P = [np.array(q, float) for q in P]; o = []
+    for a, b in zip(P, P[1:] + P[:1] if closed else P[1:]): n = max(1, math.ceil(np.linalg.norm(b - a) / step)); o += [a + (b - a) * k / n for k in range(n)]
+    return o if closed else o + [P[-1]]
+def cover(S, u, v, w, h, r=.03, lw=.012, mat=83, step=.3): outline(S, dense([(u + x, v + y) for x, y in rounded(w, h, r, 2)], step), lw, mat)
+def disc(mat, S, u, v, a, b, n=16): loft(mat, [[S(u + a * k * math.cos(TAU * i / n), v + b * k * math.sin(TAU * i / n)) for i in range(n)] for k in (.05, .5, 1)])
 # ---------------------------------------------------------------- sharklet, top of the fin
 block('tip')
 note('sharklet: x, height, leading edge, chord, thickness, upright 0 to 1')
@@ -115,6 +128,14 @@ for n, c in (('a', 45), ('b', 135), ('c', 225), ('d', 315)):
     block('door ' + n); note('door of the reverser'); e = doorend(c)
     slab((33, 76, 85), arc(c - HALF, c + HALF, .22), flat(SEAM + .004), e, cowl, lambda z: DUCT(z) + .004); DN[n] = c
 
+block('cowl details')
+note('covers, latches and openings of the fan cowl and the doors')
+Cs = lambda d, w: (AT[0] + (cowl(DZ + d) + .004) * math.cos(rad(w)), AT[1] + (cowl(DZ + d) + .004) * math.sin(rad(w)), DZ + d); Cq = lambda d, a: Cs(d, a / 1.09 * 360 / TAU)
+def cq(d, w, l, h, **o): cover(Cq, d, w / 360 * TAU * 1.09, l, h, .02, .006, **o)
+for w in (186, -6): cq(.75, w - 12, .30, .37); cq(.35, w + 14, .10, .10); cq(1.62, w + 34, .16, .16, step=.1); cq(1.62, w - 34, .16, .16, step=.1)
+outline(Cs, dense([(-.10, 268), (1.32, 268)], .15, False), .006, closed=False); outline(Cs, dense([(-.10, 272), (1.32, 272)], .15, False), .006, closed=False)
+for d in (.12, .42, .72, 1.02, 1.24): disc(3, Cq, d, 270 / 360 * TAU * 1.09, .045, .022, 4); cq(d, 270, .13, .085)
+Cv = lambda d, a: Cq(d, a); disc(3, Cv, .62, 212 / 360 * TAU * 1.09, .085, .060, 4); cq(.62, 212, .16, .12)
 block('fan')
 note('fan: 36 blades of titanium with twist, their ring of shrouds, hub and cone')
 S = [(.285, .150, 14, 58, .0150, .000, 0), (.36, .160, 27, 42, .0130, .000, .4), (.46, .172, 38, 29, .0110, .001, .6), (.56, .183, 46.5, 19, .0092, .002, .6), (.66, .193, 53, 12, .0076, .004, .4), (.77, .201, 58.5, 7.5, .0062, .006, 0), (TIP, .205, 62, 5, .0052, .008, -.6)]
@@ -131,12 +152,23 @@ W = lambda z: WING.under(5.75, z); R = []; top0 = -1.72 + 1.09
 for z, w, t, b in ((DZ + .12, .015, top0 + .015, -.75), (DZ + .20, .070, top0 + .075, -.75), (DZ + .35, .120, top0 + .145, -.75), (DZ + .60, .155, top0 + .205, -.75), (DZ + .95, .175, top0 + .255, -.75), (DZ + 1.35, .185, top0 + .300, -.75), (DZ + 1.75, .190, WING.y(5.75, 0, 1) - .015, -.80), (DZ + 2.05, .190, None, -.88), (DZ + 2.30, .188, None, -1.02), (DZ + 2.40, .185, None, -1.20), (DZ + 2.64, .182, None, -1.232), (DZ + 3.0, .180, None, -1.256), (DZ + 3.4, .175, None, -1.312), (DZ + 3.75, .170, None, -1.390), (DZ + 4.15, .162, None, -1.405), (DZ + 4.38, .150, None, -1.375), (DZ + 4.8, .125, None, -1.165), (DZ + 5.2, .090, None, -.965), (DZ + 5.55, .050, None, -.80), (DZ + 5.8, .014, None, -.68)):
     R.append([(5.75 + x, y, z) for x, y, _ in rail(z, w, t if t is not None else W(z) + .09, b, 20, .42)])
 loft(31, R, caps=3, crease=.55)
-note('heat shield of the pylon above the nozzle, light cover plates')
+note('sides of the pylon: bare titanium with rows of bolts, bare plates above and behind the nozzle, light covers')
+def PW(z, y):  # half width of the pylon at a height
+    q = []
+    for r in R: p = sorted((b, a - 5.75) for a, b, _ in r if a > 5.75); q.append((r[0][2], float(np.interp(y, [b for b, _ in p], [a for _, a in p]))))
+    return float(np.interp(z, [a for a, _ in q], [b for _, b in q]))
 for s in (-1, 1):
-    A = [];
-    for z, y0, y1_ in ((DZ + 2.45, -.62, -1.02), (DZ + 2.9, -.60, -1.05), (DZ + 3.4, -.57, -1.06), (DZ + 3.9, -.56, -1.08), (DZ + 4.3, -.56, -1.08)): w = float(np.interp(z, [r[0][2] for r in R], [max(p[0] for p in r) - 5.75 for r in R])) + .003; A.append([(5.75 + s * w, y0, z), (5.75 + s * w, (y0 + y1_) / 2, z), (5.75 + s * w, y1_, z)])
-    loft(85, A, open=1)
-    put('lathe 31', [(0, .125), (.006, .122), (.008, .001)] if s > 0 else [(0, .125), (-.006, .122), (-.008, .001)], seg=24, at=(5.75 + s * .186, -.80, DZ + 3.35), axis='x', crease=.5)
+    Ps = lambda d, y: (5.75 + s * (PW(DZ + d, y) + .004), y, DZ + d); Pc = lambda d, y: (5.75 + s * (PW(DZ + d, y) + .008), y, DZ + d)
+    def zone(mat, d0, d1, lo, hi, n=8, S=Ps): loft(mat, [[S(d, lo(d) + (hi(d) - lo(d)) * k / 4) for k in range(5)] for d in (d0 + (d1 - d0) * i / n for i in range(n + 1))], open=1)
+    hi = lambda d: float(np.interp(d, [1.5, 2.0, 2.4, 3.2, 4.10], [-.50, -.56, -.63, -.70, -.76])); lo = lambda d: float(np.interp(d, [1.5, 2.1, 2.5, 2.8, 4.10], [-.60, -.80, -.98, -1.15, -1.165]))
+    zone(85, 1.5, 4.10, lo, hi, 14); zone(85, 3.67, 4.36, lambda d: float(np.interp(d, [3.67, 4.1, 4.36], [-1.35, -1.37, -1.34])), lambda d: -1.180, 6)
+    zone(85, 2.80, 3.05, lambda d: -1.235 - (d - 2.8) * .08, lambda d: -1.180, 3)
+    for a, b, f in ((1.56, 4.06, lambda d: hi(d) - .022), (2.50, 4.06, lambda d: lo(d) + .022), (3.70, 4.33, lambda d: -1.200), (3.70, 4.33, lambda d: -1.318)):
+        for k in range(int((b - a) / .055) + 1): disc(4, Pc, a + k * .055, f(a + k * .055), .0062, .0062, 6)
+    for d in (2.62, 2.66, 2.95, 3.55, 4.055):
+        for k in range(9): y = hi(d) - .03 + (lo(d) + .06 - hi(d)) * k / 8; disc(4, Pc, d, y, .0062, .0062, 6)
+    disc(31, Pc, 3.20, -.925, .110, .110, 28); disc(31, Pc, 2.50, -.76, .055, .055, 20); outline(Pc, [(3.20 + .112 * math.cos(TAU * k / 28), -.925 + .112 * math.sin(TAU * k / 28)) for k in range(28)], .006)
+    outline(Pc, dense([(3.66, -1.172), (3.66, -1.36)], .1, False), .008, closed=False); outline(Pc, dense([(3.06, -1.172), (3.06, -1.26)], .1, False), .008, closed=False); outline(Pc, dense([(2.80, -1.172), (4.10, -1.172), (4.36, -1.172)], .15, False), .008, closed=False)
 note('fixed leading edge where there is no slat'); raw('skin W 1.6 2.5 1 0 .07 31', 'skin W 4.9 6.55 2 0 .07 31')
 note('round front of the wing behind the slats'); raw('skin W 2.5 4.9 3 .022 .07 31 nose=.047 thin=.97', 'skin W 6.55 16.2 8 .026 .07 31 nose=.043 thin=.97')
 note('it goes on inside the fan duct, a second wall stands at the bottom')
@@ -320,6 +352,42 @@ for z, r, m in ((.05, .012, 85), (.12, .010, 83), (.20, .012, 85), (.60, .010, 8
 note('retractable landing light at the wing root'); x, z = 2.27, .30; y = und(x, z)
 put('lathe 82', [(-.012, .118), (.004, .112), (.006, .100)], seg=24, at=(x, y - .004, z), axis='y', crease=.5); put('lathe 14', [(.004, .098), (.007, .06), (.008, .001)], seg=24, at=(x, y - .004, z), axis='y')
 
+block('belly')
+note('fairing below: joints, covers, openings of the air conditioning, vents; seal where it meets the hull')
+Bs = lambda x, z: (x, BELLY(x, z) - .007, z); Hs = lambda x, z: (x, HULL.under(x, z) - .006, z)
+ln = lambda *P, w=.009: outline(Bs, dense(P, .25, False), w, closed=False)
+for z in (-4.30, -3.10, -.32, 2.62, 4.05): ln((.0, z), (1.72, z))
+ln((.21, -4.30), (.21, -.32)); ln((.10, .02), (.10, 4.05)); ln((1.35, -4.30), (1.35, -3.10)); ln((1.62, -3.10), (1.62, -.32)); ln((.88, 2.62), (.88, 4.05))
+for q in ((.50, -3.62, .46, .86), (1.05, -.80, .52, .58), (.62, 3.05, .30, .36), (1.24, 2.86, .34, .30), (1.22, 3.72, .30, .36), (.80, -1.62, .34, .34), (1.30, -2.2, .20, .9), (.0, -2.75, .26, .30)): cover(Bs, *q, lw=.007)
+for z in (-.92, 2.36):
+    for k in range(6): disc(3, Bs, .32, z + k * .038 - .1, .085, .011, 4)
+note('where the bays under the hull and its hatches are')
+for q in ((.0, -9.6, .20, .30), (.42, -8.4, .22, .16), (.0, 7.3, .12, .22), (.35, 8.9, .5, .62), (.0, 9.7, .13, .13), (-.0, 10.6, .13, .13)): cover(Hs, *q, lw=.007)
+def fseal():  # line where the fairing comes out of the hull, looked for from below
+    P = []
+    for k in range(40):
+        x = 1.70 * k / 39
+        for a, b, e in ((-6.6, -4.2, 0), (6.4, 4.0, 1)):
+            for _ in range(30): m = (a + b) / 2; a, b = (a, m) if BELLY(x, m) < HULL.under(x, m) - .004 else (m, b)
+            P.append((e, x, a))
+    for e in (0, 1): outline(lambda x, z: (x, HULL.under(x, z) - .010, z), [(x, z) for k, x, z in P if k == e], .020, closed=False)
+fseal()
+block('signs')
+note('type name below the windows, exits over the wing, cargo doors on the right, outlets of the air conditioning')
+def hside(y, z): w, t, b, m = HULL.row(z); h = (t if y > m else b) - m; return w * math.sqrt(max(0, 1 - ((y - m) / h) ** 2))
+Rs = lambda s, o=.006: (lambda z, y: (s * (hside(y, z) + o), y, z))
+GLY = dict(A=([(0, 0), (.36, 1), (.72, 0)], [(.14, .32), (.58, .32)]), I=([(0, 0), (0, 1)],), R=([(0, 0), (0, 1), (.42, 1), (.58, .88), (.58, .64), (.42, .50), (0, .50)], [(.36, .50), (.60, 0)]), B=([(0, 0), (0, 1), (.40, 1), (.55, .89), (.55, .65), (.42, .53), (0, .53)], [(.42, .53), (.60, .40), (.60, .12), (.45, 0), (0, 0)]),
+  U=([(0, 1), (0, .20), (.14, 0), (.46, 0), (.60, .20), (.60, 1)],), S=([(.58, .86), (.44, 1), (.14, 1), (0, .86), (0, .66), (.12, .54), (.46, .46), (.58, .34), (.58, .14), (.44, 0), (.14, 0), (0, .14)],))
+GLY.update({'3': ([(0, .86), (.14, 1), (.42, 1), (.55, .86), (.55, .66), (.42, .53), (.20, .53)], [(.42, .53), (.57, .40), (.57, .14), (.43, 0), (.14, 0), (0, .14)]), '2': ([(0, .84), (.14, 1), (.42, 1), (.56, .86), (.56, .66), (0, 0), (.58, 0)],), '0': ([(.14, 0), (0, .16), (0, .84), (.14, 1), (.42, 1), (.56, .84), (.56, .16), (.42, 0), (.14, 0)],)})
+WD = dict(A=.72, I=.0, R=.60, B=.60, U=.60, S=.58); WD.update({'3': .57, '2': .58, '0': .56})
+for s in (-1, 1):
+    h, p, n = .235, 0, 0; tot = sum((WD.get(c, .1) + .24) * h for c in 'AIRBUS A320'); u0 = -9.95
+    for c in 'AIRBUS A320':
+        for st in GLY.get(c, ()): outline(Rs(s), dense([((u0 + p + a * h + b * h * .16) if s < 0 else (u0 + tot - p - a * h - b * h * .16), -.17 + b * h) for a, b in st], .10, False), .040, 2, closed=False)
+        p += (WD.get(c, .1) + .24) * h
+    for z in (-2.35, -1.52): cover(Rs(s), z, .84, .53, 1.03, .11, .010); cover(Rs(s), z, 1.27, .13, .05, .01, .006)
+cover(Rs(1), -7.25, -.50, 1.82, 1.24, .08, .012, step=.12); cover(Rs(1), 8.65, -.42, 1.60, 1.05, .08, .012, step=.12)
+for x, z in ((-.52, -1.32), (1.12, -1.32)): cover(Bs, x, z, .36, .32, .012, .022, 85); disc(3, lambda a, b: (a, BELLY(a, b) - .010, b), x, z, .235, .21, 4)
 block('main door')
 note('door of the main well: from near the middle round to the side of the fairing, its outer corners are round')
 def belly_at(a, z, off=0):  # point of the fairing, a: 0 at the side, 1 below in the middle
@@ -332,7 +400,7 @@ def angle(f):  # share where f of the point becomes 0
 A0, A1 = angle(lambda p: BX0 * 0 + p[0] - BX0), angle(lambda p: p[1] - YS); NA_ = 16; zd = [BZ0 + (BZ1 - BZ0) * t for t in (0, .03, .08, .16, .3, .5, .7, .84, .92, .97, 1)]
 top = lambda z: A1 + (lambda u: .045 * (1 - math.sqrt(max(1 - max(1 - u / .10, 0) ** 2, 0))))(min(z - BZ0, BZ1 - z))
 grid = lambda off: [[belly_at(A0 + (top(z) - A0) * k / NA_, z, off) for k in range(NA_ + 1)] for z in zd]
-go, gi = grid(.012), grid(-.028); loft(31, go, open=1); loft(82, gi, open=1); rim = lambda g: g[0] + [r[-1] for r in g[1:]] + g[-1][-2::-1] + [r[0] for r in g[-2:0:-1]]; loft(31, [rim(go), rim(gi)], crease=.9)
+go, gi = grid(.012), grid(-.028); loft(30, go, open=1); loft(82, gi, open=1); rim = lambda g: g[0] + [r[-1] for r in g[1:]] + g[-1][-2::-1] + [r[0] for r in g[-2:0:-1]]; loft(30, [rim(go), rim(gi)], crease=.9)
 for z in (.55, 1.05, 1.55): tube(82, [(*belly_at(A0 + (A1 - A0) * k / 12, z, -.045), .022) for k in range(1, 12)], 8)
 for a in (.35, .65): tube(82, [(*belly_at(A0 + (A1 - A0) * a, z, -.045), .018) for z in (.22, .7, 1.2, 1.85)], 8)
 block('root door'); note('small panel at the wing root, it closes the bay behind the leg')
