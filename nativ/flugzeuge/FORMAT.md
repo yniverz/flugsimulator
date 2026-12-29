@@ -102,9 +102,9 @@ Real backs are about 1.1 m high and hide most of a window; a little lower ones l
 - `curve NAME CHANNEL x y x y ...` makes a new channel from a table
 
 Channels: `one flap flapdeg flapstep ailL ailR ele rud brake ground rspL rspR rev` (surfaces, spoilers, reverser), `swing doors stay` (gear leg, bay doors, strut door),
-`pedal`, `comp0..4 wheel0..4 steer` (gear travel, wheels, nose wheel), `prop`, `ab abinv` (reheat, and 1 minus it), `alpha` (angle of attack in degrees), `canard elevonL elevonR`, `air` (height of the wheels above the ground in m, 0 on it: bogies that hang tilted in the air), `rev revinv` (also the brake parachute), and for the cockpit `stickx sticky yokep yoker throttle lever trim trimi park gearlv key ndmode ndrange land nav beacon strobe wing nose dome belts smoke selspd selhdg selalt wipe tiller` and more (list `CN` in `core/models.cpp`).
+`pedal`, `comp0..4 wheel0..4 steer` (gear travel, wheels, nose wheel), `prop`, `ab abinv` (reheat, and 1 minus it), `alpha` (angle of attack in degrees), `canard elevonL elevonR`, `air` (height of the wheels above the ground in m, 0 on it: bogies that hang tilted in the air), `gearup` (1 when the gear is in and all its doors are shut: until then it can be seen in its well), `rev revinv` (also the brake parachute), and for the cockpit `stickx sticky yokep yoker throttle lever trim trimi park gearlv key ndmode ndrange land nav beacon strobe wing nose dome belts smoke selspd selhdg selalt wipe tiller` and more (list `CN` in `core/models.cpp`).
 
-A part that has no `move` line is not drawn.
+A part that has no `move` line is not drawn. A part whose name begins with `lid` only throws shade on itself: for gear doors that hang open while the gear is out and lie flush in the skin when it is in.
 
 ## Cockpit (`[cockpit]`)
 

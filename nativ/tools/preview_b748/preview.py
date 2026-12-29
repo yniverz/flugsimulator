@@ -44,7 +44,7 @@ def poses(path,ch):
     HG=hinges(path)
     def val(c):
         if c in ch: return ch[c]
-        if c in cur: xs=cur[c][1]; return float(np.interp(ch.get(cur[c][0],0),xs[::2],xs[1::2]))
+        if c in cur: xs=cur[c][1]; return float(np.interp(val(cur[c][0]),xs[::2],xs[1::2]))
         return {'one':1.}.get(c,0.)
     for sg,l in ex:
         w=l.split()
