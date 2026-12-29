@@ -387,7 +387,7 @@ def soffit():
 T_ = np.arange(20)/20*2*np.pi+1e-3
 
 # ---------------------------------------------------------------- main panel, measured on photos: the display glass is 159 mm wide, everything else follows from it
-PC, WH, DIM, RIM = '#667886', '#f6f7f2', '#33383c', '#c48c60bf'  # paint of the panels, lettering, lettering that is off, lit rim of a button
+PC, WH, DIM, RIM = '#667886', '#f6f7f2', '#33383c', '#ffcb92'  # paint of the panels, lettering, lettering that is off, lit rim of a button
 class Plane:  # flat piece of the panel: x to the right, s down along the panel, h out of it; millimetres
     def __init__(s, o, lean, plate=0, art=None):
         a = np.radians(lean); s.o, s.u, s.d, s.n = A(*o), A(1, 0, 0), A(0, -np.cos(a), np.sin(a)), A(0, np.sin(a), np.cos(a)); s.k = plate; s.lean = lean
@@ -408,7 +408,7 @@ def line(c, w, *p): put('line', c, w, len(p)//2, *[num(v, 2) for v in p])
 def screws(*p):
     for x, y in p: put('circle', num(x, 1), num(y, 1), 3, '#0c1013 - .4'); put('screw', num(x, 1), num(y, 1), 2.2)
 def octo(x, y, w, h, c): return [x+c, y, x+w-c, y, x+w, y+c, x+w, y+h-c, x+w-c, y+h, x+c, y+h, x, y+h-c, x, y+c, x+c, y]
-def button(x, y, w, h, a='', b='', lamp='', ts=2.1, z=3.2, ac=DIM, face='#14171a', fr=0, bc=None): put('button', num(x, 2), num(y, 2), w, h, z, '"%s" "%s" "" "%s"' % (a, b, lamp), ts, 2, ac, bc or ac, RIM, face, fr)
+def button(x, y, w, h, a='', b='', lamp='', ts=2.1, z=3.2, ac=DIM, face='#14171a', fr=0, bc=None): put('button', num(x, 2), num(y, 2), w, h, z, '"%s" "%s" "" "%s"' % (a, b, lamp), ts, 2, ac, bc or ac, RIM, face, fr); w >= 13 and put('frame', num(x-w/2-1, 2), num(y-h/2-1, 2), num(w+2, 2), num(h+2, 2), RIM, .7)
 def hot(n, p, r): put('hot', n, pts([p], 5), r)
 def rise(p, x, t, w, h, c, z, mat=None, step=1.2):  # body of a plate with cut corners that stands z out of the panel
     q = np.array(octo(x, t, w, h, c)[:-2]).reshape(-1, 2); m = q.mean(0); f = lambda k, z: np.array([p.at(*(v-np.sign(v-m)*k), z) for v in q]); loft([f(0, 0), f(0, z-step), f(step, z)], mat or BLUE, 0, .9)
