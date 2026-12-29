@@ -15,7 +15,7 @@ def N(*a): return ' '.join(g3(v) if isinstance(v, (int, float)) else str(v) for 
 # ---------------------------------------------------------------- places in the 4096 art picture
 OCC = np.zeros((512, 512), bool)
 def reserve(x, y, w, h): OCC[y // 8:(y + h + 15) // 8, x // 8:(x + w + 15) // 8] = True
-for r in ((1230, 3110, 990, 955), (3700, 3110, 384, 290)): reserve(*r)  # panels of flightdeck_b748.py
+for r in ((1230, 3110, 990, 955), (3700, 3110, 384, 290), (2248, 3704, 1840, 376)): reserve(*r)  # panels of flightdeck_b748.py
 def place(w, h):
     a, b = int(w + 15) // 8, int(h + 15) // 8; I = np.pad(OCC.cumsum(0).cumsum(1), ((1, 0), (1, 0))); S = I[b:, a:] - I[:-b, a:] - I[b:, :-a] + I[:-b, :-a]; q = np.argwhere(S == 0); assert len(q), ('art picture is full', w, h)
     y, x = q[0]; OCC[y:y + b, x:x + a] = True; return int(x) * 8, int(y) * 8
@@ -336,16 +336,16 @@ def aisle():
 def overhead():
     oD = norm((0, -F.SL, -1)); oA = add(F.OHC, oD, -.70); p = Panel(oA, oD, 860, 700, 2.4, at=BIG['oh']); p.paint(); p.face(); p.block(0, 0, 860, 700, -60, -.1, BROWN); bp(p, 6, 4, 415, 236); bp(p, 439, 4, 415, 236); XL, XM, XR = 8, 286, 576; WL, WM, WR = 272, 284, 276; Y0 = 246
     for x, w in ((XL, WL), (XM, WM), (XR, WR)): p.box(x, Y0, w, 448, '#15110d', 1.2); [p.dzus(a, b) for a in (x + 6, x + w - 6) for b in (Y0 + 10, 350, 452, 555, 686)]
-    al = lambda x, y, l, a='', b='', w=15, h=13.5: p.t(l, x, y - h / 2 - 3, 2.3) and p.pb(x, y, a, b, w, h, ts=2.3, z=4.6, ac='#a29a88', bc='#6a5228')
+    al = lambda x, y, l, a='', b='', w=15, h=13.5, lm='': p.t(l, x, y - h / 2 - 3, 2.3) and p.pb(x, y, a, b, w, h, ts=2.3, z=4.6, ac='#a29a88', bc='#6a5228', lamp=lm)  # lm: amber light while the engines stand still
     grp = lambda x, y, w, t: (p.ln(x, y + 4, x, y, x + w, y, x + w, y + 4), p.fill(x + w / 2 - len(t) * 1.6 - 2, y - 2.4, len(t) * 3.2 + 4, 4.8, BR), p.t(t, x + w / 2, y, 2.9))
     sel = lambda x, y, l, m, a=0, r=8.6: p.sel_(x, y, l, m, a, r, 16, 2.5, ty=y - r * 2.6)
     OAO = deg(('OFF', -50), ('AUTO', 0), ('ON', 50))
     # left: engine control, inertial, electrical, hydraulic, cockpit lights
     x = XL; grp(x + 20, 256, 120, 'ELEC ENG CONTROL'); [al(x + 32 + i * 32, 274, str(i + 1), 'NORM', 'ALTN') for i in range(4)]; grp(x + 158, 256, 100, 'IRS'); [sel(x + 172 + i * 36, 292, 'LCR'[i], deg(('OFF', -60), ('ALN', -20), ('NAV', 20), ('ATT', 60)), 20, 8) for i in range(3)]
     grp(x + 14, 320, 244, 'ELECTRICAL'); sel(x + 34, 348, 'STBY PWR', OAO, 0, 8); al(x + 72, 344, 'UTILITY L', 'ON', 'OFF'); al(x + 104, 344, 'UTILITY R', 'ON', 'OFF'); al(x + 138, 344, 'BATTERY', 'ON', 'OFF'); [al(x + 172 + i * 26, 344, l, 'AVAIL', 'ON') for i, l in enumerate(('EXT 1', 'EXT 2', 'APU 1', 'APU 2'))]
-    for i in range(4): X_ = x + 40 + i * 62; p.ln(X_, 366, X_, 420, c='#efece2aa', w=.8); al(X_, 378, 'BUS TIE', 'AUTO', 'ISLN'); al(X_, 404, 'GEN CONT %d' % (i + 1), 'ON', 'OFF'); p.t('DRIVE DISC', X_, 420, 2.2).guard(X_, 430, 15, 12, 52, 8)
+    for i in range(4): X_ = x + 40 + i * 62; p.ln(X_, 366, X_, 420, c='#efece2aa', w=.8); al(X_, 378, 'BUS TIE', 'AUTO', 'ISLN'); al(X_, 404, 'GEN CONT %d' % (i + 1), 'ON', 'OFF', lm='oOFF'); p.t('DRIVE DISC', X_, 420, 2.2).guard(X_, 430, 15, 12, 52, 8)
     p.ln(x + 40, 366, x + 226, 366, c='#efece2aa', w=.8); grp(x + 14, 450, 244, 'HYDRAULIC')
-    for i in range(4): X_ = x + 40 + i * 62; p.fill(X_ - 9, 460, 18, 6, '#1c1a17'); p.t('SYS FAULT', X_, 463, 2.1, '#8d6a34'); al(X_, 483, 'ENG PUMP %d' % (i + 1), 'ON', 'PRESS'); p.fill(X_ - 8, 494, 16, 5, '#1c1a17'); sel(X_, 530, 'DEMAND %d' % (i + 1), deg(('OFF', -70), ('AUTO', -20), ('ON', 25), ('AUX', 70)), -20, 10)
+    for i in range(4): X_ = x + 40 + i * 62; p.pb(X_, 463, '', '', 18, 8, z=1.2, lamp='oSYS_FAULT'); al(X_, 483, 'ENG PUMP %d' % (i + 1), 'ON', 'PRESS', lm='oPRESS'); p.fill(X_ - 8, 494, 16, 5, '#1c1a17'); sel(X_, 530, 'DEMAND %d' % (i + 1), deg(('OFF', -70), ('AUTO', -20), ('ON', 25), ('AUX', 70)), -20, 10)
     p.ln(x + 14, 552, x + 258, 552)
     p.t('STORM', x + 30, 572, 2.6).t('ON', x + 30, 578, 2.2).tog(x + 30, 590, -.8, 14, 4.8).t('OFF', x + 30, 603, 2.2); LB = 640
     for X_, l1, l2 in ((82, 'CIRCUIT BREAKER', 'OVHD PNL'), (214, 'AISLE STAND', 'PNL')): p.t(l1, x + X_, 572, 2.4).t(l2, x + X_, 577, 2.4).arc(x + X_, 592, 13.5, -130, 130).rot(x + X_, 592, 9, 15, 30)
@@ -370,7 +370,7 @@ def overhead():
     grp(x + 16, 296, 244, 'CABIN ALTITUDE CONTROL'); p.t('OUTFLOW L', x + 40, 306, 2.2).tog(x + 40, 322, 0, 12, 4.2).t('OUTFLOW R', x + 74, 306, 2.2).tog(x + 74, 322, 0, 12, 4.2); al(x + 112, 322, 'MAN L', 'ON'); al(x + 140, 322, 'MAN R', 'ON'); p.t('LDG ALT', x + 182, 307, 2.3).rot(x + 182, 322, 9, 14, 0); sel(x + 230, 326, 'AUTO SEL', deg(('A', -45), ('NORM', 0), ('B', 45)), 0, 8.4)
     grp(x + 16, 348, 244, 'TEMPERATURE'); [sel(x + 46 + i * 62, 380, l, deg(('C', -80), ('AUTO', 0), ('W', 80)), a, 9) for i, (l, a) in enumerate((('FLT DECK', 0), ('PASS TEMP', 0), ('UPR DECK', 10), ('LWR LOBE', -10)))]; [al(x + 46 + i * 62, 410, l, 'ON', b) for i, (l, b) in enumerate((('ZONE RST', 'FAULT'), ('TRIM AIR', 'OFF'), ('RECIRC', 'OFF'), ('GASPER', 'OFF')))]
     grp(x + 16, 432, 244, 'BLEED AIR'); [sel(x + 46 + i * 62, 464, 'PACK %d' % (i + 1), deg(('OFF', -60), ('NORM', -15), ('A', 25), ('B', 60)), -15, 9.6) for i in range(3)]; al(x + 236, 462, 'PACK RST', 'FAULT'); p.ln(x + 40, 496, x + 240, 496, c='#efece2aa', w=1); [al(x + X_, 496, l, 'OPEN', 'VALVE') for X_, l in ((88, 'L ISLN'), (140, 'APU'), (192, 'R ISLN'))]
-    for i in range(4): X_ = x + 40 + i * 66.6; p.ln(X_, 496, X_, 516, c='#efece2aa', w=1); al(X_, 524, 'ENG %d' % (i + 1), 'ON', 'OFF'); p.t('HI STAGE', X_, 536, 2)
+    for i in range(4): X_ = x + 40 + i * 66.6; p.ln(X_, 496, X_, 516, c='#efece2aa', w=1); al(X_, 524, 'ENG %d' % (i + 1), 'ON', 'OFF', lm='oOFF'); p.t('HI STAGE', X_, 536, 2)
     p.ln(x + 14, 552, x + 262, 552)
     for i, (id_, l, h, on) in enumerate((('beacon', 'BEACON', 'l_beacon', 'BOTH'), ('nav', 'NAV', 'l_nav', 'ON'), ('strobe', 'STROBE', 'l_strobe', 'ON'), ('wing', 'WING', 'l_wing', 'ON'), ('logo', 'LOGO', 'l_nav', 'ON'), ('ann', 'IND LTS', 'l_ann', 'TEST'))): lever(p, id_, x + 26 + i * 44, 602, l, h, on)
     # lowest strip: dome light, spare plates
@@ -386,12 +386,14 @@ def bp(p, x, y, w, h):  # circuit breakers: rows of black buttons with a ring, b
         Y = y + 20 + r * 28; n = round((w - 16) / 26.6); p.fill(x + 6, Y - 15, w - 12, 8, '#3a3229'); k = 0; i = 0
         while k < n: m = 2 + (r * 5 + k * 3 + int(x)) % 4; m = min(m, n - k); X0, X1 = x + 20 + k * 26.6, x + 20 + (k + m - 1) * 26.6; p.ln(X0, Y - 7, X0, Y - 11, X1, Y - 11, X1, Y - 7, c='#efece299', w=.4); t = names[(r * 3 + i * 5 + int(x)) % len(names)]; m > 2 and p.fill((X0 + X1) / 2 - len(t) * 1.25, Y - 13, len(t) * 2.5, 4, '#3a3229').t(t, (X0 + X1) / 2, Y - 11, 2.4); k += m; i += 1
         for i in range(n):
-            if (i * 7 + r * 3) % 17 == 4: continue
+            if (i * 7 + r * 3 + int(x)) % 17 in (4, 9) or (i * 5 + r * 11 + int(y)) % 23 == 3: continue
+            col = {2: '#c9781e', 9: '#c9781e', 14: '#a82a1c'}.get((i * 13 + r * 7 + int(x) + int(y)) % 29)  # collars on breakers that are not to be touched
+            if col: p.cyl(X_ if 0 else x + 20 + i * 26.6, Y, 6.2, 6.0, 0, 2.6, 18 if col == '#a82a1c' else 63, 14)
             X_ = x + 20 + i * 26.6; p.circ(X_, Y, 6.8, '#0c0b0a', '#8a857a', .5); p.cyl(X_, Y, 4.6, 4.3, 0, 7.5, BLACK, 12); p.t('%d' % (3, 5, 7, 10, 15)[(i * 3 + r) % 5], X_ + 9.5, Y + 5, 2.2)
 # ----------------------------------------------------------------
 HEAD = '''eye -.55 3.93 -30.16
 art 4096 %s''' % BR
-CELLS = 'mLNAV 1920 896,mVNAV 1984 896,mFLCH 768 928,ndWPT 832 928,ndSTA 896 928,gpws 768 896,eENG 832 896,eSTAT 896 896,eFUEL 960 896,eGEAR 1024 896,ndARPT 1088 896,terr 1152 896,mTHR 1216 896,mSPD 1280 896,mHDGH 1344 896,mVS 1408 896,mALTH 1472 896,mLOC 1536 896,mAPP 1600 896,mCMDL 1664 896,mCMDC 1728 896,mCMDR 1792 896,bwarn 1856 896'
+CELLS = 'mLNAV 1920 896,mVNAV 1984 896,mFLCH 768 928,ndWPT 832 928,ndSTA 896 928,gpws 768 896,eENG 832 896,eSTAT 896 896,eFUEL 960 896,eGEAR 1024 896,ndARPT 1088 896,terr 1152 896,mTHR 1216 896,mSPD 1280 896,mHDGH 1344 896,mVS 1408 896,mALTH 1472 896,mLOC 1536 896,mAPP 1600 896,mCMDL 1664 896,mCMDC 1728 896,mCMDR 1792 896,bwarn 1856 896,oOFF 960 928,oPRESS 1024 928,oSYS_FAULT 1088 928'
 def write(path):
     F.OUT.clear(); [emit(l) for l in HEAD.split('\n')]; [emit('lampcell ' + c) for c in CELLS.split(',')]; F.MESH[0] = 'cabin'; emit('mesh cabin'); board(); mcp(); ends(); forward(); quadrant(); fuel(); aisle(); overhead(); breakers(); mesh('cabin')
     L = open(path, encoding='utf8').read().split('\n'); a, b = (next(i for i, l in enumerate(L) if l.startswith(m)) for m in ('# panels begin', '# panels end')); L[a + 1:b] = F.OUT; open(path, 'w', encoding='utf8').write('\n'.join(L)); print(len(F.OUT), 'lines', sum(map(len, F.OUT)), 'characters, art picture %.0f %% used' % (OCC.mean() * 100))

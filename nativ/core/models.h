@@ -23,7 +23,7 @@ struct Sec { V3 p; double c, t, m = 0, tw = 0; };
 double naca(double t, double x); double camber(double m, double x); Ring foilRing(const Sec &s, double c0, double c1, bool vertical = false, double nose = 0); MB &surf(MB &mb, const std::vector<Sec> &secs, double c0, double c1, double m, bool vert = false, double nose = 0);
 struct Hinge { V3 p, ax; };
 using Parts = std::map<std::string, MB>;
-struct HotSpot { std::string id; V3 p; double r; }; struct Model { Parts parts; V3 eye; std::vector<HotSpot> hot; std::vector<V3> strip; /* ends of the flood light strips */ Canvas art; std::vector<std::string> skip; std::string err; }; // skip: cockpit parts that do not break off in a crash
+struct HotSpot { std::string id; V3 p; double r; }; struct Model { Parts parts; V3 eye; std::vector<HotSpot> hot; std::vector<V3> strip, /* ends of the flood light strips */ spot; /* lamp over the aisle stand: place, direction, cosine of its half angle */ Canvas art; std::vector<std::string> skip; std::string err; }; // skip: cockpit parts that do not break off in a crash
 Parts buildProps(const Parts &c172);
 struct PartDraw { std::string k; Mat4 m; };
 struct GearSeq { double sw, dm; }; GearSeq gearSeq(double g);
