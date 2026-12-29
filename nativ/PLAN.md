@@ -579,7 +579,20 @@ What off changes. With it on, not one pixel is different from before:
 | cockpits | knobs and cushions (`knob`, `rbox`) with half as many sides: closed bodies, so no gap can open. Only in `[cockpit]`: what breaks in a crash stays the same |
 | cabin behind the windows | only when a window is at least 6 pixels wide (on: 1.5), further away the painted windows |
 | other planes | the finer meshes only from 500 pixels on (on: 160) |
+| flight deck seen from outside | only when a cockpit window is at least 40 pixels wide (on: 12), other planes 90 (on: 30); bodies below 3 pixels are left out (on: 1.5) |
 
 Click zones, gauges, moving parts, physics and the plane files know nothing of it. It does not depend on the quality: *Niedrig* leaves the finer meshes on, *Hoch* can be used without them. *Niedrig* already has the coarse light, no contact shadows and only painted cabin windows.
 
 Tests: `detail=0` with `--fly`, `--shot` and `--menu`. Triangles and rays were counted with software OpenGL; what it saves on real graphics cards is not measured.
+
+## 24. Looking into the cockpit from outside (user's wish, 2026-12-27)
+
+The painted cockpit windows of the A320, the 747, Concorde and the Cessna are see-through from near by: the hull has holes there, behind them stands the cockpit of the pilot's view where it is, and one can see out on the other side. The canopies of the Me 262 and the Eurofighter were clear before and stay as they are.
+
+- `core/deck.cpp` works out the meshes once per plane, on a thread of its own when somebody first comes close (in the browser at once): the cockpit in one piece without glass and tiny parts, bodies sorted by size; the hull around it as a dark shell; the triangles of the hull that have windows; a seal and a reveal from the skin to the glass of the cockpit around each window. No statement in the plane files is needed. Nothing is bent to fit: painted windows and cockpit have to agree in the plane file (`pane1` to `pane3`). Only what lies outside the skin is laid under it, and the Cessna's cabin is drawn at 92 % of its width. The pilot's view does not know any of this.
+- `core/deck_gl.cpp` decides when and how much is drawn, `tools/patches_deck.js` has the shaders: `dko` (cockpit; without discard, so the hull in front saves the shading) and `dkg` (shell and glass). `uDk` in the hull shader cuts the holes; at 0 the old picture comes out.
+- When: a window at least 12 pixels wide for the own plane, 30 for others and parked ones, never in the lowest quality, and only when a window faces the camera. From there to twice the width the glass changes from the painted look to real glass, and within a second after the meshes are ready.
+- Light: daylight through the panes, from the light grid of the pilot's view for the own plane, for others from the size of each pane as seen from the place; for them no light is ever computed. From 40 pixels on the own plane gets the shadow map of the cockpit (layer 3 of the cascades, unused from outside); below that and for other planes the sun is followed back to the pane it comes through. At night the panel lights, the light strips and the dome light as they are switched. The displays show what the pilot saw last; those of other planes are the ones of the own plane of the same type or the start picture, half as bright and only at night.
+- Glass: 72 % of the light goes through a pane of an airliner, 88 % in the Cessna; the sky is mirrored on flat panes instead of the round hull.
+
+Tests: `--shot` with `cx=` ... and `decklog=1` writes pixels, triangles and light for each plane drawn; `deck=0` keeps the painted windows. State, checks, costs: `handover/cockpit_windows_from_outside.md`.

@@ -54,7 +54,7 @@ Measured on `b747_flightdeck_5` (747-400, same section 41 windows). The camera w
 
 So the band runs from about 3.50 at the back and 3.62 in front to 4.01 to 4.08: 0.42 m high in front, 0.57 m at the rear of the second window. Uncertainty about 3 cm, plus the assumption that the deck sits at the right height in the hull. The painted band on the hull (3.72 to 4.17) has about the right height but lies 10 to 20 cm too high; the outside photo with taped covers gave the same lower edge (3.50 to 3.56), its upper edge (4.25 to 4.36) belongs to the covers. The hull was not changed. Posts: middle post 172 mm wide between the panes below and 216 mm above, second post about 15 cm, third about 20 cm. The third window's rear edge and the hidden lower edge of the windscreen are estimates.
 From the captain's eye: 7 to 8 degrees up to the frame of the windscreen, 15 degrees down over the glareshield.
-When the hull's windows are moved, `cockpit` in `[paint]` should go to about 3.50 to 3.62 below and 4.05 above; the panes as angles then are 0.08 to 0.73/0.88, 0.86/1.05 to 1.27/1.20 and 1.47/1.35 to about 1.8/1.73 (lower/upper edge).
+Since then the hull has the same windows: `pane1` to `pane3` in `[paint]` are the corners `W` of `tools/flightdeck_b748.py` moved straight out to the skin. Change both together (`cockpit_windows_from_outside.md`).
 
 ## Facts from the photos
 
@@ -84,7 +84,7 @@ Tiller: a crank with a round grip on the side wall below the window, over a leaf
 
 ## Differences not yet corrected, in priority order
 
-1. The painted windows of the hull lie 10 to 20 cm higher than those of the flight deck (see "Windows"). Seen only from outside; it matters as soon as the flight deck can be seen through them.
+1. (Done: the painted windows of the hull lie where those of the flight deck are.)
 2. Display content (`core/glass747.cpp`): the real upper engine display is emptier, bars start at the top left in groups of four, amber list at the right, gear and flaps at the lower right (overhead_2). Navigation display shows range and map boxes at the top, radio data in green at the bottom.
 3. Overhead panel: the small lamps are lit amber when systems are off (5); names of several switches from knowledge of the type. The breaker rows are evenly filled, real ones have gaps and coloured collars (4).
 4. Aisle stand flood light: real aircraft have one of its own (night_1); here the stand gets only what falls off the board. Lettering on its dark keys is lit from behind only weakly.
