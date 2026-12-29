@@ -95,13 +95,17 @@ Tiller: a crank with a round grip on the side wall below the window, over a leaf
 - **Rear wall**, from knowledge of the type, not from a photo: panels that open when the pressure falls, joints, axe, smoke hood box, brown door frames.
 - **File:** `both()` writes the right half only; `mark` and `again` in the plane file mirror it. 3.2 MB became 2.5 MB. 586,626 triangles.
 
+## Night, compared with `b747_flightdeck_night_1`
+
+With the panel light up the lettering glows amber now (`letterlamp`), the displays are 2.4 times as bright with a faint blue in their dark parts (`screenlamp`; the photo, a 747-400, has them black) and throw a little light on what is near (`screenlight`). With `letterlamp` the numbers of `letterglow` mean something else (FORMAT.md): the third is the left edge of the part that is never lit, so .001 keeps the placards in the lowest strip dark. Lettering of the breaker panels is painted below the limit and stays dark. All 803 click places and actions and all control lines identical. In the photo the board itself is darker and more orange than the game's with the flood light fully up; half way up it agrees.
+
 ## Still open, in priority order
 
 1. The third flight computer on the aisle stand shows the same page as the other two; the real one often shows ACARS or maintenance pages.
 2. Sun visors, hatch, doors and rear ceiling: no usable photo, everything there stays a guess.
 3. The tray (`_2`) exists beside a square screen on a sloping box (`_1`); the tray is built.
 4. The lamp over the aisle stand shines through the grips of the thrust levers (no shadow).
-5. The display frames have no reflections of the screens' dark blue backlight that the photos show.
+5. The display frames have no reflections of the screens that the photos show.
 
 Labels that are guesses: display select panel (ENG, STAT, ELEC, FUEL, ECS, FCTL, HYD, DRS, GEAR, INFO, CHKL, CANC, RCL), flap limit speeds, call sign plate "BR-FK", names on breakers, right half of the ground proximity strip.
 The knob NO SMOKING stands beside SEATBELTS so that the switch stays reachable; on D-ABYA only SEATBELTS is there, a 747-400 (5) has both. The flood light is only on the overhead panel (GLARESHIELD FLOOD) and by its key.
