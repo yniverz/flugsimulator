@@ -205,7 +205,7 @@ windows .533 .99 .115 .165          # distance, height, half width, half height
 windowrow -10.75 11.55 .08          # from, to, corner radius
 doors .46 .96 .98 1.07               # half width, half height, height of the middle, height of the small window
 doorz -11.62 12.60
-tailband -1.75 .4 11.6 1.25          # grey below this height (none: real white A320s are white below as well); coloured tail: height, z, slope of its edge
+tailband -2.30 .4 11.6 1.25          # grey below this height (none: real white A320s are white below as well); coloured tail: height, z, slope of its edge
 stripe -.75 -.30                    # stripe in the second colour in front of it
 titlebox -10.0 -2.6 1.28 2.10       # lettering: z from, to, height from, to
 regbox 7.6 9.7 1.30 1.78
@@ -228,7 +228,7 @@ hull3 -11.4 .40 1.97
 hull4 9 .40 1.99
 hull5 14 .9 1.5
 hull6 20.8 1.54 .2
-belly1 -2.08 -1.90 -5.9
+belly1 -2.08 -1.88 -5.9
 belly2 2.08 -.3 5.7
 wing1 .089 -.866 .14               # slope, height at the centre, half thickness
 wing2 1.9 6.4 17.1                  # x from, kink, to
