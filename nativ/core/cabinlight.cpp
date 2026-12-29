@@ -79,11 +79,11 @@ constexpr int CH = 1024;
 #endif
 float albedo(const float *u, int m) { // roughly: what the surfaces give back into the room
   if (m >= 53 && m <= 58) { const float *c = u + (m + 29) * 4; if (c[3] > .5f) return (c[0] + c[1] + c[2]) / 3; }
-  switch (m) { case 3: case 5: case 9: case 44: return .035f; case 4: case 41: case 48: return .35f; case 7: case 50: return .33f; case 8: case 22: case 42: case 43: case 63: return .13f; case 40: return u[52 * 4 + 3] > .5f ? (u[208] + u[209] + u[210]) / 3 : .21f; case 45: return .6f; case 46: return u[223] > .5f ? (u[220] + u[221] + u[222]) / 3 : .32f; case 10: case 19: return .12f; case 47: case 49: case 52: case 64: return .06f; case 51: return .20f; case 0: case 1: case 30: return .5f; default: return .2f; }
+  switch (m) { case 3: case 5: case 9: case 44: return .035f; case 4: case 41: case 48: return .35f; case 7: case 50: return .33f; case 8: case 22: case 42: case 43: case 63: return .13f; case 40: return u[52 * 4 + 3] > .5f ? (u[208] + u[209] + u[210]) / 3 : .21f; case 45: return u[355] > .5f ? (u[352] + u[353] + u[354]) / 3 : .6f; case 46: return u[223] > .5f ? (u[220] + u[221] + u[222]) / 3 : .32f; case 10: case 19: return .12f; case 47: case 49: case 52: case 64: return .06f; case 51: return .20f; case 0: case 1: case 30: return .5f; default: return .2f; }
 }
 }
 struct CabinJob {
-  LightGrid g, rough; Bvh B; std::vector<float> u; V3 eye, lo, hi; int quality; bool liner, wait; double t0; std::function<void(const LightGrid &)> then; bool begun = false;
+  LightGrid g, rough; Bvh B; std::vector<float> u; V3 eye, lo, hi; int quality; bool liner, wait; std::vector<V3> strip; double t0; std::function<void(const LightGrid &)> then; bool begun = false;
 #ifdef SLICED
   int have = 0; Slices run{}; ~CabinJob() { if (run.h) run.h.destroy(); }
 #else
@@ -98,6 +98,9 @@ static void collect(CabinJob &J, const std::vector<CabinPart> &parts) { // copie
     if (p.in) for (auto &e : c) { bool ok = true; for (int k = 0; k < 3; k++) ok &= std::fabs(e[k] - eye[k]) < far[k]; if (ok) for (int k = 0; k < 3; k++) { lo[k] = jsMin(lo[k], e[k]); hi[k] = jsMax(hi[k], e[k]); } }
     const V3 n = V::norm(V::cross(c[1] - c[0], c[2] - c[0])); if (V::len(V::cross(c[1] - c[0], c[2] - c[0])) < 1e-12) continue; B.t.push_back({f3(c[0]), f3(c[1] - c[0]), f3(c[2] - c[0]), f3(n), short(m), (m == 30 && std::max({c[0].z, c[1].z, c[2].z}) < u[13 * 4]) || (m == 0 && std::min({c[0].z, c[1].z, c[2].z}) > u[59 * 4] && std::max({c[0].z, c[1].z, c[2].z}) < u[59 * 4 + 1])}); }
   for (int k = 0; k < 3; k++) { static const double A[3] = {.55, 1.05, .8}, C[3] = {.55, .45, .7}; lo[k] = jsMin(lo[k], eye[k] - A[k]); hi[k] = jsMax(hi[k], eye[k] + C[k]); } g.mid = (lo + hi) * .5; g.rad = V::len(hi - lo) * .5; g.tris = B.t.size(); J.lo = lo; J.hi = hi;
+}
+static void stripAt(const CabinJob &j, LightGrid &g) { // the light strip under the glareshield: where the plane file says, otherwise at the place that fits the built-in airliner
+  const V3 e = j.eye; if (j.strip.size() > 1) { g.strip = true; g.lp[1] = j.strip[0]; g.lp[2] = j.strip[1]; } else if ((g.strip = j.liner)) { g.lp[1] = {-.95, e.y - .37, e.z - .38}; g.lp[2] = {.95, e.y - .37, e.z - .38}; }
 }
 #ifdef SLICED
 static Slices work(CabinJob &J) {
@@ -131,7 +134,7 @@ static void work(CabinJob &J) {
     g.lp[0] = eye + V3{liner ? -eye.x : 0, T < 1.5 ? clamp(T - .06, .15, .9) : .12, z}; /* without a roof: a lamp beside the head */ }
   { // glareshield: what lies less than half a metre below the eye half a metre to a metre ahead, the middle one of all heights found, so a handle or a yoke does not count
     std::vector<float> t; for (int k = 0; k < 17; k++) { float T = .5f; if (B.hit(f3(eye + V3{0, 0, -.5 - k * .04}), {0, -1, 0}, T, Bvh::Look, false) >= 0) t.push_back(T); } std::sort(t.begin(), t.end()); g.shield = eye.y - (t.size() ? double(t[t.size() / 2]) : .5); }
-  g.strip = liner; if (liner) { g.lp[1] = {-.95, eye.y - .37, eye.z - .38}; g.lp[2] = {.95, eye.y - .37, eye.z - .38}; } g.lamp.assign(size_t(N) * 2, 0); PARALLEL((M + CH - 1) / CH, [&](int bl) { int last[16]; std::fill_n(last, 16, -1); for (int q = bl * CH; q < std::min(M, bl * CH + CH); q++) { const V3 p = pos(pts[q]); float *o = &g.lamp[size_t(pts[q]) * 2]; auto sees = [&](const V3 &l, int &la) { const V3 d = l - p; float T = .97f; return B.hit(f3(p), f3(d), T, Bvh::Way, true, &la) < 0 ? 1.f : 0.f; }; for (int k = 0; k < 4; k++) o[0] += .25f * sees(g.lp[0] + V3{k & 1 ? .04 : -.04, -.01, k & 2 ? .04 : -.04}, last[k]); if (liner) for (int k = 0; k < 12; k++) o[1] += sees(V::lerp(g.lp[1], g.lp[2], (k + .5) / 12), last[4 + k]) / 12; } });
+  stripAt(J, g); g.lamp.assign(size_t(N) * 2, 0); PARALLEL((M + CH - 1) / CH, [&](int bl) { int last[16]; std::fill_n(last, 16, -1); for (int q = bl * CH; q < std::min(M, bl * CH + CH); q++) { const V3 p = pos(pts[q]); float *o = &g.lamp[size_t(pts[q]) * 2]; auto sees = [&](const V3 &l, int &la) { const V3 d = l - p; float T = .97f; return B.hit(f3(p), f3(d), T, Bvh::Way, true, &la) < 0 ? 1.f : 0.f; }; for (int k = 0; k < 4; k++) o[0] += .25f * sees(g.lp[0] + V3{k & 1 ? .04 : -.04, -.01, k & 2 ? .04 : -.04}, last[k]); if (g.strip) for (int k = 0; k < 12; k++) o[1] += sees(V::lerp(g.lp[1], g.lp[2], (k + .5) / 12), last[4 + k]) / 12; } });
   for (int pass = 0; pass < 6; pass++) { // smoothed along x, y, z and once more, a quarter from each side, but never through a wall: what a wall cuts off the point gives itself. After three passes even and odd points count the same, see the directions
     b = a; const std::vector<float> lb = g.lamp; const int k = pass % 3, st = k == 0 ? 1 : k == 1 ? X : X * Y; PARALLEL((M + 4095) / 4096, [&](int bl) { for (int q = bl * 4096; q < std::min(M, bl * 4096 + 4096); q++) { const int i = pts[q], up = link[i] >> (1 + k * 2) & 1 && in[i + st] ? i + st : i, dn = link[i] >> (2 + k * 2) & 1 && in[i - st] ? i - st : i; for (int m = 0; m < 4; m++) a[size_t(i) * 4 + m] = b[size_t(i) * 4 + m] * .5f + (b[size_t(up) * 4 + m] + b[size_t(dn) * 4 + m]) * .25f; for (int m = 0; m < 2; m++) g.lamp[size_t(i) * 2 + m] = lb[size_t(i) * 2 + m] * .5f + (lb[size_t(up) * 2 + m] + lb[size_t(dn) * 2 + m]) * .25f; } }); }
   { int c[3]; for (int k = 0; k < 3; k++) c[k] = std::clamp(int(jsRound((eye[k] - g.lo[k]) / g.cell)), 0, g.n[k] - 1); g.gain = clamp(1.4 * std::pow(jsMax(a[size_t(id(c[0], c[1], c[2])) * 4], .05), -.68), 1.4, 5); } // from the smoothed light: a single point depends too much on where its rays go
@@ -144,8 +147,8 @@ static void work(CabinJob &J) {
   co_return;
 #endif
 }
-std::shared_ptr<CabinJob> cabinStart(const float *u, const V3 &eye, const std::vector<CabinPart> &parts, int quality, bool liner, bool wait, std::function<void(const LightGrid &)> then) {
-  auto j = std::make_shared<CabinJob>(); j->u.assign(u, u + NUG * 4); j->eye = eye; j->quality = quality; j->liner = liner; j->wait = wait; j->then = std::move(then); j->t0 = platNow(); collect(*j, parts);
+std::shared_ptr<CabinJob> cabinStart(const float *u, const V3 &eye, const std::vector<CabinPart> &parts, int quality, bool liner, bool wait, std::function<void(const LightGrid &)> then, const std::vector<V3> &strip) {
+  auto j = std::make_shared<CabinJob>(); j->u.assign(u, u + NUG * 4); j->eye = eye; j->quality = quality; j->liner = liner; j->wait = wait; j->strip = strip; j->then = std::move(then); j->t0 = platNow(); collect(*j, parts);
 #ifdef SLICED
   j->run = work(*j); if (wait) cabinHas(j, 1e9);
 #else
@@ -165,9 +168,9 @@ int cabinHas(const std::shared_ptr<CabinJob> &p, double secs) {
 const LightGrid &cabinLight(const CabinJob &j, bool rough) { return rough ? j.rough : j.g; }
 LightGrid cabinGuess(const CabinJob &j) { // the means of the built-in cockpits by height, brighter the more of the sky is free over the pilot
   double sky = 0; for (int i = 0; i < 24; i++) { const double y = .1 + .9 * (i + .5) / 24, q = std::sqrt(1 - y * y), a = i * 2.399963; const F3 o = f3(j.eye), d = f3({std::cos(a) * q, y, std::sin(a) * q}); bool free = true; for (const Tri &t : j.B.t) { if (t.hid || t.m == 61) continue; const F3 h = cross(d, t.e2); const float e = dot(t.e1, h); if (std::fabs(e) < 1e-14f) continue; const F3 s = o - t.a; const float U = dot(s, h) / e; if (U < 0 || U > 1) continue; const F3 g = cross(s, t.e1); const float V = dot(d, g) / e; if (V < 0 || U + V > 1 || dot(t.e2, g) / e < 1e-3f) continue; free = false; break; } sky += free / 24.; }
-  static const double Y[] = {-1.22, -.88, -.52, -.18, .18, .52, .88}, V0[] = {.022, .037, .087, .19, .22, .13, .07}, UP[] = {.45, .50, .45, .29, .05, -.15, -.15}, FW[] = {-.06, -.10, -.18, -.24, -.28, -.35, -.30}; LightGrid g; g.mid = j.g.mid; g.rad = j.g.rad; g.cell = .3; g.strip = j.liner; const V3 sz = j.hi - j.lo; for (int k = 0; k < 3; k++) g.n[k] = int(std::ceil(sz[k] / g.cell)) + 1; g.lo = j.lo;
+  static const double Y[] = {-1.22, -.88, -.52, -.18, .18, .52, .88}, V0[] = {.022, .037, .087, .19, .22, .13, .07}, UP[] = {.45, .50, .45, .29, .05, -.15, -.15}, FW[] = {-.06, -.10, -.18, -.24, -.28, -.35, -.30}; LightGrid g; g.mid = j.g.mid; g.rad = j.g.rad; g.cell = .3; const V3 sz = j.hi - j.lo; for (int k = 0; k < 3; k++) g.n[k] = int(std::ceil(sz[k] / g.cell)) + 1; g.lo = j.lo;
   for (int z = 0; z < g.n[2]; z++) for (int y = 0; y < g.n[1]; y++) for (int x = 0; x < g.n[0]; x++) { const double h = clamp(g.lo.y + y * g.cell - j.eye.y, Y[0], Y[6]); int i = 0; while (i < 5 && Y[i + 1] < h) i++; const double k = (h - Y[i]) / (Y[i + 1] - Y[i]), v = jsMin(lerp(V0[i], V0[i + 1], k) / .205 * lerp(.10, .75, sky) + (h > 0 ? .5 * h * sky * sky : 0), 1); for (double c : {v, 0., v * lerp(UP[i], UP[i + 1], k), v * lerp(FW[i], FW[i + 1], k)}) g.v.push_back(float(c)); for (float c : {.75f, .7f, 1.f, 0.f}) g.lamp.push_back(c); }
-  g.gain = clamp(1.4 * std::pow(lerp(.10, .75, sky), -.68), 1.4, 5); g.shield = j.eye.y - .4; g.lp[0] = j.eye + V3{j.liner ? -j.eye.x : 0, .4, .4}; g.lp[1] = {-.95, j.eye.y - .37, j.eye.z - .38}; g.lp[2] = {.95, j.eye.y - .37, j.eye.z - .38}; return g;
+  g.gain = clamp(1.4 * std::pow(lerp(.10, .75, sky), -.68), 1.4, 5); g.shield = j.eye.y - .4; g.lp[0] = j.eye + V3{j.liner ? -j.eye.x : 0, .4, .4}; stripAt(j, g); return g;
 }
 LightGrid cabinOn(const LightGrid &f, const LightGrid &t) {
   LightGrid o = t; const int X = t.n[0], Y = t.n[1], Z = t.n[2]; for (int z = 0; z < Z; z++) for (int y = 0; y < Y; y++) for (int x = 0; x < X; x++) {

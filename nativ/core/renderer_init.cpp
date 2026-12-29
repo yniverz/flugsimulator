@@ -61,7 +61,7 @@ void Renderer::bakeFlora(int tile) { // 8 species x 4 view heights; atlas 0: col
   bindTex(13, 0); bindTex(14, 0); for (auto &t : {a, b}) { genMip(t); glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_LOD, float(std::log2(tile) - 4)); } delTex(t0); delTex(t1); delTex(d); glDeleteFramebuffers(1, &ft); glDeleteFramebuffers(1, &fa); bindTex(18, a.id); bindTex(19, b.id);
 }
 TypeGfx &Renderer::type(const Plane &p) {
-  TypeGfx &o = types[&p]; if (o.p) return o; o.p = &p; skinOut = true; fewSides = !full; Model m = buildPlane(p, qi); o.err = m.err; o.eye = m.eye; o.hot = m.hot; o.artC = std::move(m.art);
+  TypeGfx &o = types[&p]; if (o.p) return o; o.p = &p; skinOut = true; fewSides = !full; Model m = buildPlane(p, qi); o.err = m.err; o.eye = m.eye; o.hot = m.hot; o.strip = m.strip; o.artC = std::move(m.art);
   for (auto &[k, mb] : m.parts) { o.m[k] = mesh(mb.v); if (k != "disc" && !seeThrough(k) && std::find(m.skip.begin(), m.skip.end(), k) == m.skip.end()) o.cpu[k] = std::move(mb.v); } cabinParts(o, m); panelTex(o); return o;
 }
 void Renderer::initAircraft() { // the first two planes are also parked at the airports
