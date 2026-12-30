@@ -255,7 +255,7 @@ def quadrant():
             for s in (-1, 1): F.sweep([cyl_(x + s * (w / 2000 + .0008), v, RQ - .001) for v in A], [(.0022, 0), (.0022, .0030), (.0012, .0040), (-.0012, .0040), (-.0022, .0030), (-.0022, 0)], METAL, up=[(0, cos(R_(v)), sin(R_(v))) for v in A], crease=.6)
     slot(-.157, -36, 44, 7, 0); [slot(x, -34, 34, 9, 0) for x in sl]; slot(.166, -38, 40, 12)
     for x, a, b, w in [(-.157, -35.5, 43.5, 7)] + [(x, -33.5, 33.5, 9) for x in sl]:  # light strips of cloth that close the slots, they meet in the middle under the lever
-        A = [lerp(a, b, i / 24) for i in range(25)]; [F.loft([[cyl_(x + s * t * w / 2000, v, RQ + h) for t, h in ((1.08, .0004), (.95, .0020), (.55, .0014), (.06, .0005))] for v in A], 45, open_=True, crease=.3) for s in (-1, 1)]
+        A = [lerp(a, b, i / 24) for i in range(25)]; [F.loft([[cyl_(x + s * t * w / 2000, v, RQ + h) for t, h in ((1.08, .0004), (.95, .0022), (.50, .0018), (-.02, .0009))] for v in A], 45, open_=True, crease=.3) for s in (-1, 1)]
     for a, l in ((-34, 'DN'), (-29, 'ARM')): p.t(l, 19, Y(a), 3.2).box(26, Y(a) - 1, 9, 2)
     p.t('FLIGHT', 20, Y(9), 3.2).box(8, Y(12) - 1, 26, 2).t('DETENT', 20, Y(15), 3.2).t('UP', 20, Y(38), 3.2).box(12, Y(42) - 1, 20, 2)
     for i, l in enumerate(('UP', '1', '5', '10', '20', '25', '30')): y = Y(-33.5 + i * 11.2); p.t(l, 392, y, 3.6, al=2).box(376, y - .8, 6, 1.6)
