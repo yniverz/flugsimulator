@@ -59,7 +59,14 @@ Cockpit by day, two views outside by day, cockpit by night for each plane, looke
 
 ## Frame time outside, close to the hull (software drawing, 720 x 480, ten pictures each)
 
-FRAMETABLE
+| 747-8, front door from walking distance | Before the last round | Now |
+|---|---|---|
+| Round 1 | 4144 ms | 4067 ms |
+| Round 2 | 4185 ms | 4308 ms |
+| Round 3 | 4015 ms | 4769 ms |
+| Average | 4114 ms | 4381 ms (+6 %) |
+
+Single runs scatter by about 5 %, and the third run of the new state stands apart. A cost of the joints and rivets of a few per cent is possible; it cannot be told from the scatter here. The A320 was not measured in this round. A real graphics card is untested.
 
 ## Never tested
 
