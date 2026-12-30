@@ -15,8 +15,8 @@ Trails::Con Trails::contrail(const V3 &p, double M, const SkyEnv &e) const { // 
   const Isa a = isa(p.y); const double U = humid(p, e), eta = clamp(.33 * M / .70, .06, .36), G = 1.25 * 1004 * a.p / (.622 * 43.2e6 * (1 - eta)), l = std::log(jsMax(G - .053, .01)), Tm = 273.15 - 46.46 + 9.43 * l + .72 * l * l, x = (U * esW(a.T) + G * (Tm - a.T) - esW(Tm)) / esW(Tm), rhi = U * esW(a.T) / esI(a.T); return {a.T < 233 ? clamp(x * 5, 0, 1) : 0, rhi, a.T, U};
 }
 void Trails::put(int key, double dt, double step, const TNode *p, const Aircraft *ac) { Chain *&c = cur->on[key]; double *acc = cur->acc; if (c) c->s = cur->s; if (!p || p->r <= 0) { if (c) { c->on = false; c = nullptr; } return; } if (!c) { auto n = std::make_unique<Chain>(); n->key = key; n->ac = ac; n->s = cur->s; TNode q = *p; q.r = 0; q.i = 0; n->N.push_back(q); c = n.get(); ch.push_back(std::move(n)); acc[key] = 0; return; } acc[key] += dt; if (acc[key] >= step) { acc[key] = 0; TNode q = *p; q.i = c->n++; c->N.push_back(q); } }
-// keys: 0-3 engines, 4-5 flap edge, 6-7 wing tip, 8 smoke, 9 wake
-static V3 outlet(const Aircraft &ac, const V3 &pos, const Quat &q, int key) { const Plane &p = *ac.pl; const PlaneLook &L = p.look; auto g = [](const std::vector<V3> &v, int i) { return i < int(v.size()) ? v[i] : V3{}; }; return pos + R3::mul(Q::mat(q), flexPoint(p.flex, ac.flex.up, key < 4 ? g(L.con, key) : key < 6 ? g(L.vfl, key - 4) : key < 8 ? g(L.vtp, key - 6) : L.smoke)); }
+// keys: 0-3 engines, 4-5 flap edge, 6-7 wing tip, 8 smoke, 9 wake, 10-13 tyres of the main wheels
+static V3 outlet(const Aircraft &ac, const V3 &pos, const Quat &q, int key) { const Plane &p = *ac.pl; const PlaneLook &L = p.look; auto g = [](const std::vector<V3> &v, int i) { return i < int(v.size()) ? v[i] : V3{}; }; if (key > 9) return pos + R3::mul(Q::mat(q), ac.K().wheels[key - 9].p); return pos + R3::mul(Q::mat(q), flexPoint(p.flex, ac.flex.up, key < 4 ? g(L.con, key) : key < 6 ? g(L.vfl, key - 4) : key < 8 ? g(L.vtp, key - 6) : L.smoke)); }
 void Trails::other(double dt, Aircraft &ac, const SkyEnv &e, const V3 *smoke) { cur = &oth[&ac]; emit(dt, ac, e, smoke, false); cur = &own; }
 void Trails::forget(const Aircraft *a) { oth.erase(a); for (auto &c : ch) if (c->ac == a) { c->on = false; c->ac = nullptr; } } // the plane is gone, its trails stay in the sky
 void Trails::emit(double dt, Aircraft &ac, const SkyEnv &e, const V3 *smoke, bool sky) {
@@ -30,6 +30,8 @@ void Trails::emit(double dt, Aircraft &ac, const SkyEnv &e, const V3 *smoke, boo
     for (int i = 0; i < 4; i++) { TNode n = node(4 + i, 1, i & 1 ? 1 : -1); n.r = .11 * m * Vt; n.L = .7 + 1.9 * m; put(4 + i, dt, .05, int(ac.pl->look.vfl.size()) > 1 && (i < 2) == fl && m > .04 ? &n : nullptr, &ac); }
   } else for (int k = 0; k < 8; k++) put(k, dt, 1, nullptr, &ac);
   const bool sm = smoke && !jet && alive && ac.engineOn && ac.rpm() > 500; if (sm) { TNode n = node(8, 2, 1); n.wd = sky ? 1.35 : 1; n.r = (sky ? 620 : 250) * clamp(ac.rpm() / 2200, .35, 1.1); n.L = (sky ? 1500 : 125) * (1 - .45 * e.rain) / (1 + .5 * W.weather.turb); n.c = *smoke; put(8, dt, .06, &n, &ac); } else put(8, dt, .06, nullptr, &ac);
+  if (ac.pl->disp == "airbus" || ac.pl->disp == "boeing") for (int i = 1; i < std::min(ac.K().nWheel, 5); i++) { // an airliner lands: the tyres stand still and are dragged along until they turn as fast as the ground passes, half a second of blue grey smoke
+    double &q = cur->spin[i]; if (ac.comp[i] <= 0) { if (ac.airTime > 1.5) q = 0; } else q += dt; const double k = alive && ac.comp[i] > 0 && q < .45 && Vt > 35 ? std::sin(PI * std::pow(q / .45, .45)) : 0; if (k <= 0 && !cur->on[9 + i]) continue; TNode n = node(9 + i, 2, 1); n.p.y += .25; n.fw = {}; n.sup = 1; n.wd = 2.7; n.r = 30 * k * (1 - .7 * e.rain); n.L = 2.6; n.c = {.70, .73, .78}; put(9 + i, dt, .03, k > 0 ? &n : nullptr, &ac); }
 }
 void Trails::step(double dt, Aircraft &ac, const SkyEnv &e, const V3 *smoke, bool sky) {
   t += dt; emit(dt, ac, e, smoke, sky);
@@ -44,7 +46,7 @@ void Trails::at(const TNode &n, double *o) const { // state of a node: x, y, z, 
     k = sg / Wd(b) * std::pow(smooth(2, 75, a * n.v), 1.5) * (n.sup > 0 ? 1 + 6 * n.sup * smooth(8, 240, b) : 1) * (1 - smooth(n.L0 * (n.L0 > 300 ? .72 : .30), n.L0, b)) * (1 - .55 * cw * smooth(60, 150, a) * (.5 + .5 * S(ph * 1 + 2.2)));
   } else if (n.k == 1) { lat = -.9 * a; y -= 1.4 * a; sg = .09 + .10 * std::sqrt(a); k = smooth(0, .05, a) * (1 - smooth(n.L * .35, n.L, a)); }
   else {
-    const double j = .55 * 14 * (1 - std::exp(-a / .55)), f = 1 - std::exp(-a / 6), T = .25 + W.weather.turb * 1.3, s = n.s, h = .45 * (1 - std::exp(-a * 1.6)), A = jsMin(a * .16, 9) * T * f, B = jsMin(a * .05, 30) * T; x -= n.fw.x * j; y -= n.fw.y * j; z -= n.fw.z * j; y += -2.6 * (1 - std::exp(-a / 5)) + a * .012; x += S(s * .19) * h; y += std::cos(s * .19) * h * .8;
+    const double j = .55 * 14 * (1 - std::exp(-a / .55)), f = 1 - std::exp(-a / 6), T = .25 + W.weather.turb * 1.3, s = n.s, h = .45 * (1 - std::exp(-a * 1.6)), A = jsMin(a * .16, 9) * T * f, B = jsMin(a * .05, 30) * T; x -= n.fw.x * j; y -= n.fw.y * j; z -= n.fw.z * j; y += n.sup > 0 ? .8 * (1 - std::exp(-a / 1.1)) /* tyre smoke rises a little */ : -2.6 * (1 - std::exp(-a / 5)) + a * .012; x += S(s * .19) * h; y += std::cos(s * .19) * h * .8;
     x += (S(s * .041 + 1) + .6 * S(s * .103 + 4)) * A; z += (std::cos(s * .047 + 2) + .6 * S(s * .091)) * A; y += (S(s * .053 + 5) + .5 * S(s * .117 + 2)) * A * .7; sg = .13 + .43 * std::pow(a, .60) * (1 + .5 * T * smooth(5, 60, a)) * n.wd; x += S(s * .013 + 3) * B; z += std::cos(s * .011 + 1) * B; k = smooth(0, .06, a) * (1 - smooth(n.L * .45, n.L, a));
   }
   o[0] = x + n.rt.x * lat * n.sg; o[1] = y; o[2] = z + n.rt.y * lat * n.sg; o[3] = sg; o[4] = k;
