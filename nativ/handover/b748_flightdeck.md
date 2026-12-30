@@ -99,12 +99,22 @@ Tiller: a crank with a round grip on the side wall below the window, over a leaf
 
 With the panel light up the lettering glows amber now (`letterlamp`), the displays are 2.4 times as bright with a faint blue in their dark parts (`screenlamp`; the photo, a 747-400, has them black) and throw a little light on what is near (`screenlight`). With `letterlamp` the numbers of `letterglow` mean something else (FORMAT.md): the third is the left edge of the part that is never lit, so .001 keeps the placards in the lowest strip dark. Lettering of the breaker panels is painted below the limit and stays dark. All 803 click places and actions and all control lines identical. In the photo the board itself is darker and more orange than the game's with the flood light fully up; half way up it agrees.
 
+## After the second independent review
+
+What was wrong and why: `review_airliners_2.md`. New here:
+- `Panel.pb` in `panels_b748.py`: a key with a name and a lamp gets only a piece of the lamp cell (`lampcut`): names beginning with `m` and `e` the green bar below the name, `o` and `x` the amber lower half. `x...` lights only in the lamp test.
+- Overhead panel after `b747_flightdeck_1` and `_4`: everything lies 62 mm further forward, up to the front edge (a second `Panel` over the same picture), behind it the rearmost row: emergency transmitter, tests, emergency lights, audio of the observer, service interphone, fuel transfer, light of the cabin, plain covers. DOME stands in the row of the light knobs now. The names in the rearmost row come from `_4` (747-400) and partly from knowledge.
+- Thrust lever stand after `b747_flightdeck_pedestal_2`: SPEED BRAKE and FLAP on the grips, light strips that close the slots, sector of the flap lever with gates, take-off keys on the inner levers, two CURSOR CONTROL panels.
+- `inner()` in `flightdeck_b748.py`: the strips of the ceiling lead round the front corners of the panel. Panes: one green edge. Compass: material 23. Placards that must not glow lie below 3702 in the art picture.
+- Checks against the file before this round: control lines that differ: `[start]` of the final approach, `wiper` and `move wip...`, eight `lampcell`, places of `hot` and `pivot` on the overhead panel, `move holeG`, `move wipo%`. All 256 switch results identical with the zones in the old order; 138 zones seen and picked (tightest: flap lever 6 of 9).
+- Light: from eight head positions no leak, except about 35 of 400,000 rays from (.30, 3.80, -30.20) and its mirror place, which graze the edge between frame and overhead panel; it was so before.
+
 ## Still open, in priority order
 
 1. The third flight computer on the aisle stand shows the same page as the other two; the real one often shows ACARS or maintenance pages.
 2. Sun visors, hatch, doors and rear ceiling: no usable photo, everything there stays a guess.
 3. The tray (`_2`) exists beside a square screen on a sloping box (`_1`); the tray is built.
-4. The lamp over the aisle stand shines through the grips of the thrust levers (no shadow).
+4. Glow of the panel light on the glareshield and the side walls near the board is a little stronger than on `b747_flightdeck_night_1`; the lamp over the aisle stand shines through the grips of the thrust levers (no shadow).
 5. The display frames have no reflections of the screens that the photos show.
 
 Labels that are guesses: display select panel (ENG, STAT, ELEC, FUEL, ECS, FCTL, HYD, DRS, GEAR, INFO, CHKL, CANC, RCL), flap limit speeds, call sign plate "BR-FK", names on breakers, right half of the ground proximity strip.

@@ -158,11 +158,11 @@ Browser reference: build the test page only in the scratchpad, never in the work
 
 ## 9. Effort and risks
 
-- About 170,000 to 200,000 tokens of code. Pure writing is roughly half an hour for Claude; building, comparing and fixing take far longer, realistically several hours over many rounds and probably several compactions.
+- A large port: writing is the smaller part, building, comparing and fixing take far longer, over many rounds.
 - Biggest risks: (1) Windows graphics drivers, untestable here; (2) small behaviour differences in 3,000 dense lines, hence the number comparisons; (3) Apple has marked OpenGL as outdated and could remove it one day. Then only the graphics layer would have to move to Metal.
 - After the port there are two versions. Changes to the browser game do not reach the native ones automatically, except shaders.
 
-## 10. Next step after compaction
+## 10. Next step after a break
 
 1. Read this file.
 2. Check the original: `shasum -a 256 -c nativ/original/original.sha256`.
