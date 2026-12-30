@@ -19,6 +19,7 @@ vec3 blurred(vec3 N,vec3 R,vec3 vd,float r,int m,float occ,vec3 fill){ bool cu=u
   // the plane itself: a sharp picture, so it fades out where a surface is too rough to show one
   mat3 M=transpose(mat3(uModel)); float eq=smoothstep(.06,.24,-dot(N,vd)); vec3 o0=vL+M*N*.02,d0=M*R,ox=dFdx(vL)*eq,oy=dFdy(vL)*eq,dx=dFdx(d0)*eq,dy=dFdy(d0)*eq; int n=r>.24?1:int(uEnvM.w); vec4 s=vec4(0.);
   for(int i=0;i<n;i++){ vec2 j=n==1?vec2(0.):vec2(i==0?-.375:i==1?.125:i==2?.375:-.125,i==0?-.125:i==1?-.375:i==2?.125:.375); vec4 h=selfR(o0+ox*j.x+oy*j.y,normalize(d0+dx*j.x+dy*j.y),m); s+=vec4(min(h.rgb,vec3(60.))*h.a,h.a); }
+  s*=smoothstep(.10,.30,-dot(N,vd)); /* seen at a flat angle the picture of the plane in itself cannot be smoothed (eq) and its edges tear: it fades out there and leaves sky and ground */
   if(m!=71) s*=1.-clamp(uG[102].z,0.,1.)*smoothstep(.12,.24,re); /* wanted softer: gone where the paint blurs everything else as well */ s*=(1.-smoothstep(.12,.40,r))*(m==4?smoothstep(.6,1.,occ):1.)/float(n); /* from inside an engine nothing is seen through its own cowl */ return c*(1.-s.a)+s.rgb; }
 // joints and rivets of a hull of sheet metal (rows 110 to 125 of uG). Every row is measured in m along the skin, and each of its two directions is averaged over the pixel by itself: seen at a flat angle a line gets fainter, never dotted
 float avg(float x,float r,float f){ return max(min(x+.5*f,r)-max(x-.5*f,-r),0.)/f; } // share of a pixel of width f at x that a line of half width r covers

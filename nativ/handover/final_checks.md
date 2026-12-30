@@ -71,3 +71,9 @@ Single runs scatter by about 5 %, and the third run of the new state stands apar
 ## Never tested
 
 A real graphics card; macOS and Windows in play; the browser in play; multiplayer with the new looks.
+
+## Cross-check of the last round by a second pair of eyes
+
+Looked at again after the pull request was opened, with nineteen close views of both hulls, engines and undersides by day and at low sun: joints, rivets, access panels and lettering are clean, lettering reads the right way round on both sides, nothing breaks up at flat angles. By the numbers: the 747-8 on the final approach descends at 890 ft/min hands off at 20 s and 60 s; after the automatic landing (`scen=3 land=1`) the 747-8 stands at 300 s and the A320 at 320 s. Terrain display and tyre smoke looked at: plausible.
+
+One fault found, older than the last round: at a flat angle the picture of the wing in the hull had a torn white edge on both airliners (the picture of the plane in itself is not smoothed at flat angles). It now fades out below about 17 degrees and leaves sky and ground (`blurred()` in `tools/patches_surface.js`); this applies to every plane with `finish`. Not looked at again: the rhythm of the strobes and the beams of the turn-off lights (stills do not show them), flicker in motion.
