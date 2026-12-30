@@ -3,6 +3,7 @@
 #include "../../core/platform.h"
 #include <cstdio>
 #include <cstdlib>
+#include <algorithm>
 #define OUT(n) extern "C" __attribute__((export_name(#n)))
 void platLog(const char *m) { printf("%s\n", m); fflush(stdout); }
 std::string checkGauges(const Plane &) { return {}; } // round gauges are only drawn in the game
