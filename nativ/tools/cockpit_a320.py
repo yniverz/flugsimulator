@@ -368,17 +368,19 @@ def glareshield():
     note('glareshield: leather hood in three pieces with a gap on both sides of the FCU, dark soffit down to the main panel')
     face = lambda y: -14.74481-(y-1.01056)/.9455184*.3255687  # z of the plane the FCU lies in, at height y
     sill = lambda x: (lambda t: (.845+.022*t, -15.21+.375*t+max(abs(x)-.88, 0)*1.7))(np.clip((abs(x)-.06)/.84, 0, 1))
-    def body(xs, top, lip, over, mat=LEATHER):
+    def body(xs, top, lip, over, mat=LEATHER, sink=0):
         R = []
         for x in xs:
             yt, yl = top(x), lip(x); zf = face(yl); yw, zw = sill(x); ze = zf+over(x); h = yt-yl
             p = [(yl, zf-.006), (yl, ze-.010), (yl+.002, ze-.004), (yl+h*.25, ze), (yl+h*.55, ze-.001), (yl+h*.80, ze-.006), (yl+h*.95, ze-.015), (yt, ze-.028)]
-            p += [(yt+(yw-yt)*t**1.25, ze-.028+(zw-ze+.028)*t) for t in (.1, .22, .36, .5, .65, .8, .92, 1)]+[(yw-.05, zw), (.80, zw+.05), (.828, -14.905), (.870, -14.835), (.922, face(.9274)-.010), (.9268, face(.9274)-.003), (.930, face(.930)-.004)]
+            p += [(yt+(yw-yt)*t**1.25, ze-.028+(zw-ze+.028)*t) for t in (.1, .22, .36, .5, .65, .8, .92, 1)]+[(yw-.05, zw), (.80, zw+.05), (.828, -14.905), (.870, -14.835), (.922, face(.9274)-.010), (.9268, face(.9274)-.003), (.930, face(.930)-.004)]; p = [(y+sink*(.95-y), z+sink*(-14.90-z)) for y, z in p]
             R.append([(x, y, z) for y, z in p])
         loft(R, mat, 3, .55)
     c = lambda x: 1.0385-.013*(x/.29)**2; o = lambda x: np.interp(abs(x), [.29, .627, .82, .96], [1.0245, .9785, .958, .945]); lip = lambda x: np.interp(abs(x), [.29, .627, .82, .96], [1.0110, .9665, .9465, .935])
     body(np.linspace(-.2895, .2895, 25), c, lambda x: 1.0112, lambda x: .026)
     for q in (1, -1): body(np.r_[.2925, np.linspace(.30, .940, 22)]*q, o, lip, lambda x: np.interp(abs(x), [.29, .627, .84], [.024, .022, .018]))
+    for q in (1, -1):  # what lies behind the joints beside the FCU: a dark web, 3 mm lower than the hood and 4 mm behind the face
+        body(np.array([.286, .2965])*q, lambda x: 1.0245, lambda x: 1.0110, lambda x: .022, SEAL, .05); loft([[(q*x, y, face(y)-.004) for x in (.286, .2965)] for y in (1.0105, .925)], SEAL, 4)
     both(lambda m, q: loft([[m((x, y, face(y)+z)) for x in np.linspace(.6285, .940, 8)] for y, z in ((.9665, -.006), (.955, .0005), (.930, .0005), (.9265, -.002))], INSIDE, 4, .5))  # dark end pieces up to the side wall
     for x in (-.115, .115, -.70, .70):  # air outlets under the hood
         n = norm(A(0, -.75, .66)); p = A(x, .885, -14.798); lathe(p-n*.004, n, [(0, .021), (.012, .020), (.016, .017), (.017, .010)], PLASTIC, 28, .4)
@@ -421,10 +423,15 @@ def soffit():
         P = [A(e*.3725, 1.384, -14.440)+d*s for s in (0, .006, .02, .25, .50, .524, .53)]; R = []
         for p, k in zip(P, (.35, .75, 1, 1, 1, .75, .35)): R.append(np.array([p+A(1, 0, 0)*a*k+n*(.008+b*k) for a, b in zip(sq(np.cos(T_), .6)*.0165, sq(np.sin(T_), .6)*.019)]))
         loft(R, LEATHER, 3, .2)
-    # pillar on the middle post: light flanks, dark face, wider at both ends
-    a, b = A(0, .868, -15.150), A(0, 1.236, -14.838); t = np.linspace(0, 1, 15); ax = norm(b-a); out = norm(np.cross(A(1, 0, 0), ax)); out = out if out[2] > 0 else -out; w = lambda s: .0360+.020*np.exp(-(1-s)/.035)+.020*np.exp(-s/.05)
-    for lo, hi, mt in ((-1, 1, LINING),): loft([[a+(b-a)*s+A(w(s)*x, 0, 0)+out*(.024*(1-abs(x)**2.6)) for x in np.linspace(lo, hi, 17)] for s in t], mt, 4, .3)
-    loft([[a+(b-a)*s+A(.021*x, 0, 0)+out*(.0246-.0015*x*x) for x in np.linspace(-1, 1, 7)] for s in np.linspace(.03, .97, 12)], INSIDE, 4, .3)
+    # pillar on the middle post: light flanks, dark face; its head widens where the windows end, bends back with the ceiling and sinks into it
+    a, b = A(0, .868, -15.150), A(0, 1.236, -14.838); ax = norm(b-a); out = norm(np.cross(A(1, 0, 0), ax)); out = out if out[2] > 0 else -out
+    def pillar(u, k, lift, mt, r0, r1):  # u: places across, k: half width against that of the pillar, lift: how far it stands in front
+        R = [a+(b-a)*s_+A((.0325+.0055*max(0, (s_-.78)/.205)**2)*k*x, 0, 0)+out*(.024*(1-abs(k*x)**2.6)+lift) for s_ in np.linspace(r0, .985, 21) for x in u]; R = np.array(R).reshape(21, len(u), 3); T = []
+        for r, w, h_ in ((1.0, .0410, .0225), (1.7, .0426, .0213), (2.4, .0441, .0190), (3.1, .0454, .0158), (3.8, .0465, .0118), (4.5, .0473, .0070), (5.2, .0478, .0020), (6.0, .048, -.003)):
+            if r > r1: break
+            q = head(r); e = np.abs(q[:, 0]) < .13; q = q[e]; n = head(r, .01)[e]-q; q = q[np.argsort(q[:, 0])]; n = n[np.argsort(head(r)[e][:, 0])]*100; x = w*k*np.array(u); T.append(np.c_[x, [np.interp(x, q[:, 0], q[:, c_]) for c_ in (1, 2)][0], np.interp(x, q[:, 0], q[:, 2])]+np.c_[x*0, np.interp(x, q[:, 0], n[:, 1]), np.interp(x, q[:, 0], n[:, 2])]*((h_+.005)*(1-np.abs(k*np.array(u))**2.6)-.005+lift)[:, None])
+        loft(np.r_[R, np.array(T)], mt, 4, .5)
+    pillar(np.linspace(-1, 1, 21), 1, 0, LINING, 0, 9); pillar(np.linspace(-.6, .6, 13), 1, .0008, INSIDE, 0, 4.5)
     c = a+(b-a)*.705+out*.024; rbox(c, (.062, .020, .014), SEAL, .3, quat((1, 0, 0), np.arctan2(ax[2], ax[1])))
     for x, mt in ((-.0165, WHITE), (0, RED), (.0165, WHITE)): lathe(c+A(x, 0, 0)+out*.003, out, [(0, .0052), (.003, .0050), (.0062, .0034), (.0072, .001)], mt, 18, .2)
     q, n, _, _ = find(HEAD, (0, 1.296, -14.70)); u, v = frame_at(n, (0, 1, 0)); pad(q, u, v, .116, .088, .006, LINING, .012, .003); pad(q+n*.006+v*.004, u, v, .030, .013, .0006, SEAL, .006, .0003)
@@ -528,7 +535,7 @@ def panel():
     plate(CEN, 113.2, -7.8, 109.6, 72.6, 2.5); text('LDG GEAR', 38, 5.4, 3.8); text('AUTO BRK', 38, 35, 3.8); text('BRK FAN', 90, 5.4, 3); text('A/SKID&', 91, 35, 3.3); text('N/W STRG', 91, 40, 3); line(WH, .45, 2, 30, 107, 30); line(WH, .45, 76, 3, 76, 26); line(WH, .45, 72, 33, 72, 68); line(WH, .45, 14, 71, 107, 71)
     for i in range(3): button(20+i*17.4, 18, 16, 15, 'UNLK', '', 'gear%d' % i, 2.1, 3.4)
     for i, (x, l) in enumerate(((18, 'LO'), (34.5, 'MED'), (57, 'MAX'))): text(l, x, 43.4, 2.6); button(x, 57, 15.6, 19, 'ON', '', 'ab%d' % i, 2.2, 3.4); hot('ab%d' % i, CEN.at(113.2+x, 49.2, 8), .0095)
-    button(90, 18, 15.5, 15, 'HOT', 'ON', '', 2.2); put('toggle cabin 88 58 -.8 15 5.2 0 0'); text('ON', 103, 49, 2.8); text('OFF', 104, 65, 2.8); screws((5.5, 12), (104, 27))
+    button(90, 18, 15.5, 15, 'HOT', 'ON', 'bfan', 2.2); put('toggle cabin 88 58 -.8 15 5.2 0 0'); text('ON', 103, 49, 2.8); text('OFF', 104, 65, 2.8); screws((5.5, 12), (104, 27))
     # clock
     rise(CEN, 112, 72, 74, 80, 11, 4); plate(CEN, 113.2, 73.2, 71.6, 77.6, 4.1); put('fill 0 0 71.6 77.6', '#39434b'); line('#10161a', 1.2, *octo(5, 4, 61.6, 69.6, 10)); put('fill 16 8 40 62', '#07090b'); put('screen 17.5 9 37 60 524 768 628 940 .3')
     for x, y, l in ((9, 13, 'RST'), (62.6, 13, 'CHR'), (9, 45, 'DATE'), (62.6, 30, 'GPS'), (62.6, 52, 'RUN')): text(l, x, y, 2.4)
@@ -578,7 +585,7 @@ def fcu_sides():
     for e in (-1, 1):
         w = 336; x0 = 586 if e > 0 else -2-w; ax, ay = 0, 800 if e > 0 else 444; plate(FC, x0, 0, w, 88, 0, 4, (ax, ay), False); X = lambda x: x if e > 0 else w-x; put('paint', 88, PC, 0)
         q = [(0, 0), (w, 47), (w, 88), (0, 88)]; put('quaduv', pts([FC.at(x0+X(x), y) for x, y in q], 5), 42, ' '.join(num((ax+X(x)*4)/4096, 6)+' '+num((ay+y*4)/4096, 6) for x, y in q))  # its upper edge falls to the outside
-        text('CHRONO', X(26), 23.5, 3.6); put('circle', num(X(26), 1), 35, 7.6, '#07090b', '#2c343a', .6); put('knob', num(X(26), 1), 35, 6.4, 3, 0, 3, 0, 1.2, 6.4, 3); text('SIDE STICK PRIORITY', X(31.5), 48.6, 3.1); button(X(27), 63, 18, 19, 'CAPT' if e < 0 else 'F/O', '', '', 2.6)
+        text('CHRONO', X(26), 23.5, 3.6); put('circle', num(X(26), 1), 35, 7.6, '#07090b', '#2c343a', .6); put('knob', num(X(26), 1), 35, 6.4, 3, 0, 3, 0, 1.2, 6.4, 3); text('SIDE STICK PRIORITY', X(31.5), 48.6, 3.1); button(X(27), 63, 18, 19, 'CAPT' if e < 0 else 'F/O', '', 'spL' if e < 0 else 'spR', 2.6)
         button(X(113), 37, 18, 18.5, 'MASTER', 'WARN', 'mwarn', 2.4, 3.2, '#4a1512'); button(X(114), 63, 18, 18.5, 'MASTER', 'CAUT', 'mcaut', 2.4, 3.2, '#4a3512'); button(X(276), 65, 18, 17, 'AUTO', 'LAND', 'aland', 2.6, 3.2, '#4a1512'); screws((X(12), 20), (X(12), 81), (X(85), 63), (X(215), 58), (X(326), 60), (X(326), 82))
         hot('chrono', FC.at(x0+X(26), 35, 6), .0085); hot('mwarn', FC.at(x0+X(113), 37, 8), .0125); hot('mcaut', FC.at(x0+X(114), 63, 8), .0125)
 
@@ -623,7 +630,7 @@ def fcu():
     text('HDG', 277.4, 33.4, 2.7); text('TRK', 277.4, 38.2, 2.7); text('V/S', 307, 33.4, 2.7); text('FPA', 307, 38.2, 2.7); small(292.2, 35)
     key(281.2, 53.5, 16.5, 14.5, 'AP1', 'ap1', 3.3); key(303.6, 53.5, 16.5, 14.5, 'AP2', 'ap2', 3.3); key(292.2, 75, 17, 14.5, 'A/THR', 'athr', 2.9); zone('ap', 281.2, 53.5, 4, .0098); zone('ap', 303.6, 53.5, 4, .0098); zone('athr', 292.2, 75, 4, .0105)
     x, y = 339.6, 47.5; text('100', x-10, 30.5, 2.8); text('1000', x+9, 30.5, 2.8); put('arc', n(x), n(y), 14.8, -.62, .62, LT, .5); base(x, y, 13.2); put('mesh kAlt'); put('knob', n(x), n(y), 11, 6, 0, 45, 0, 2.2, 11, 3); put('knob', n(x), n(y), 9.2, 17, 0, 45, 1, 1.9, 9, 3); piv('kAlt', x, y); zone('kAlt', x, y, 16, .0145); put('mesh cabin')
-    key(338.4, 77, 16.5, 11.5, 'EXPED', '', 2.7); small(364.9, 34.5); text('METRIC', 364.9, 46, 2.7); text('ALT', 364.9, 50.6, 2.7)
+    key(338.4, 77, 16.5, 11.5, 'EXPED', 'exped', 2.7); small(364.9, 34.5); text('METRIC', 364.9, 46, 2.7); text('ALT', 364.9, 50.6, 2.7)
     x, y = 392.5, 48.5; text('UP', x, 29.6, 2.8); text('DN', x, 67.8, 2.8); put('arc', n(x), n(y), 16.4, -2.75, -.4, LT, .55); base(x, y, 14.4); put('mesh kVs'); put('knob', n(x), n(y), 11.2, 15.5, 0, 45, 1, 2.2, 11.2, 3); piv('kVs', x, y); zone('kVs', x, y, 16, .0145); put('mesh cabin')
     for w, b in ((-.4, 1), (-2.75, -1)): u = A(np.sin(w), -np.cos(w)); t = A(-u[1], u[0])*b; c = A(x, y)+u*16.4; put('line', LT, .55, 3, *[num(v, 2) for q in (c-t*2.6+u*1.6, c, c-t*2.6-u*1.6) for v in q])
     for i, l in enumerate(('PUSH', 'TO', 'LEVEL', 'OFF')): text(l, 414.6, 42+i*4.7, 2.6)
