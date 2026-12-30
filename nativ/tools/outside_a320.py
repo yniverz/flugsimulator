@@ -507,6 +507,13 @@ def words(S, t, u, v, h, w, mat=3, d=1, mid=True):  # line of text: middle (or f
         for st in () if c == ' ' else GLY[c]: outline(S, [(u + d * (p + a * h), v + (b - .5) * h) for a, b in st], w, mat, closed=False)
         p += adv(c) * h
 def patch(S, mat, u0, u1, v0, v1, n=3, m=4): loft(mat, [[S(u0 + (u1 - u0) * i / n, v0 + (v1 - v0) * k / m) for k in range(m + 1)] for i in range(n + 1)], open=1)
+note('cabin doors: joint, dark sill with raised ends, recessed handle; static ports; after a photo')
+for e in (-1, 1):
+    D1, D2 = Rs(e, .006), Rs(e, .009)
+    for z in (-11.62, 12.60):
+        cover(D1, z, .96, .93, 1.93, .12, .013, step=.12); outline(D2, dense([(z - .50, .07), (z - .47, .005), (z - .40, -.018), (z + .40, -.018), (z + .47, .005), (z + .50, .07)], .12, False), .034, 3, closed=False)
+        g_ = 1 if z < 0 else -1; cover(D2, z - .16 * g_, .82, .24, .11, .025, .008); outline(D2, [(z - .25 * g_, .82), (z - .09 * g_, .82)], .024, 85, closed=False)
+    for z, y in ((-8.9, -.05), (-10.15, -1.0)): outline(D1, [(z + .075 * math.cos(TAU * i / 24), y + .075 * math.sin(TAU * i / 24)) for i in range(24)], .008); disc(85, D1, z, y, .030, .030, 14)
 raw('part body')
 block('engine warnings')
 note('warnings on both sides of the fan cowls, KEEP AWAY on the turning doors; after a photo of a CFM56-5B on an A320')
