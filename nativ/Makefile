@@ -54,8 +54,10 @@ SRVALL  := platform/server/traffic.cpp $(SRVSRC) $(addprefix core/,airtraffic.h 
 server: ../server/traffic.wasm
 server-check:
 	@node tools/server_sum.js ../server/traffic.src $(SRVALL)
-../server/traffic.wasm: platform/server/traffic.cpp $(SRVSRC) $(HDR)
-	@clang++ --target=wasm32-wasi -mexec-model=reactor -std=c++20 -Oz -flto -fno-exceptions -fno-rtti -ffp-contract=off -ffunction-sections -fdata-sections -Wall -Wno-misleading-indentation -Wno-parentheses platform/server/traffic.cpp $(SRVSRC) -Wl,--gc-sections -Wl,--strip-all -Wl,-z,stack-size=1048576 -o $@; node tools/server_sum.js ../server/traffic.src write $(SRVALL); echo "$@: $$(wc -c < $@ | tr -d ' ') bytes"
+build/gen/planes_flight.h: tools/pack.js tools/pack_planes.js $(PLANES)
+	@mkdir -p build/gen; node tools/pack_planes.js $@ flight $(PLANES)
+../server/traffic.wasm: platform/server/traffic.cpp $(SRVSRC) $(HDR) build/gen/planes_flight.h
+	@clang++ -DFLIGHT_ONLY --target=wasm32-wasi -mexec-model=reactor -std=c++20 -Oz -flto -fno-exceptions -fno-rtti -ffp-contract=off -ffunction-sections -fdata-sections -Wall -Wno-misleading-indentation -Wno-parentheses platform/server/traffic.cpp $(SRVSRC) -Wl,--gc-sections -Wl,--strip-all -Wl,-z,stack-size=1048576 -o $@ && node tools/server_sum.js ../server/traffic.src write $(SRVALL) && echo "$@: $$(wc -c < $@ | tr -d ' ') bytes"
 # make web     build/web/Flugsimulator-Browser.html: the same core as WebAssembly in one page; needs Emscripten 3.1.6 or later (Debian, Ubuntu: emscripten)
 web: build/web/Flugsimulator-Browser.html
 # -fno-slp-vectorize, -vectorize-slp=false: with -msimd128 the clang of Emscripten 3.1.6 moves reads behind writes in this pass (MapView::zoom then saw the new scale twice and forgot the mouse)
