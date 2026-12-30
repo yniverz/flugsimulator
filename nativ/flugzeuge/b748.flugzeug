@@ -165,12 +165,13 @@ airPit 3
 airThr .45
 airN1 62
 autoV 134
-finalV 153
-finalPit 4
-jetFinalTrim -.100            # trimmed for the final approach with flaps 20: without it the nose came up by itself
+finalV 158                     # as fast as the autothrust wants it: 157 kt indicated
+finalPit 2.65
+finalVs -4.4                   # m/s, down the glide path of 3 degrees
+jetFinalTrim -.1059            # trimmed for it with flaps 20: hands off it stays within 5 m of the path for 80 s
 finalFlaps 4
-finalThr .26
-finalN1 54
+finalThr .207
+finalN1 54.1
 toFlaps 4
 vr 150
 

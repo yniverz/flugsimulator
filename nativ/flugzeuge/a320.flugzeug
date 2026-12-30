@@ -157,9 +157,11 @@ airThr .45
 airN1 64
 autoV 128
 finalV 156
+finalPit 2.3
+finalVs -4.25                  # m/s, down the glide path of 3 degrees
 finalFlaps 3
-finalThr .30
-finalN1 50
+finalThr .17
+finalN1 45
 toFlaps 1
 vr 140
 
