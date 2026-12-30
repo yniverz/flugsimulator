@@ -19,3 +19,6 @@ State reviewed: 433b64d. Notes written while looking; the final order comes at t
 
 ## Repo
 - `make server-check` fails; the workflow runs it, so the build on GitHub fails.
+- A320 reverser doors turn the wrong way: the REAR edge comes out and the FRONT edge goes into the duct (`rev=1`, camera 8/.3/-5.5 to 5.75/-1.5/-2.5). The comment in `outside_a320.py` says the opposite of what is drawn. KEEP AWAY hangs over the corner of the door in the air.
+- 747 has no logo light (no `logolight` line), its tail is black at night; no wipers from outside (no `wipo` part) though they are seen from inside.
+- Cargo door outlines are polygons (both planes); passenger door outlines very faint on both.
