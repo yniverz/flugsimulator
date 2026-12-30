@@ -75,6 +75,5 @@ Frame rate and look on a real graphics card (everything was developed with softw
 8. Its faults corrected on both airliners, with the changes to the engine they needed: terrain display without the plain around the airport, autobrake to a full stop, trim for the final approach of the 747, complete lamp test, small file for the server.
 
 ## Questions waiting for the owner
-- Me 262: load factor, total fuel in kg and distance to the runway are shown nowhere in its cockpit any more, because the real one has no gauge for them. Show the load factor somewhere outside the cockpit?
-- Bücker: remove the tail position light too (no photo shows one)?
+- None at present. Answered: the Me 262 shows no load factor anywhere (the real one had no gauge for it); the Bücker is to have no tail position light (none is needed to fly one by day today): remove it in the later session on the other planes; this folder stays in the repository and goes into the pull request; the old `wip` branches stay.
 - Photos that would settle guesses: backwards from the pilots' seats in both airliners, the A320's side console, an A320 in level flight from the front or behind, nose gear and tail cone of a 747-8, a night photo of a 747-8 flight deck.
