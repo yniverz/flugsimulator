@@ -536,8 +536,9 @@ for e in (-1, 1):
         disc(31, D1, z, y, .070, .070, 24); outline(D2, [(z + .070 * math.cos(TAU * i / 24), y + .070 * math.sin(TAU * i / 24)) for i in range(24)], .004); disc(85, D2, z, y, .020, .020, 12); dash([(z + .088 * math.cos(TAU * i / 48), y + .088 * math.sin(TAU * i / 48)) for i in range(48)], D1, 8)
         for i in range(8): disc(3, D2, z + .052 * math.cos(TAU * i / 8), y + .052 * math.sin(TAU * i / 8), .0045, .0045, 6)
     disc(85, D1, -6.20, .41, .075, .078, 28); disc(3, D2, -6.20, .41, .064, .067, 28); disc(84, Rs(e, .011), -6.20, .41, .062, .065, 28)  # lamp that lights the leading edge of the wing
-    cover(D1, -8.25, -1.02, .50, .25, .03, .005); dash(dense([(-8.25 + a, -1.02 + b) for a, b in rounded(.57, .32, .04, 2)], .03), D1, 22)
-    for i in range(12): a_ = rounded(.45, .20, .02, 2)[i]; disc(3, D2, -8.25 + a_[0], -1.02 + a_[1], .0045, .0045, 6)
+    if e < 0:  # on the right the cargo door is there
+        cover(D1, -8.25, -1.02, .50, .25, .03, .005); dash(dense([(-8.25 + a, -1.02 + b) for a, b in rounded(.57, .32, .04, 2)], .03), D1, 22)
+        for i in range(12): a_ = rounded(.45, .20, .02, 2)[i]; disc(3, D2, -8.25 + a_[0], -1.02 + a_[1], .0045, .0045, 6)
     for z in (-2.700, -1.870): patch(D1, 89, z - .058, z + .058, .640, .706, 2, 2); words(D2, 'EXIT', z, .673, .038, .0075, 1, -e)
     for z, y, w_, h_ in ((-14.55, -.62, .34, .26), (-12.75, -1.02, .30, .22), (6.95, -.18, .22, .22), (10.6, .02, .26, .18), (15.4, .55, .24, .20), (16.6, .95, .34, .26)):  # access panels with their screws
         cover(D1, z, y, w_, h_, .025, .005)
