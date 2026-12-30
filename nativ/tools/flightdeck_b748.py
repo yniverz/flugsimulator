@@ -161,9 +161,8 @@ def windows(skin):  # skin: only the lining, which is smoothed together with cei
             rs.append(r)
         if skin: loft(rs, POSTM); continue
         loft([[at(s, f, d, h) for s, f in pos] for d, h in RUB], SEAL, crease=.3)
-        loft([[at(s, f, d, h) for s, f in pos[::2]] for d, h in ((-.0208, -.0446), (-.0228, -.0446), (-.0234, -.0458))], 63, crease=.3)  # yellow sealant round the pane
-        fs = [0, .02, .06, .28, .5, .72, .94, .98]; ring_ = [(s, f) for s in range(4) for f in fs]; uv = ' '.join('%s %s' % (f5(x / 4096), f5(y / 4096)) for x, y in ((2256, 3990), (2300, 3990), (2300, 4010), (2256, 4010)))
-        for (s, f), (s2, f2) in zip(ring_, ring_[1:] + ring_[:1]): emit('quaduv %s %s %s %s 42 %s' % (P(at(s, f, -.0166, -.0430)), P(at(s2, f2, -.0166, -.0430)), P(at(s2, f2, -.0206, -.0446)), P(at(s, f, -.0206, -.0446)), uv))  # green edge of the glass
+        ring_ = pos[::2]; uv = ' '.join('%s %s' % (f5(x / 4096), f5(y / 4096)) for x, y in ((2256, 3990), (2300, 3990), (2300, 4010), (2256, 4010)))
+        for (s, f), (s2, f2) in zip(ring_, ring_[1:] + ring_[:1]): emit('quaduv %s %s %s %s 42 %s' % (P(at(s, f, -.0150, -.0440)), P(at(s2, f2, -.0150, -.0440)), P(at(s2, f2, -.0212, -.0450)), P(at(s, f, -.0212, -.0450)), uv))  # green edge of the glass, begins under the rubber
         g = [at(s, f, -.007, -.046) for s, f in pos[::2]]; m = mul(tuple(map(sum, zip(*g))), 1 / len(g)); loft([[mix(m, p, k) for p in g] for k in (1, .55, 0)], GLASS)  # pane, its edge lies inside the rubber
         out = [[at(s, f, .0008, -.040) for s, f in pos[::2]], [at(s, f, .012, -.043) for s, f in pos[::2]]]; loft(out + [[add(p, w.n, -.010 if s == 2 else -.045) for (p, t), (s, f) in list(zip(bd, pos))[::2]]], DARK)  # back of the frame: no light through the lining
 # ---------------------------------------------------------------- ceiling, side wall below the windows
@@ -180,8 +179,8 @@ def cols():
 CH, CU, CT = cols()
 KA = 1.
 def inner(j):  # where column j of the ceiling meets the frame of the overhead panel or the middle strip, and in which direction
-    i, f = CT[j]; r = .05; fl = XP - r; j0 = len(FR) - 1; sm = fl + r * pi / 4; zc = ZF + r - r * cos(pi / 4)
-    if i == 0: s = sm * CH[j][0] / CH[j0][0]
+    i, f = CT[j]; r = .02; fl = XP - r; j0 = min(range(len(FR)), key=lambda k: abs(CH[k][2] - ZF)); sm = fl + r * pi / 4; zc = ZF + r - r * cos(pi / 4)
+    if j <= j0: s = sm * CH[j][0] / CH[j0][0]  # column j0 begins level with the front edge of the panel and leads to its corner; the columns behind it lead to its side, so none runs across the corner
     else: z = zc + (BACK - zc) * (CH[j][2] - CH[j0][2]) / (BACK - CH[j0][2]); s = fl + r * acos(clamp((ZF + r - z) / r, -1, 1)) if z < ZF + r else None
     q = (XP, py(z), z) if s is None else (s, YF, ZF) if s <= fl else (fl + r * sin((s - fl) / r), py(ZF + r - r * cos((s - fl) / r)), ZF + r - r * cos((s - fl) / r))
     return q, norm(sub(q, CH[j]))
@@ -261,8 +260,8 @@ def rear():
     for i, (cx, ww) in enumerate(((.71, .40), (1.125, .40))): cbox((cx, .47, b - .10), (ww, .80, .20), SIDE, .010); cbox((cx, .47, b - .203), (ww - .03, .76, .010), LIN, .005); cbox((cx, .74, b - .212), (.075, .030, .010), TRIM, .004); tube([(cx - .028, .74, b - .220), (cx + .028, .74, b - .220)], .004, 41, 12)
     cbox((.918, .895, b - .10), (.84, .035, .22), TRIM, .010)
     # placards
-    emit('plate 41 %s -1 0 0 0 -1 0 150 34 3700 3120 2.5 0' % P((-.865, 1.50, b - .0245))); emit('paint 34 #655c50 0'); emit('face 0 0 150 34 0 42'); emit('frame 2 2 146 30 #f0eee4bf .8'); emit('text "CREW REST" 75 17 13 #e6e4da 0 .13')
-    emit('plate 42 %s -1 0 0 0 -1 0 200 46 3700 3220 1.9 0' % P((.10, 1.66, b - .0245))); emit('paint 46 #655c50 0'); emit('face 0 0 200 46 0 42'); emit('text "FLIGHT DECK DOOR" 100 14 10 #e6e4da 0 .13'); emit('text "KEEP LOCKED IN FLIGHT" 100 32 8 #e6e4da 0 .13')
+    emit('plate 41 %s -1 0 0 0 -1 0 150 34 3000 3860 2.5 0' % P((-.865, 1.50, b - .0245))); emit('paint 34 #655c50 0'); emit('face 0 0 150 34 0 42'); emit('frame 2 2 146 30 #f0eee4bf .8'); emit('text "CREW REST" 75 17 13 #e6e4da 0 .13')
+    emit('plate 42 %s -1 0 0 0 -1 0 200 46 3420 3860 1.9 0' % P((.10, 1.66, b - .0245))); emit('paint 46 #655c50 0'); emit('face 0 0 200 46 0 42'); emit('text "FLIGHT DECK DOOR" 100 14 10 #e6e4da 0 .13'); emit('text "KEEP LOCKED IN FLIGHT" 100 32 8 #e6e4da 0 .13')
     # portable fire bottle left of the door
     c = (-.52, .62, b - .075); tube([add(c, (0, y, 0)) for y in (-.19, -.185, -.17, .13, .155, .172, .185, .215)], [.030, .045, .052, .052, .044, .026, .014, .014], 18, 28); cbox(add(c, (0, .235, -.012)), (.022, .030, .085), 3, .006); tube(bend([add(c, (0, .225, -.03)), add(c, (.05, .20, -.04)), add(c, (.055, -.05, -.035))], .03), .006, 3, 12)
     for y in (-.10, .08): tube([add(c, (.054 * cos(a), y + d, .054 * sin(a))) for a, d in [(2 * pi * i / 32, 0) for i in range(33)]], .0035, 41, 8, 0); cbox(add(c, (0, y, .062)), (.05, .03, .03), 19, .004)
@@ -347,7 +346,7 @@ def glare():
     for e in (-1, 1): [screw((e * (w + .0062), y, -14.79), (e, 0, 0)) for y in (.945, 1.01)]
     for x in (-.40, -.29, -.20, -.10, .10, .20, .29, .40): screw((x, .9385, -14.7271), (0, 0, 1), .0028)
     tube([(-.38, .9275, -14.752), (.38, .9275, -14.752)], .0032, DARK, 10)  # strip light above the board
-    emit('floodstrip %s %s' % (P((-.74, .905, -14.745)), P((.74, .905, -14.745)))); emit('floodstrip %s %s' % (P((-.40, 1.027, -14.726)), P((.40, 1.027, -14.726))))  # flood light: on the board, and from under the lip on the mode control panel
+    emit('floodstrip %s %s' % (P((-.48, .905, -14.745)), P((.48, .905, -14.745)))); emit('floodstrip %s %s' % (P((-.40, 1.027, -14.726)), P((.40, 1.027, -14.726))))  # flood light: on the board, and from under the lip on the mode control panel
     emit('screenlight -.64 3.42 -30.95 .64 3.42 -30.95 0 .208 .978 .08')  # light of the displays on what is near
     emit('floodspot %s %s 27' % (P((0, 1.500, -13.940)), P((0, .400, -14.130))))  # lamp in the overhead panel over the aisle stand
     quad((-1.00, .545, -14.90), (1.00, .545, -14.90), (1.00, .62, -15.12), (-1.00, .62, -15.12), DARK); quad((-1.02, -.02, -15.12), (1.02, -.02, -15.12), (.90, .80, -15.12), (-.90, .80, -15.12), DARK)
@@ -398,7 +397,8 @@ def fittings(q):
     d = lambda k, h: K(-.075 * k, .040 * k, h); u_ = norm(add(mul(a, .47), b_, .88)); loft([[add(add(d(k, h), n, w * .5 * cos(v)), u_, w * sin(v)) for v in [2 * pi * i / 20 for i in range(20)]] for k, h, w in ((-.05, .036, .011), (.3, .040, .0105), (.7, .046, .010), (1, .050, .010))], 3, 3); tube([d(1, h) for h in (.034, .037, .042, .056, .064, .068)], [.016, .025, .029, .029, .025, .014], COL, 36); mesh('cabin')
     # hand microphone on its hook under the ledge, coiled cord
     c = cz(-14.24); R = wframe(c); m = wallp(c, .645, .026); cbox(m, (.044, .070, .028), 3, .010, R); cbox(add(m, (0, -.050, 0)), (.028, .045, .020), 3, .008, R); [cbox(on_(c, .645 + .018 - i * .007, 0, 0, .0405), (.030, .0025, .002), 19, .0008, R, n=1) for i in range(4)]; cbox(wallp(c, .660, .005), (.034, .050, .012), 4, .003, R)
-    tube(helix([add(m, (0, -.072, 0)), wallp(c + .010, .50, .030), wallp(c + .026, .455, .028), wallp(c + .040, .50, .026), wallp(c + .043, .60, .012)], .0060, 46), .0019, 3, 6)
+    tube(helix([add(m, (0, -.072, 0)), wallp(c + .010, .525, .030), wallp(c + .026, .490, .028), wallp(c + .038, .515, .026), wallp(c + .042, .548, .026)], .0060, 46), .0019, 3, 6)
+    k = c + .042; Q = wframe(k); cbox(wallp(k, .600, .003), (.034, .050, .006), TRIM, .002, Q); [screw(wallp(k, .600 + v, .006), walln(k), .0032) for v in (-.019, .019)]; tube(bend([wallp(k, .600, .004), wallp(k, .600, .026), wallp(k, .548, .026)], .012, 8), .0062, 3, 14)  # its plug in the wall
     # table folded against the wall: plate with a hinged triangle under it
     c0, c1 = cz(-14.10), cz(-13.72); cm = (c0 + c1) / 2; O = rrect(1, 1, .16, 6, .002); pl = lambda k, h: [wallp(lerp(c0, c1, .5 + a * k), .600 + b * .170 * k - .012 * a, h) for a, b in O]; loft([pl(1, .002), pl(1, .012), pl(.985, .015), pl(.9, .0152), pl(.4, .0152)], LIN, 2, crease=.4)
     T_ = lambda a, b, h=.0165: wallp(lerp(c0, c1, .5 + a), .600 + b, h); [tube([T_(*x), T_(*y)], .0045, SIDE, 10) for x, y in (((-.30, .045), (.30, .030)), ((-.26, .040), (.02, -.060)), ((.26, .028), (.02, -.060)))]; [screw(T_(a, b, .0155), walln(cm), .004) for a, b in ((-.30, .045), (.30, .030), (0, .037), (.02, -.060))]
@@ -406,7 +406,7 @@ def fittings(q):
     for z0, z1, y0, y1, d in ((-14.18, -13.86, .28, .47, .070), (-13.84, -13.02, .20, .43, .125)):
         a, b = cz(z0), cz(z1); sec = lambda k: [(.002, y0 - .02), (d * .45, y0), (d * .92, y1 - .11), (d, y1 - .02), (d, y1 - .004), (d - .003, y1), (d - .011, y1), (d - .014, y1 - .004), (d - .016, y1 - .10), (d * .45, y0 + .035), (.002, y0 + .03)]; S = sec(1); N_ = 26
         rows = [[wallp(lerp(a, b, i / N_), yy, max(h * kk, .001)) for h, yy in S] for i in range(N_ + 1) for kk in [1]]; loft([[wallp(a, yy, .001) for h, yy in S]] + rows + [[wallp(b, yy, .001) for h, yy in S]], LIN, crease=.5)
-        for e in (a, b): m = [wallp(e, yy, h) for h, yy in S[1:4]]; quad(wallp(e, y0, .0), wallp(e, y1, .0), wallp(e, y1 - .002, d - .006), wallp(e, y0 + .01, d * .5), LIN)
+        th = .009 * .01 / ln(sub(wallp(a + .01, .4), wallp(a, .4))); O_ = [(.0, y0 - .02), (d * .45, y0), (d * .92, y1 - .11), (d - .001, y1 - .02), (d - .002, y1 - .004), (d - .006, y1 - .001), (d * .5, y1 - .001), (.0, y1 - .001)]; [loft([[wallp(e_, yy, h) for h, yy in O_] for e_ in (e, e + th * g_)], LIN, 3, crease=.5) for e, g_ in ((a, 1), (b, -1))]  # ends, 9 mm thick
         cm = lerp(a, b, .5); [tube(bend([wallp(cm - .018, y1 - .035, d - .002), wallp(cm - .018, y1 - .040, d + .016), wallp(cm + .018, y1 - .040, d + .016), wallp(cm + .018, y1 - .035, d - .002)], .008, 5), .0032, LIN, 10)]
     a = cz(-14.18); [cbox(wallp(a + .026 + i * .013, .430 + .008 * (i % 2), .028), (.011, .185 - .02 * (i % 3), .036), m_, .0015, (wframe(a)[0], Y, wframe(a)[2])) for i, m_ in enumerate((41, 45, 41, 19, 45, 41))]
     # low box along the floor with the slots of the air outlet
@@ -487,6 +487,7 @@ def stand():  # aisle stand: slope with the flight computers, shoulders beside t
     z0, z1 = -14.262, -13.764; yt = lambda z: .420 + (.3675 - .420) * (z + 14.236) / (.458); w = .2325; zc = (z0 + z1) / 2; O = rrect(2 * w + .024, z1 - z0, .022, 6, .004); R = lambda k, h, ins=0: [(a * (1 - ins / w), h if not callable(h) else h(zc + b), zc + b * (1 - ins / .24)) for a, b in O]
     loft([R(1, lambda z: yt(z) - .030, .012), R(1, lambda z: yt(z) - .045, .010), R(1, lambda z: yt(z) - .046, .002), R(1, lambda z: yt(z) - .042, 0), R(1, lambda z: yt(z) + .004, 0), R(1, lambda z: yt(z) + .0065, .0018), R(1, lambda z: yt(z) + .0068, .005), R(1, lambda z: yt(z) + .005, .0085), R(1, lambda z: yt(z) - .006, .0095)], PAN, crease=.5)
     loft([R(1, 0, .022), R(1, .07, .022), R(1, lambda z: yt(z) - .040, .014)], PAN, crease=.5)
+    quad((-w, yt(z0) - .012, z0), (w, yt(z0) - .012, z0), (w, yt(z1) - .012, z1 - .004), (-w, yt(z1) - .012, z1 - .004), PAN)  # closes the gap between the last panels and the rim
     # handset on its box behind the stand
     b = (0, .215, -13.690); cbox(b, (.300, .110, .150), PAN, .010); cbox(add(b, (0, .062, .010)), (.250, .014, .075), DARK, .006); hs = [add(b, (x, .098 - .30 * x * x, .012)) for x in [-.115 + .23 * i / 16 for i in range(17)]]; loft([[add(p, (0, .013 * sg_(cos(a), .7) * k, .024 * sg_(sin(a), .7) * k)) for a in [2 * pi * j / 24 for j in range(24)]] for p, k in zip(hs, [.6, 1] + [1] * 13 + [1, .6])], 3, 3); [cbox(add(b, (e * .098, .080, .012)), (.046, .026, .046), 3, .009) for e in (-1, 1)]
     tube(helix([add(b, (-.12, .075, .03)), add(b, (-.165, .03, .06)), add(b, (-.175, -.08, .05)), add(b, (-.150, -.03, .0))], .008, 34), .0025, 3, 6)
@@ -580,7 +581,7 @@ def seats():
 def compass():  # brown pod between the panel overhead and the middle post, card of deviations under it
     f = lambda w0, w1, h, y, z, n=.45: [(lerp(w1, w0, (b + 1) / 2) * a, y + h * b, z) for a, b in [(sg_(cos(v), n), sg_(sin(v), n)) for v in [2 * pi * (k + .5) / 48 for k in range(48)]]]; y = 1.332
     loft([f(.118, .080, .056, y + .012, -14.560), f(.110, .074, .053, y + .006, -14.500), f(.098, .066, .048, y, -14.462), f(.092, .062, .045, y, -14.4545), f(.086, .057, .041, y, -14.4525), f(.050, .044, .029, y, -14.4525), f(.047, .041, .027, y, -14.4560)], PAN, crease=.35)
-    q = [(-.040, y - .024, -14.4562), (.040, y - .024, -14.4562), (.040, y + .024, -14.4562), (-.040, y + .024, -14.4562)]; emit('quaduv %s 22 .625 .875 .75 .875 .75 .8125 .625 .8125' % ' '.join(P(p) for p in q)); [screw((x, y + d, -14.4522), Z, .0032) for x, d in ((-.068, .020), (.068, .020), (-.052, -.032), (.052, -.032))]
+    q = [(-.040, y - .024, -14.4562), (.040, y - .024, -14.4562), (.040, y + .024, -14.4562), (-.040, y + .024, -14.4562)]; emit('quaduv %s 23 .625 .875 .75 .875 .75 .8125 .625 .8125' % ' '.join(P(p) for p in q)); [screw((x, y + d, -14.4522), Z, .0032) for x, d in ((-.068, .020), (.068, .020), (-.052, -.032), (.052, -.032))]
     p = POST[0]; g = lambda a, d: add(add(mix(p['lo'], p['hi'], .66), p['c'], a), p['d'], d); R = (p['c'], p['d'], p['n']); cbox(add(g(0, 0), p['n'], .0035), (.030, .042, .002), 41, .0008, R, n=1)
 # ----------------------------------------------------------------
 def write(path):

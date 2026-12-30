@@ -18,7 +18,7 @@ def dense(P, step=.3, closed=True):  # points in between, so that a strip follow
     P = [np.array(q, float) for q in P]; o = []
     for a, b in zip(P, P[1:] + P[:1] if closed else P[1:]): n = max(1, math.ceil(np.linalg.norm(b - a) / step)); o += [a + (b - a) * k / n for k in range(n)]
     return o if closed else o + [P[-1]]
-def cover(S, u, v, w, h, r=.03, lw=.012, mat=83, step=.3): outline(S, dense([(u + x, v + y) for x, y in rounded(w, h, r, 2)], step), lw, mat)
+def cover(S, u, v, w, h, r=.03, lw=.012, mat=83, step=.3): outline(S, dense([(u + x, v + y) for x, y in rounded(w, h, r, 2 if r < .04 else 4 if r < .07 else 8)], step), lw, mat)
 def disc(mat, S, u, v, a, b, n=16): loft(mat, [[S(u + a * k * math.cos(TAU * i / n), v + b * k * math.sin(TAU * i / n)) for i in range(n)] for k in (.05, .5, 1)])
 RIBS = .5  # rings of a rib in a well: this far apart
 LZ, HR = -9.6, 1.425  # front of the lip, its radius there
@@ -194,6 +194,25 @@ for z in (17.2,): cover(Hs, 1.35, z, .42, .62, .03, .022, 85); disc(3, Hs, 1.35,
 note('masts for waste water and small aerials below')
 for x, z, h in ((.62, -21.5, .26), (.55, 12.6, .24)): y = HULL.under(x, z); loft(31, [[(x + a * w, y + .02 - h * t, z + l * t + b) for a, b in ((0, -.13 * k), (1, 0), (0, .13 * k), (-1, 0))] for t, w, k, l in ((0, .022, 1, 0), (.8, .016, .75, .10), (1, .008, .55, .13))], caps=3, crease=.6)
 
+note('lamps in the tailplane that light the fin'); TAIL = Wing(sys.argv[1], 'T'); LX, LS = 3.1, .20; LZ_ = TAIL.z(LX, LS)
+lg = lambda k, h: [(LX + .11 * k * math.cos(TAU * i / 24), TAIL.y(LX + .11 * k * math.cos(TAU * i / 24), LS + .17 * k * math.sin(TAU * i / 24) / TAIL.at(LX)[2], 1) + h, LZ_ + .17 * k * math.sin(TAU * i / 24)) for i in range(24)]
+loft(85, [lg(1.15, -.004), lg(1.1, .012), lg(1.0, .015)], crease=.6); loft(84, [lg(1.0, .014), lg(.8, .022), lg(.4, .027), lg(.01, .028)])
+block('wipers')
+note('windscreen wipers, parked along the lower edge; only drawn from outside: the pilot sees those of [cockpit]')
+W0, W1_, W3 = (np.array(p) for p in ((.104, 3.731, -31.113), (.925, 3.665, -30.747), (.125, 4.064, -30.704)))  # lower corners and upper inner corner of pane1
+WU = (W1_ - W0) / np.linalg.norm(W1_ - W0); WN = np.cross(WU, W3 - W0); WN = WN / np.linalg.norm(WN); WN = WN if WN[2] < 0 else -WN; WV = (W3 - W0) - (W3 - W0) @ WU * WU; WV = WV / np.linalg.norm(WV)
+UP_ = np.array([r[:9] for r in table(sys.argv[1], 'hull H')])
+def upper(y, z): t, w, m = (float(np.interp(z, UP_[:, 0], UP_[:, i])) for i in (2, 6, 7)); return w * math.sqrt(max(0, 1 - ((y - m) / (t - m)) ** 2)) if y < t else -1  # half width of the upper lobe
+def onhull(p):  # moves p along the normal of the pane until it lies on the skin
+    a, b = -.3, .3
+    for _ in range(40): m = (a + b) / 2; q = p + WN * m; a, b = (m, b) if abs(q[0]) < upper(q[1], q[2]) else (a, m)
+    return p + WN * a
+Wp = lambda r, s_, h: onhull(W0 + WU * r + WV * s_) + WN * h
+WH = Wp(.10, -.085, 0); b0, b1 = Wp(.24, -.045, .012), Wp(.72, -.035, .012); bl = lambda t, h: tuple(b0 + (b1 - b0) * t + WN * h)
+tube(3, [(*(WH - WN * .01), .024), (*(WH + WN * .032), .024), (*(WH + WN * .040), .016)], 16, 2)
+tube(1, [(*(WH + WN * .028), .016), (*Wp(.18, -.075, .040), .013), (*Wp(.34, -.055, .048), .0105), (*bl(.5, .040), .009)], 10, 3)
+tube(1, [(*bl(.43, .034), .012), (*bl(.57, .034), .012)], 8, 3); tube(3, [(*bl(0, .014), .005), (*bl(.25, .024), .007), (*bl(.5, .028), .008), (*bl(.75, .024), .007), (*bl(1, .014), .005)], 8, 3); tube(83, [(*bl(-.01, .006), .006), (*bl(1.01, .006), .006)], 6, 3)
+WMOVE = 'move wipo%% R %s %s wipe 1' % (' '.join(num(x, 4) for x in WH), ' '.join(num(x, 5) for x in np.cross(WU, WV)))
 block('right side'); note('cargo doors, only on the right: the front one measured from a photo, the rear ones by what is known of the type'); Fs = lambda z, y: (HULL.side(y, z) + .016, y, z)
 for z0, z1, y0, y1 in ((-23.45, -20.75, -2.42, -.22), (13.9, 16.55, -2.30, -.20), (19.4, 20.5, -1.45, -.15)):
     z = (z0 + z1) / 2; cover(Fs, z, (y0 + y1) / 2, z1 - z0, y1 - y0, .07, .022, step=.16)
@@ -404,7 +423,7 @@ block('door nose rear'); note('doors beside the leg, open as long as it is out')
 
 # ---------------------------------------------------------------- [move] of all this: everything between the same marks there
 Rl = lambda o, a: 'R ' + ' '.join(num(v) for v in (*o, *a)); WG = Rl(WO, WA) + ' swing -90.5d'; BG = Rl(BO, BA) + ' bsw 96d'; dn = ' ! gearup .5'
-block('track moves'); raw(*['move tr%d%% T 0 %s 0 flap R %s 1 0 0 flap 1.02' % (k + 1, '-.32' if k < 2 else '-.80', ' '.join(num(v) for v in (0, WING.under(q[0], q[1] + (q[2] - q[1]) * SPLIT[k]) - .05, q[1] + (q[2] - q[1]) * SPLIT[k]))) for k, q in enumerate(TR)])
+block('track moves'); raw(WMOVE, *['move tr%d%% T 0 %s 0 flap R %s 1 0 0 flap 1.02' % (k + 1, '-.32' if k < 2 else '-.80', ' '.join(num(v) for v in (0, WING.under(q[0], q[1] + (q[2] - q[1]) * SPLIT[k]) - .05, q[1] + (q[2] - q[1]) * SPLIT[k]))) for k, q in enumerate(TR)])
 block('gear moves', ); TW, TB = [' ' + Rl((x, WY, z), (1, 0, 0)) + ' ' + c + ' ' + Rl((x, WY, z), (1, 0, 0)) + ' level -1' for x, z, c in ((GX, .165, 'wtilt 1'), (BX, 3.235, 'btilt 1'))]; EW, EB = ' T 0 -1 0 wout', ' T 0 -1 0 bout'; TW, TB = EW + TW, EB + TB
 note('in the air the bogies hang with the rear wheels low: 50 degrees at the wing, 7 at the body; the rear wheels touch first and turn them level')
 raw('curve bsw swing ' + ' '.join('%s %s' % (num(a), num(min(1, a / .7) ** 2 * (3 - 2 * min(1, a / .7)))) for a in (0, .07, .14, .21, .28, .35, .42, .49, .56, .63, .7, 1)), 'curve wdr swing 0 0 .35 0 .5 .08 .7 .30 .9 .51 1 .539', 'curve wtilt air ' + ' '.join('%s %s' % (num(.07 + a / .563 * .973), num(math.asin(a / .735))) for a in (0, .1, .2, .3, .4, .5, .563)), 'curve btilt airbody 0 0 .17 .122', 'curve wout air .07 0 1.043 .41', 'curve bout airbody .17 0 .55 .36', *FOLD['wst'], *FOLD['bst'], 'both', 'move gw%' + dn + ' T 0 1 0 comp% ' + WG, 'move gww%' + dn + ' T 0 1 0 comp% ' + WG + TW, 'move gwt%' + dn + ' T 0 1 0 comp% ' + WG + TW, 'move gwp%' + dn + ' T 0 1 0 comp% ' + WG + EW, 'move gbp%' + dn + ' T 0 1 0 bodycomp% ' + BG + EB, 'move gwf% ! swing .999 T 0 1 0 comp% ' + WG, 'move gwl% ! swing .94 T 0 1 0 comp% ' + WG, 'move gwr% ! swing .94 ! air .55 T 0 1 0 comp% ' + WG, 'move gwq% ! swing .94 ? air .55 ' + WG,
