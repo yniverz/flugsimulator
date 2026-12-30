@@ -213,11 +213,37 @@ tube(3, [(*(WH - WN * .01), .024), (*(WH + WN * .032), .024), (*(WH + WN * .040)
 tube(1, [(*(WH + WN * .028), .016), (*Wp(.18, -.075, .040), .013), (*Wp(.34, -.055, .048), .0105), (*bl(.5, .040), .009)], 10, 3)
 tube(1, [(*bl(.43, .034), .012), (*bl(.57, .034), .012)], 8, 3); tube(3, [(*bl(0, .014), .005), (*bl(.25, .024), .007), (*bl(.5, .028), .008), (*bl(.75, .024), .007), (*bl(1, .014), .005)], 8, 3); tube(83, [(*bl(-.01, .006), .006), (*bl(1.01, .006), .006)], 6, 3)
 WMOVE = 'move wipo%% R %s %s wipe 1' % (' '.join(num(x, 4) for x in WH), ' '.join(num(x, 5) for x in np.cross(WU, WV)))
-block('right side'); note('cargo doors, only on the right: the front one measured from a photo, the rear ones by what is known of the type'); Fs = lambda z, y: (HULL.side(y, z) + .016, y, z)
+block('right side'); raw('part holeG'); note('cargo doors, only on the right: the front one measured from a photo, the rear ones by what is known of the type'); Fs = lambda z, y: (HULL.side(y, z) + .016, y, z)
 for z0, z1, y0, y1 in ((-23.45, -20.75, -2.42, -.22), (13.9, 16.55, -2.30, -.20), (19.4, 20.5, -1.45, -.15)):
     z = (z0 + z1) / 2; cover(Fs, z, (y0 + y1) / 2, z1 - z0, y1 - y0, .07, .022, step=.16)
     if z1 - z0 > 2: [cover(Fs, z + q, y1 - .5, .19, .19, .02, .03) for q in (-.68, .70)]; cover(Fs, z, y0 + .32, .34, .14, .02, .012)
     else: cover(Fs, z, y1 - .45, .16, .16, .02, .02)
+
+note('cabin doors: joint, sill, recessed handle; edge of the radome, static ports')
+SEC_ = {}
+def section(z):  # right half of the cross-section at z as (y, x), from below upwards: two ellipses and what is stretched around them
+    k = round(z, 3)
+    if k not in SEC_:
+        hw, top, bot, mid, _, uw, um, lt = (float(np.interp(z, UP_[:, 0], UP_[:, i])) for i in range(1, 9)); A_ = np.linspace(-math.pi / 2, math.pi / 2, 181)
+        P = [(mid + ((lt if math.sin(a) > 0 else mid + 0) - mid if math.sin(a) > 0 else mid - bot) * math.sin(a), hw * math.cos(a)) for a in A_] + ([(um + (top - um) * math.sin(a), uw * math.cos(a)) for a in A_] if uw > .01 else []); P.sort(); H_ = []
+        for q in P:  # outer line
+            while len(H_) > 1 and (H_[-1][0] - H_[-2][0]) * (q[1] - H_[-2][1]) - (H_[-1][1] - H_[-2][1]) * (q[0] - H_[-2][0]) >= 0: H_.pop()
+            H_.append(q)
+        SEC_[k] = np.array(H_)
+    return SEC_[k]
+def hx(y, z): q = section(z); return float(np.interp(y, q[:, 0], q[:, 1]))
+for e in (-1, 1):
+    Ds = lambda z, y: (e * (hx(y, z) + .010), y, z); Dt = lambda z, y: (e * (hx(y, z) + .014), y, z)
+    for z, y, h in [(z, .97, 1.95) for z in (-26.2, -12.8, -1, 10.6, 25.1)] + [(-20.43, 3.62, 1.78)]:
+        cover(Ds, z, y, 1.13, h, .13, .016, step=.12); outline(Dt, dense([(z - .50, y - h / 2 + .005), (z + .50, y - h / 2 + .005)], .12, False), .030, 85, closed=False)
+        g_ = -1 if z < 0 else 1; cover(Dt, z - .22 * g_, y - .16, .30, .12, .03, .010); outline(Dt, [(z - .33 * g_, y - .16), (z - .13 * g_, y - .16)], .030, 85, closed=False)
+    for z, y in ((-19.6, -.30), (-19.6, -.62), (-27.6, -.45)): outline(Ds, [(z + .085 * math.cos(TAU * i / 24), y + .085 * math.sin(TAU * i / 24)) for i in range(24)], .008); disc(85, Ds, z, y, .035, .035, 14)
+def rad_(a): zr = -34.12; q = section(zr); lo, hi = 0., 5.; c_, s_ = math.cos(a), math.sin(a); return zr, q, c_, s_
+ring_r = []
+for k in range(73):  # joint of the radome: seen from the front every point of the section in the direction a
+    a = -math.pi / 2 + math.pi * k / 72; zr, q, c_, s_ = rad_(a); y0 = .72; t = max(range(len(q)), key=lambda j: q[j][1] * c_ + 0 if False else -abs(math.atan2(q[j][0] - y0, max(q[j][1], 1e-6)) - a)); ring_r.append((q[t][1], q[t][0], zr))
+for e in (-1, 1): loft(83, [[(e * x * (1 + .004), .72 + (y - .72) * 1.004, z + d) for d in (-.006, 0, .006)] for x, y, z in ring_r], open=1)
+raw('part body')
 
 # ---------------------------------------------------------------- landing gear
 def shaft(mat, rows, x, z, seg=24, caps=None): tube(mat, [(x, y, z(y), r) for y, r in rows], seg, caps)
@@ -423,7 +449,7 @@ block('door nose rear'); note('doors beside the leg, open as long as it is out')
 
 # ---------------------------------------------------------------- [move] of all this: everything between the same marks there
 Rl = lambda o, a: 'R ' + ' '.join(num(v) for v in (*o, *a)); WG = Rl(WO, WA) + ' swing -90.5d'; BG = Rl(BO, BA) + ' bsw 96d'; dn = ' ! gearup .5'
-block('track moves'); raw(WMOVE, *['move tr%d%% T 0 %s 0 flap R %s 1 0 0 flap 1.02' % (k + 1, '-.32' if k < 2 else '-.80', ' '.join(num(v) for v in (0, WING.under(q[0], q[1] + (q[2] - q[1]) * SPLIT[k]) - .05, q[1] + (q[2] - q[1]) * SPLIT[k]))) for k, q in enumerate(TR)])
+block('track moves'); raw('move holeG ? one 0', WMOVE, *['move tr%d%% T 0 %s 0 flap R %s 1 0 0 flap 1.02' % (k + 1, '-.32' if k < 2 else '-.80', ' '.join(num(v) for v in (0, WING.under(q[0], q[1] + (q[2] - q[1]) * SPLIT[k]) - .05, q[1] + (q[2] - q[1]) * SPLIT[k]))) for k, q in enumerate(TR)])
 block('gear moves', ); TW, TB = [' ' + Rl((x, WY, z), (1, 0, 0)) + ' ' + c + ' ' + Rl((x, WY, z), (1, 0, 0)) + ' level -1' for x, z, c in ((GX, .165, 'wtilt 1'), (BX, 3.235, 'btilt 1'))]; EW, EB = ' T 0 -1 0 wout', ' T 0 -1 0 bout'; TW, TB = EW + TW, EB + TB
 note('in the air the bogies hang with the rear wheels low: 50 degrees at the wing, 7 at the body; the rear wheels touch first and turn them level')
 raw('curve bsw swing ' + ' '.join('%s %s' % (num(a), num(min(1, a / .7) ** 2 * (3 - 2 * min(1, a / .7)))) for a in (0, .07, .14, .21, .28, .35, .42, .49, .56, .63, .7, 1)), 'curve wdr swing 0 0 .35 0 .5 .08 .7 .30 .9 .51 1 .539', 'curve wtilt air ' + ' '.join('%s %s' % (num(.07 + a / .563 * .973), num(math.asin(a / .735))) for a in (0, .1, .2, .3, .4, .5, .563)), 'curve btilt airbody 0 0 .17 .122', 'curve wout air .07 0 1.043 .41', 'curve bout airbody .17 0 .55 .36', *FOLD['wst'], *FOLD['bst'], 'both', 'move gw%' + dn + ' T 0 1 0 comp% ' + WG, 'move gww%' + dn + ' T 0 1 0 comp% ' + WG + TW, 'move gwt%' + dn + ' T 0 1 0 comp% ' + WG + TW, 'move gwp%' + dn + ' T 0 1 0 comp% ' + WG + EW, 'move gbp%' + dn + ' T 0 1 0 bodycomp% ' + BG + EB, 'move gwf% ! swing .999 T 0 1 0 comp% ' + WG, 'move gwl% ! swing .94 T 0 1 0 comp% ' + WG, 'move gwr% ! swing .94 ! air .55 T 0 1 0 comp% ' + WG, 'move gwq% ! swing .94 ? air .55 ' + WG,

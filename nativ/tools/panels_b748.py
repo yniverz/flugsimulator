@@ -253,12 +253,12 @@ def quadrant():
         p.fill(xm(x) - w / 2, Y(a), w, Y(b) - Y(a), '#060606'); A = [lerp(a, b, i / 24) for i in range(25)]
         if steel:
             for s in (-1, 1): F.sweep([cyl_(x + s * (w / 2000 + .0008), v, RQ - .001) for v in A], [(.0022, 0), (.0022, .0030), (.0012, .0040), (-.0012, .0040), (-.0022, .0030), (-.0022, 0)], METAL, up=[(0, cos(R_(v)), sin(R_(v))) for v in A], crease=.6)
-    slot(-.157, -36, 44, 7); [slot(x, -34, 34, 9) for x in sl]; slot(.166, -38, 40, 12)
-    p.t('SPEED', 24, Y(-42), 3.4).t('BRAKE', 24, Y(-38), 3.4)
+    slot(-.157, -36, 44, 7, 0); [slot(x, -34, 34, 9, 0) for x in sl]; slot(.166, -38, 40, 12)
+    for x, a, b, w in [(-.157, -35.5, 43.5, 7)] + [(x, -33.5, 33.5, 9) for x in sl]:  # light strips of cloth that close the slots, they meet in the middle under the lever
+        A = [lerp(a, b, i / 24) for i in range(25)]; [F.loft([[cyl_(x + s * t * w / 2000, v, RQ + h) for t, h in ((1.08, .0004), (.95, .0020), (.55, .0014), (.06, .0005))] for v in A], 45, open_=True, crease=.3) for s in (-1, 1)]
     for a, l in ((-34, 'DN'), (-29, 'ARM')): p.t(l, 19, Y(a), 3.2).box(26, Y(a) - 1, 9, 2)
     p.t('FLIGHT', 20, Y(9), 3.2).box(8, Y(12) - 1, 26, 2).t('DETENT', 20, Y(15), 3.2).t('UP', 20, Y(38), 3.2).box(12, Y(42) - 1, 20, 2)
     for i, l in enumerate(('UP', '1', '5', '10', '20', '25', '30')): y = Y(-33.5 + i * 11.2); p.t(l, 392, y, 3.6, al=2).box(376, y - .8, 6, 1.6)
-    p.t('FLAP', 386, Y(-41), 3.4)
     for x in (xm(-.047), xm(.047)):  # scales beside the lever slots
         for i in range(26): y = Y(-30 + i * 2.4); p.ln(x - 5, y, x - (5 - (7 if i % 5 == 0 else 4)), y); (i % 5 == 0) and p.t(str(5 - i // 5), x + 5.5, y, 2.6)
     [p.screw(x, Y(a), 2.4) for x in (56, 100, 300, 344) for a in (-42, 0, 46)]
@@ -275,17 +275,29 @@ def quadrant():
         for l in D7:
             for a, b in zip(l, l[1:]): F.tube([add(add(pc, X, a[0] * .0026), ey, a[1] * .0046), add(add(pc, X, b[0] * .0026), ey, b[1] * .0046)], .0006, BLACK, 6)
         rv = [M(x1, t, r) for t, r in ((-7, .236), (-12, .262), (-12.6, .284))]; F.loft([[add(q, (a, b * .0, b)) for a, b in F.rrect(.007, .009, .002, 2, .0005)] for q in rv], BLACK, 3); F.loft([[add(M(x1, -12.8, .292), (a, r * .82 * cos(v), r * .74 * sin(v))) for v in [2 * pi * j / 28 for j in range(28)]] for a, r in g], CREAM, 3, crease=.3)
+        if i in (1, 2):  # take-off and go-around: two ribbed keys side by side on the inner levers
+            e = -1 if i == 1 else 1; kc = M(e * .0100, -5.5, .2640); nk = (0, cos(R_(-14)), sin(R_(-14))); tk = (0, -nk[2], nk[1]); FR_ = (X, nk, tk); F.cbox(add(kc, nk, -.006), (.012, .018, .010), BLACK, .002, FR_); F.cbox(add(kc, nk, .004), (.0170, .0060, .0170), 3, .0022, FR_)
+            for k in range(6): F.cbox(add(add(kc, nk, .0072), tk, (k - 2.5) * .0025), (.0150, .0012, .0012), 3, .0004, FR_, n=1)
         if i in (0, 3): e = -1 if i == 0 else 1; F.disc(M(x0 + e * .0155, 2, .232), (e, 0, 0), .0085, .0035, 44, 24)  # autothrottle disconnect
         mesh('cabin')
         emit('hot thr %s .017' % F.P(M(x1, 1.5, .287)))
+    def lab(a, b, t, off, w, text, up):  # black lettering on the side of a grip that looks to the pilots; a, b: lower and upper end on the middle line of the lever
+        tn = (0, -sin(R_(t)), cos(R_(t))); a, b = add(a, tn, off), add(b, tn, off); d = norm(sub(a, b)); h = F.ln(sub(a, b)) * 1000; q = Panel(add(b, X, -w / 2), d, w * 1000, h, 3.6 if up else 6, at=LAB[text]); q.fill(0, 0, w * 1000, h, '#d3c7ae')
+        if up: [q.t(l, w * 500, h * (i + .75) / len(text), 3.6, '#16130f', w=.15) for i, l in enumerate(text)]
+        else: q.t(text, w * 500, h / 2, 6.2, '#16130f', w=.15)
+        q.face()
+    LAB = {'SPEED BRAKE': (2320, 3860), 'FLAP': (2420, 3860)}
     # speed brake: long cream handle on a steel bar, drawn at DOWN. Flaps: cream T-handle, drawn at UP
     emit('pivot sbLev %s 1 0 0' % F.P(C0)); mesh('sbLev'); t0 = -33; x = -.157; bar = lambda t, r, w, h: [add(M(x + a, t, r), (0, -sin(R_(t)) * b, cos(R_(t)) * b)) for a, b in F.rrect(w, h, min(w, h) * .35, 3, .0006)]
-    F.loft([bar(t0, r, .0048, .012) for r in (.12, .20, .235)], METAL, 3); F.loft([bar(t, r, w, h) for t, r, w, h in ((t0, .230, .010, .012), (t0, .234, .013, .016), (t0 + .3, .275, .0145, .018), (t0 + .6, .325, .017, .020), (t0 + .6, .336, .0165, .019), (t0 + .6, .340, .012, .013))], CREAM, 3, crease=.3); mesh('cabin'); emit('hot sbrk %s .042' % F.P(M(x, t0, .285)))
-    emit('pivot flLev %s 1 0 0' % F.P(C0)); mesh('flLev'); t0 = -33.5; x = .166; F.loft([bar(t0, r, .0046, .011) for r in (.12, .20, .236)], METAL, 3); F.loft([bar(t0, r, w, h) for r, w, h in ((.232, .034, .013), (.235, .038, .017), (.249, .038, .018), (.253, .035, .014))], CREAM, 3, crease=.3); mesh('cabin'); emit('hot flaps %s .036' % F.P(M(x, t0, .240)))
-    A = [lerp(-36, 38, i / 30) for i in range(31)]; F.sweep([cyl_(.1725, v, RQ + .0005) for v in A], [(.0014, 0), (.0014, .0085), (-.0014, .0085), (-.0014, 0)], METAL, up=[(0, cos(R_(v)), sin(R_(v))) for v in A], crease=.8)  # gate of the flap lever
-    for i in range(7): v = -33.5 + i * 11.2; F.cbox(cyl_(.1705, v, RQ + .0055), (.0050, .0050, .0035), METAL, .0008, ((1, 0, 0), (0, cos(R_(v)), sin(R_(v))), (0, -sin(R_(v)), cos(R_(v)))), n=1)
+    F.loft([bar(t0, r, .0048, .012) for r in (.12, .20, .235)], METAL, 3); F.loft([bar(t, r, w, h) for t, r, w, h in ((t0, .230, .010, .012), (t0, .234, .013, .016), (t0 + .3, .275, .0145, .018), (t0 + .6, .325, .017, .020), (t0 + .6, .336, .0165, .019), (t0 + .6, .340, .012, .013))], CREAM, 3, crease=.3); lab(M(x, t0 + .3, .268), M(x, t0 + .6, .333), t0, .0110, .013, 'SPEED BRAKE', 1); mesh('cabin'); emit('hot sbrk %s .042' % F.P(M(x, t0, .285)))
+    emit('pivot flLev %s 1 0 0' % F.P(C0)); mesh('flLev'); t0 = -33.5; x = .166; F.loft([bar(t0, r, .0046, .011) for r in (.12, .20, .236)], METAL, 3); F.loft([bar(t0, r, w, h) for r, w, h in ((.232, .034, .013), (.235, .038, .017), (.249, .038, .018), (.253, .035, .014))], CREAM, 3, crease=.3); lab(M(x, t0, .2365), M(x, t0, .2478), t0, .0093, .030, 'FLAP', 0); mesh('cabin'); emit('hot flaps %s .036' % F.P(M(x, t0, .240)))
+    A = [lerp(-36, 38, i / 30) for i in range(31)]; upA = [(0, cos(R_(v)), sin(R_(v))) for v in A]; F.sweep([cyl_(.1560, v, RQ + .0002) for v in A], [(.0045, 0), (.0045, .0042), (.0035, .0050), (-.0035, .0050), (-.0045, .0042), (-.0045, 0)], 41, up=upA, crease=.8); F.sweep([cyl_(.1755, v, RQ + .0002) for v in A], [(.0045, 0), (.0045, .0050), (.0035, .0060), (-.0035, .0060), (-.0045, .0050), (-.0045, 0)], 41, up=upA, crease=.8)  # sector of the flap lever: two metal rails
+    for i in range(6): v0, v1 = -33.5 + i * 11.2 + 1.6, -33.5 + (i + 1) * 11.2 - 1.6; F.sweep([cyl_(.1692, lerp(v0, v1, j / 5), RQ + .0002) for j in range(6)], [(.0022, 0), (.0022, .0050), (-.0022 + (.0012 if i % 2 else 0), .0050), (-.0022 + (.0012 if i % 2 else 0), 0)], 41, up=[(0, cos(R_(lerp(v0, v1, j / 5))), sin(R_(lerp(v0, v1, j / 5)))) for j in range(6)], crease=.8)  # between the detents: gates that the lever has to be lifted over
+    for i in range(7): v = -33.5 + i * 11.2; F.cbox(cyl_(.1755, v, RQ + .0068), (.0050, .0030, .0035), 45, .0008, ((1, 0, 0), (0, cos(R_(v)), sin(R_(v))), (0, -sin(R_(v)), cos(R_(v)))), n=1)
     # cursor controls beside the flight computers
-    for e in (-1, 1): c = (e * .222, .4985, -14.612); F.tube([add(c, (0, y, y * -.15)) for y in (0, .003, .004, .012, .020, .030, .032)], [.0125, .0125, .0095, .0088, .0088, .0098, .0085], CREAM, 28); F.disc(add(c, (0, .032, -.0048)), (0, 1, -.15), .0066, .0010, BLACK, 24)
+    for e in (-1, 1):
+        zt = -14.632; q = Panel((e * .2325 - .0225, .4965 + .0012, zt), norm((0, -.0965, 1)), 45, 118, 3.4); q.paint(); q.block(0, 0, 45, 118, -3, 1.4, BROWN, ART); q.box(2, 2, 41, 114, '#15110d', .7); [q.screw(a, b, 2) for a in (6, 39) for b in (6, 112)]; q.circ(22.5, 26, 15.5, '-', LINE, .7).t('CURSOR', 22.5, 48, 3.0).t('CONTROL', 22.5, 53, 3.0); mesh('cabin')
+        c = add(q.at(22.5, 26, 1.4), (0, 0, 0)); F.tube([add(c, (0, y, y * -.15)) for y in (0, .003, .004, .012, .020, .030, .032)], [.0125, .0125, .0095, .0088, .0088, .0098, .0085], CREAM, 28); F.disc(add(c, (0, .032, -.0048)), (0, 1, -.15), .0066, .0010, BLACK, 24); k_ = Panel(add(c, (-.006, .0332, -.0108)), norm((0, .15, 1)), 12, 12, 5, at=(2600, 3920)); k_.fill(0, 0, 12, 12, '#141210').t('SEL', 6, 6, 3.4).face()
 # ---------------------------------------------------------------- fuel control panel
 FA, FB = cyl_(0, QB, RQ), (0, .424, -14.244)
 def fuel():
@@ -342,8 +354,15 @@ def aisle():
 # ---------------------------------------------------------------- overhead panel
 def overhead():
     oD = norm((0, -F.SL, -1)); oA = add(F.OHC, oD, -.70); p = Panel(oA, oD, 860, 700, 2.4, at=BIG['oh']); p.paint(); p.face(); p.block(0, 0, 860, 700, -60, -.1, BROWN); bp(p, 6, 4, 415, 236); bp(p, 439, 4, 415, 236); XL, XM, XR = 8, 286, 576; WL, WM, WR = 272, 284, 276; Y0 = 246
-    for x, w in ((XL, WL), (XM, WM), (XR, WR)): p.box(x, Y0, w, 448, '#15110d', 1.2); [p.dzus(a, b) for a in (x + 6, x + w - 6) for b in (Y0 + 10, 350, 452, 555, 686)]
-    al = lambda x, y, l, a='', b='', w=15, h=13.5, lm='': p.t(l, x, y - h / 2 - 3, 2.3) and p.pb(x, y, a, b, w, h, ts=2.3, z=4.6, ac='#a29a88', bc='#6a5228', lamp=lm or ('x' + b if 'x' + b in CELL else ''))  # lm: amber light while the engines stand still; the others light up only with IND LTS on TEST
+    for x, w in ((XL, WL), (XM, WM), (XR, WR)): p.box(x, Y0, w, 448, '#15110d', 1.2); [p.dzus(a, b) for a in (x + 6, x + w - 6) for b in (Y0 + 10, 302, 412, 514, 617, 686)]; p.box(x, Y0, w, 62, '#15110d', .9)
+    # rearmost row: emergency transmitter, tests, emergency lights, audio of the observer, fuel transfer, light of the cabin; plain covers
+    x = XL; p.box(x + 14, 256, 120, 42, '#15110d', .8); [p.screw(a, b, 2) for a in (x + 19, x + 129) for b in (261, 293)]; p.t('ELT', x + 44, 266, 2.8).circ(x + 44, 280, 3, '#0b0a09', '#8a857a', .5); p.shade(x + 66, 264, 42, 26); p.fill(x + 66, 264, 42, 26, '#0d0c0b'); p.tog(x + 87, 277, -.7, 11, 3.6); p.t('ON', x + 116, 268, 2).t('ARMED', x + 118, 277, 2).t('TEST', x + 117, 286, 2); p.box(x + 142, 256, 116, 42, '#15110d', .8); [p.screw(a, b, 2) for a in (x + 147, x + 253) for b in (261, 293)]
+    x = XM; [(p.t(a, x + 34, b - 8.5, 2.1), p.circ(x + 34, b, 5.4, '#0b0a09', '#8a857a', .5), p.cyl(x + 34, b, 4.2, 3.9, 0, 4, BLACK, 18)) for a, b in (('FIRE/OVHT TEST', 268), ('SQUIB TEST', 290))]
+    [p.ln(x + a, 256, x + a, 300, c='#efece2aa', w=.6) for a in (62, 116, 176, 222)]; p.t('EMER LIGHTS', x + 89, 257, 2.3).t('OFF', x + 71, 268, 2).t('ARMED', x + 71, 279, 2).t('ON', x + 71, 290, 2); p.tog(x + 91, 279, 0, 12, 4); p.block(x + 83, 263, 16, 5, 0, 22, 3).block(x + 83, 268, 2.4, 24, 0, 20, 3).block(x + 96.6, 268, 2.4, 24, 0, 20, 3)
+    p.t('OBS AUDIO SYSTEM', x + 146, 257, 2.2).t('NORM', x + 146, 265, 2).t('CAPT', x + 128, 279, 2).t('F/O', x + 163, 279, 2).tog(x + 146, 279, 0, 15, 4.4); p.t('SERV INTPH', x + 199, 257, 2.2).t('ON', x + 199, 266, 2).t('OFF', x + 199, 293, 2).tog(x + 199, 279, -.7, 12, 4); p.t('FUEL XFER', x + 251, 257, 2.2).t('MAIN 1 & 4', x + 251, 261.5, 2.2); p.pb(x + 251, 279, 'ON', '', 21, 15, ts=2.6, z=5, ac=WH)
+    x = XR; p.box(x + 14, 256, 128, 42, '#15110d', .8); [p.screw(a, b, 2) for a in (x + 19, x + 137) for b in (261, 293)]; p.t('CABIN/FLOOD LIGHTING', x + 206, 258, 2.4).t('MASTER PWR', x + 180, 266, 2.1).pb(x + 180, 279, 'ON', '', 15, 13.5, ts=2.3, z=4.6, ac=WH).t('FLOOD', x + 230, 266, 2.1).tog(x + 230, 279, -.7, 12, 4).t('OFF', x + 230, 293, 2)
+    p = Panel(add(oA, oD, .062), oD, 860, 638, 2.4, at=(BIG['oh'][0], BIG['oh'][1] + 148.8))  # everything else lies 62 mm further forward, up to the front edge, on the same picture
+    al = lambda x, y, l, a='', b='', w=15, h=13.5, lm='': p.t(l, x, y - h / 2 - 3, 2.3) and p.pb(x, y, a, b, w, h, ts=2.4, z=4.6, ac=WH, bc='#6a5228', lamp=lm or ('x' + b if 'x' + b in CELL else ''))  # lm: amber light while the engines stand still; the others light up only with IND LTS on TEST
     grp = lambda x, y, w, t: (p.ln(x, y + 4, x, y, x + w, y, x + w, y + 4), p.fill(x + w / 2 - len(t) * 1.6 - 2, y - 2.4, len(t) * 3.2 + 4, 4.8, BR), p.t(t, x + w / 2, y, 2.9))
     sel = lambda x, y, l, m, a=0, r=8.6: p.sel_(x, y, l, m, a, r, 16, 2.5, ty=y - r * 2.6)
     OAO = deg(('OFF', -50), ('AUTO', 0), ('ON', 50))
@@ -354,18 +373,18 @@ def overhead():
     p.ln(x + 40, 366, x + 226, 366, c='#efece2aa', w=.8); grp(x + 14, 450, 244, 'HYDRAULIC')
     for i in range(4): X_ = x + 40 + i * 62; p.pb(X_, 463, '', '', 18, 8, z=1.2, lamp='oSYS_FAULT'); al(X_, 483, 'ENG PUMP %d' % (i + 1), 'ON', 'PRESS', lm='oPRESS'); p.fill(X_ - 8, 494, 16, 5, '#1c1a17'); sel(X_, 530, 'DEMAND %d' % (i + 1), deg(('OFF', -70), ('AUTO', -20), ('ON', 25), ('AUX', 70)), -20, 10)
     p.ln(x + 14, 552, x + 258, 552)
-    p.t('STORM', x + 30, 572, 2.6).t('ON', x + 30, 578, 2.2).tog(x + 30, 590, -.8, 14, 4.8).t('OFF', x + 30, 603, 2.2); LB = 640
-    for X_, l1, l2 in ((82, 'CIRCUIT BREAKER', 'OVHD PNL'), (214, 'AISLE STAND', 'PNL')): p.t(l1, x + X_, 572, 2.4).t(l2, x + X_, 577, 2.4).arc(x + X_, 592, 13.5, -130, 130).rot(x + X_, 592, 9, 15, 30)
-    p.t('GLARESHIELD', x + 148, 572, 2.4).t('FLOOD', x + 148, 577, 2.4).arc(x + 148, 592, 13.5, -130, 130); p.part('kflood', x + 148, 592).rot(x + 148, 592, 9, 15, 0).end().hot('flood', x + 148, 592, 15, 12)
+    p.t('STORM', x + 24, 572, 2.6).t('ON', x + 24, 578, 2.2).tog(x + 24, 590, -.8, 14, 4.8).t('OFF', x + 24, 603, 2.2); p.t('DOME', x + 178, 572, 2.6).t('OFF', x + 164, 584, 2.2).t('BRT', x + 192, 584, 2.2).arc(x + 178, 592, 14, -70, 70); p.part('s_dome', x + 178, 592).knob(x + 178, 592, 9.4, 16, 0).end().hot('l_dome', x + 178, 592, 15, 14)
+    for X_, l1, l2 in ((72, 'CKT BREAKER', 'OVHD PNL'), (231, 'AISLE STAND', 'PNL')): p.t(l1, x + X_, 572, 2.4).t(l2, x + X_, 577, 2.4).arc(x + X_, 592, 13.5, -130, 130).rot(x + X_, 592, 9, 15, 30)
+    p.t('GLARESHIELD', x + 125, 572, 2.4).t('FLOOD', x + 125, 577, 2.4).arc(x + 125, 592, 13.5, -130, 130); p.part('kflood', x + 125, 592).rot(x + 125, 592, 9, 15, 0).end().hot('flood', x + 125, 592, 15, 12)
     # middle: fire, start, fuel, ice, wipers, landing lights
     x = XM; p.shade(x + 10, 262, WM - 20, 44); p.fill(x + 10, 262, WM - 20, 44, '#4a3f33')
     for X_, l in ((40, '1'), (104, '2'), (180, '3'), (244, '4')): p.t(l, x + X_, 257, 4); p.block(x + X_ - 4, 270, 8, 12, 0, 20, METAL); p.shade(x + X_ - 13, 278, 26, 24); p.block(x + X_ - 12, 279, 24, 22, 0, 24, 41); p.block(x + X_ - 10.5, 281, 21, 18, 24, 25.5, 44)
     p.t('ENG FIRE', x + 142, 257, 3); p.t('APU', x + 142, 268, 2.6).block(x + 133, 272, 18, 26, 0, 18, 44); p.t('BTL A DISCH', x + 72, 311, 2.1).t('BTL B DISCH', x + 212, 311, 2.1)
     grp(x + 16, 320, 116, 'ENGINE START'); [(p.t(str(i + 1), x + 30 + i * 29, 327, 3), p.circ(x + 30 + i * 29, 342, 9.5, '#15130f', LINE, .5), p.cyl(x + 30 + i * 29, 342, 5, 5, 0, 12, METAL, 20), p.cyl(x + 30 + i * 29, 342, 7.4, 8.4, 12, 24, BLACK, 28)) for i in range(4)]; al(x + 160, 342, 'AUTOSTART', 'ON'); grp(x + 184, 320, 84, 'FUEL JETTISON'); p.rot(x + 200, 342, 7.6, 14, 20); p.t('REMAIN', x + 200, 329, 2.1); [p.guard(x + 226 + i * 24, 342, 15, 18, 18 if i else 52, 9).t('NOZZLE ' + 'LR'[i], x + 226 + i * 24, 329, 2.1) for i in range(2)]
     grp(x + 16, 368, 252, 'FUEL'); p.ln(x + 46, 384, x + 238, 384, c='#efece2aa', w=1)
-    for X_, i in ((46, 1), (110, 2), (174, 3), (238, 4)): p.t('X FEED %d' % i, x + X_, 375, 2.2).pb(x + X_, 385, 'ON', 'VALVE', 15, 12, ts=2.2, z=4.6, ac='#a29a88', bc='#6a5228', lamp='xVALVE'); p.ln(x + X_, 392, x + X_, 402, c='#efece2aa', w=1)
-    for X_, i in ((46, 1), (110, 2), (174, 3), (238, 4)): p.box(x + X_ - 20, 402, 40, 46); p.fill(x + X_ - 11, 400, 22, 4, BR).t('MAIN %d' % i, x + X_, 402, 2.6); [p.pb(x + X_, 415 + k * 20, 'ON', 'PRESS', 15, 12, ts=2.2, z=4.6, ac='#a29a88', bc='#6a5228', lamp='xPRESS') for k in range(2)]; p.t('FWD', x + X_ - 14.5, 415, 2).t('AFT', x + X_ - 14.5, 435, 2)
-    for X_, l in ((78, 'OVRD 2'), (142, 'CTR L  R'), (206, 'OVRD 3')): p.t(l, x + X_, 453, 2.3); [p.pb(x + X_ + e * 8.5, 463, 'ON', '', 14, 12, ts=2.2, z=4.6, ac='#a29a88') for e in (-1, 1)]
+    for X_, i in ((46, 1), (110, 2), (174, 3), (238, 4)): p.t('X FEED %d' % i, x + X_, 375, 2.2).pb(x + X_, 385, 'ON', 'VALVE', 15, 12, ts=2.3, z=4.6, ac=WH, bc='#6a5228', lamp='xVALVE'); p.ln(x + X_, 392, x + X_, 402, c='#efece2aa', w=1)
+    for X_, i in ((46, 1), (110, 2), (174, 3), (238, 4)): p.box(x + X_ - 20, 402, 40, 46); p.fill(x + X_ - 11, 400, 22, 4, BR).t('MAIN %d' % i, x + X_, 402, 2.6); [p.pb(x + X_, 415 + k * 20, 'ON', 'PRESS', 15, 12, ts=2.3, z=4.6, ac=WH, bc='#6a5228', lamp='xPRESS') for k in range(2)]; p.t('FWD', x + X_ - 14.5, 415, 2).t('AFT', x + X_ - 14.5, 435, 2)
+    for X_, l in ((78, 'OVRD 2'), (142, 'CTR L  R'), (206, 'OVRD 3')): p.t(l, x + X_, 453, 2.3); [p.pb(x + X_ + e * 8.5, 463, 'ON', '', 14, 12, ts=2.3, z=4.6, ac=WH) for e in (-1, 1)]
     grp(x + 16, 480, 252, 'ANTI-ICE'); [al(x + 32 + i * 27, 500, 'NAC %d' % (i + 1), 'AUTO', 'ON') for i in range(4)]; al(x + 146, 500, 'WING', 'AUTO', 'ON'); [al(x + 186 + i * 27, 500, l, 'ON', 'INOP') for i, l in enumerate(('W HEAT L', 'W HEAT R'))]; p.t('WSHLD AIR', x + 250, 487, 2.1).tog(x + 250, 500, -.8, 12, 4)
     for X_, l in ((36, 'WIPER L'), (248, 'WIPER R')): sel(x + X_, 542, l, deg(('OFF', -50), ('LOW', 0), ('HI', 50)), -50, 9)
     p.t('WASHER', x + 142, 524, 2.4); [p.pb(x + 142 + e * 14, 535, 'LR'[e > 0], '', 13, 12, ts=2.6, z=4.6) for e in (-1, 1)]
@@ -380,9 +399,6 @@ def overhead():
     for i in range(4): X_ = x + 40 + i * 66.6; p.ln(X_, 496, X_, 516, c='#efece2aa', w=1); al(X_, 524, 'ENG %d' % (i + 1), 'ON', 'OFF', lm='oOFF'); p.t('HI STAGE', X_, 536, 2)
     p.ln(x + 14, 552, x + 262, 552)
     for i, (id_, l, h, on) in enumerate((('beacon', 'BEACON', 'l_beacon', 'BOTH'), ('nav', 'NAV', 'l_nav', 'ON'), ('strobe', 'STROBE', 'l_strobe', 'ON'), ('wing', 'WING', 'l_wing', 'ON'), ('logo', 'LOGO', 'l_nav', 'ON'), ('ann', 'IND LTS', 'l_ann', 'TEST'))): lever(p, id_, x + 26 + i * 44, 602, l, h, on)
-    # lowest strip: dome light, spare plates
-    x = XL; p.t('DOME', x + 34, 636, 2.6).t('OFF', x + 20, 648, 2.2).t('BRT', x + 48, 648, 2.2).arc(x + 34, 656, 14, -70, 70); p.part('s_dome', x + 34, 656).knob(x + 34, 656, 9.4, 16, 0).end().hot('l_dome', x + 34, 656, 15, 14)
-    for a, b, w in ((XL + 76, 624, 180), (XM + 14, 624, 256), (XR + 14, 624, 248)): p.box(a, b, w, 58, '#15110d', .8); [p.screw(X_, y, 2.4) for X_ in (a + 6, a + w - 6) for y in (b + 6, b + 52)]
 def breakers():  # the long breaker panels behind the switches: two columns, between them a sunk strip with the handle of the smoke outlet
     oD = norm((0, -F.SL, -1)); L = round((F.OHL - .70) * 1000); p = Panel(add(F.OHC, oD, -F.OHL), oD, 860, L, .85, at=BIG['brk']); p.paint('#5b4f42'); p.face(0, 0, 388, L).face(472, 0, 388, L); p.block(0, 0, 860, L, -60, -22, BROWN); [p.block(a, 0, 3, L, -22, 0, BROWN) for a in (385, 472)]
     for i in range(3): [bp(p, x, 62 + i * 268, 378, 246) for x in (6, 476)]

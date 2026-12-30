@@ -311,6 +311,7 @@ def overhead():
     oD = norm((0, -SL, -1)); oA = add(OHC, oD, -OHL); n = norm(cross(oD, X)); n = n if n[1] < 0 else mul(n, -1); g = lambda a, b, h: add(add(add(oA, X, a), oD, b), n, h); w, l, e, r = .860, OHL, .0125, .026; path = []
     for cx, cy, a0 in ((w + e - r, l + e - r, 0), (r - e, l + e - r, 90), (r - e, r - e, 180), (w + e - r, r - e, 270)): path += [(cx + r * cos(radians(a0 + 90 * i / 10)), cy + r * sin(radians(a0 + 90 * i / 10)), cos(radians(a0 + 90 * i / 10)), sin(radians(a0 + 90 * i / 10))) for i in range(11)]
     sec = rrect(.026, .030, .0055, 4); loft([[g(a + ca * (u + .010) * (1.6 if abs(ca) > .5 else 1), b + sa * u, v - .009) for u, v in sec] for a, b, ca, sa in path + path[:1]], POSTM, crease=.3)
+    for e in (-1, 1): cbox((e * .440, YF + .020, ZF + .010), (.070, .014, .070), DARK, .002)  # behind the front corners: no light between frame and ceiling
     # escape hatch behind it
     zc = -12.37; yc = lambda x, z: py(z) + .012 * (1 - (x / XP) ** 2); cx = .0; K = 56; O = [(max(-1, min(1, 1.01 * abs(cos(a)) ** .30 * (1 if cos(a) > 0 else -1))), max(-1, min(1, 1.01 * abs(sin(a)) ** .30 * (1 if sin(a) > 0 else -1)))) for a in [2 * pi * (k + .5) / K for k in range(K)]]; H = lambda s, h: [(cx + u * .31 * s, yc(u * .31 * s, zc) - h, zc + v * .33 * s) for u, v in O]
     loft([H(1.11, 0), H(1.105, .006), H(1.09, .010), H(1.05, .010), H(1.035, .007), H(1.025, -.004), H(1.015, -.004)], TRIM, crease=.3); loft([H(1.02, -.006), H(1.012, .004), H(1.0, .007), H(.985, .0082), H(.8, .0085), H(.4, .0085)], LIN, 2, crease=.3)
