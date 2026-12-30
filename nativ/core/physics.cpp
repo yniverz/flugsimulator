@@ -1,5 +1,6 @@
 #include "plane.h"
 #include "world.h"
+#include <algorithm>
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
