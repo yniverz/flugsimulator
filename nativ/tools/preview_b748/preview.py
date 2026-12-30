@@ -8,7 +8,7 @@ HERE=os.path.dirname(os.path.abspath(__file__)); N=os.path.dirname(os.path.dirna
 def build():
     os.makedirs(TMP,exist_ok=True); r,m=TMP+'/raster',TMP+'/meshinfo'
     if not os.path.exists(r) or os.path.getmtime(r)<os.path.getmtime(HERE+'/raster.cpp'): subprocess.check_call(['clang++','-O2','-o',r,HERE+'/raster.cpp'])
-    src=[HERE+'/meshinfo.cpp',HERE+'/meshinfo_stub.cpp']+[N+'/core/%s.cpp'%f for f in 'world physics plane models math unpack cockpits meshbuilder atmo program canvas plate gauges flightplan fms routemap panel172 glass320 glass747 glassef'.split()]
+    src=[HERE+'/meshinfo.cpp',HERE+'/meshinfo_stub.cpp']+[N+'/core/%s.cpp'%f for f in 'world physics flex plane models math unpack cockpits meshbuilder atmo program canvas plate gauges flightplan fms routemap panel172 glass320 glass747 glassef'.split()]
     if not os.path.exists(m) or any(os.path.getmtime(f)>os.path.getmtime(m) for f in src): subprocess.check_call('clang++ -std=c++20 -O1 -fno-rtti -ffunction-sections -fdata-sections -w -I%s/core $(pkg-config --cflags freetype2 fontconfig) %s -fuse-ld=lld -Wl,--gc-sections -lfreetype -lfontconfig -o %s'%(N,' '.join(src),m),shell=True)
 def mesh(p):
     o=TMP+'/'+os.path.basename(p)[:-9]+'.obj'

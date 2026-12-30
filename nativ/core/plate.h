@@ -3,6 +3,7 @@
 #include "models.h"
 // Airbus style stroke font, s: cap height in pixels
 void stext(Ctx2D &g, const std::string &s, double x, double y, double h, Col c, Align al = A_CENTER, double w = .13);
+inline Col screwLight = rgb(0xa9b8c1), screwDark = rgb(0x4a5a66); // heads of the screws, set by "screwcolour"
 struct LampCell { int x, y; }; extern std::map<std::string, LampCell> LAMPS; // cells of 64 x 32 in the dynamic texture
 struct Plate { // panel: painted graphics plus relief; coordinates in millimetres from the top left
   V3 o, u, d, n; double w = 0, h = 0, ax = 0, ay = 0, s = 1, k = 1; bool own = false; Ctx2D *g = nullptr; void init(const V3 &eye) { n = V::norm(V::cross(d, u)); if (V::dot(eye - o, n) < 0) n = n * -1; }
