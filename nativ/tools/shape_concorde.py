@@ -4,6 +4,7 @@ Published figures: length 61.66 m, span 25.6 m, height 12.2 m, wing 358.25 m2 wi
 track 7.72 m, engine pairs 11 m apart, front edge of the root chord 21.57 m behind the datum of the FAA type certificate. The outline between these figures is drawn by eye. z = distance from the nose minus 33.8 m, the centre of gravity at 53.5 % of the root chord."""
 import math, sys
 from plane_kit import *
+from outside_parts import *
 D = math.pi / 180; out = []
 def w(*l):
     for x in l: out.extend(x if isinstance(x, list) else [x])
@@ -81,46 +82,78 @@ def rr(z, hw, top, bot, e=.22, k=0.0, n=56, cx=CX): # rounded rectangle; k: lowe
     o = []; cy, hh = (top + bot) / 2, (top - bot) / 2
     for i in range(n): a = (i + .5) / n * 2 * math.pi; c, s = math.cos(a), math.sin(a); y = cy + math.copysign(abs(s) ** e, s) * hh; o.append((cx + math.copysign(abs(c) ** e, c) * hw, y, z + k * (top - y) / (top - bot)))
     return o
-both('part eng%', loft([rr(3.02, 1.655, -1.445, -2.945, .20, 1.05), rr(3.0, 1.675, -1.425, -2.965, .20, 1.05), rr(3.05, 1.70, -1.405, -2.985, .20, 1.05), rr(4.3, 1.72, -1.36, -3.0, .22, .8), rr(6.5, 1.725, -1.27, -2.99, .24, .3), rr(9, 1.72, -1.18, -2.86, .28), rr(10.8, 1.68, -1.07, -2.62, .34), rr(12.2, 1.58, -.97, -2.37, .45), rr(13.0, 1.50, -.95, -2.27, .55)], 62, crease=.5),
-  loft([rr(12.99, 1.50, -.95, -2.27, .55), rr(13.0, 1.2, -1.2, -2.0, .7)], 37, caps=2, crease=.8),
-  loft([rr(3.02, 1.655, -1.445, -2.945, .20, 1.05), rr(3.9, 1.63, -1.47, -2.92, .22, .8), rr(6.2, 1.60, -1.50, -2.86, .3, 0)], 31, caps=2, crease=.5), quad((CX - 1.6, -1.52, 6.18), (CX + 1.6, -1.52, 6.18), (CX + 1.6, -2.85, 6.18), (CX - 1.6, -2.85, 6.18), 3),
-  slab((CX - 1.64, -1.455, 3.15), (CX + 1.64, -1.455, 3.15), (CX + 1.62, -2.02, 5.2), (CX - 1.62, -2.02, 5.2), .02, 31), slab((CX - 1.62, -2.02, 5.2), (CX + 1.62, -2.02, 5.2), (CX + 1.60, -1.80, 6.17), (CX - 1.60, -1.80, 6.17), .02, 31),
-  loft([[(CX + a, y, z) for a, y, z in ((-h, -1.43, z0), (h, -1.43, z0), (h, -2.96, z1), (-h, -2.96, z1))] for h, z0, z1 in ((.012, 2.72, 3.82), (.075, 3.15, 4.25), (.085, 6.2, 6.2))], 60, caps=3, crease=.6),
-  loft([[(CX - h, -1.40, z), (CX + h, -1.40, z), (CX + h, -1.05, z), (CX - h, -1.05, z)] for z, h in ((3.4, .05), (4.6, 1.2), (6.0, 1.56), (11.5, 1.56))], 60, caps=3, crease=.7),
-  *[l for q in (-1, 1) for l in (['lathe 37 seg=36 at=%s,%s,0' % (f(CX + q * NX), f(NY))] + [nums(*p) for p in ((12.4, .655), (13.05, .690), (13.45, .690), (13.47, .64), (12.9, .60))] + ['lathe 37 seg=32 at=%s,%s,0' % (f(CX + q * NX), f(NY))] + [nums(*p) for p in ((12.6, .56), (13.1, .53), (13.55, .46), (13.54, .43), (12.9, .47), (12.0, .47))] + ['lathe 3 seg=28 caps=2 at=%s,%s,0' % (f(CX + q * NX), f(NY)), nums(12.02, .47), nums(12.0, .1), 'lathe 38 seg=24 caps=2 at=%s,%s,0' % (f(CX + q * NX), f(NY)), nums(12.0, .24), nums(12.35, .18), nums(12.6, .04)])])
-def shell(up): # one half of the round shell behind an engine pair, both engines
+OUT = [(3.0, 1.675, -1.425, -2.965, .20, 1.05), (4.3, 1.72, -1.36, -3.0, .22, .8), (6.5, 1.725, -1.27, -2.99, .24, .3), (9, 1.72, -1.18, -2.86, .28, 0), (10.8, 1.68, -1.07, -2.62, .34, 0), (12.2, 1.58, -.97, -2.37, .45, 0), (13.0, 1.50, -.95, -2.27, .55, 0)]
+def box(z, d=0.0, dz=0.0): i = max(0, min(len(OUT) - 2, sum(z >= q[0] for q in OUT) - 1)); q = mix(OUT[i], OUT[i + 1], clamp((z - OUT[i][0]) / (OUT[i + 1][0] - OUT[i][0]), 0, 1)); return rr(z + dz, q[1] - d, q[2] - d, q[3] + d, q[4], q[5])
+def rear(z, d, r, q): c = CX + q * NX; p = rim([(x, y) for x, y, _ in box(13.0, d)], CX + q * NX, NY, r, z, 48, CX); return p if r > 1 else [(c + (x - c) * k, NY + (y - NY) * k, z) for x, y, z in p for k in (max(1, .655 / math.hypot(x - c, y - NY)),)] # never inside the nozzle
+def strip(a, b, h=.004, wd=.007): t = norm(sub(b, a)); n = (-t[2], 0, t[0]); return loft([[(lambda q: (q[0], BOT(q[2]) - h, q[2]))(add(mix(a, b, k), mul(n, s * wd))) for s in (-1, 0, 1)] for k in (0, .33, .67, 1)], 83, closed=False) # seal of a flap in the lower side
+BOT = lambda z: min(p[1] for p in box(z)) # height of the lower side, behind the raked front
+both('part eng%', loft([box(3.0, .010), box(3.0, .003, .010), box(3.0, 0, .035)] + [box(q[0]) for q in OUT[1:-2]] + [box(12.2)], 62, crease=.5), loft([box(12.2, -.004), box(12.24, -.004), box(12.6, -.002), box(13.0)], 85, crease=.5), # box with sharp lips, bare metal at its end
+  loft([box(3.0, .010), box(3.0, .018, .006), box(3.0, .028, .040), box(3.0, .034, .13)], 71, crease=.4), loft([box(3.0, .034, .13), rr(4.6, 1.655, -1.44, -2.93, .20, .42), rr(6.2, 1.64, -1.44, -2.90, .20, 0), rr(8.0, 1.61, -1.40, -2.82, .26)], 76, crease=.5), loft([rr(8.0, 1.62, -1.39, -2.83, .26), rr(8.01, .5, -1.9, -2.3, .6)], 86, caps=2, crease=.5),
+  # wall between the two intakes, thin and sharp in front
+  loft([[(CX + a, lerp(-1.41, -2.950 if z0 < 3.2 else -2.955 if z0 < 7 else -2.84, t), lerp(z0, z1, t)) for a, z0, z1 in ((.008, 2.70, 3.86), (.016, 2.74, 3.90), (.040, 3.05, 4.15), (.075, 3.55, 4.60), (.085, 4.6, 5.2), (.085, 8.0, 8.0), (-.085, 8.0, 8.0), (-.085, 4.6, 5.2), (-.075, 3.55, 4.60), (-.040, 3.05, 4.15), (-.016, 2.74, 3.90), (-.008, 2.70, 3.86))] for t in (0, .5, 1)], 76, caps=3, crease=.6),
+  # ramps: the front one leads down from the upper lip, behind the gap for the slow air the rear one leads up again
+  *[l for q in (-1, 1) for l in loft([[(CX + q * lerp(.10, 1.635, u), y + dy, z) for u, dy in ((0, 0), (1, 0), (1, .035), (0, .035))] for z, y in ((3.12, -1.462), (3.30, -1.490), (4.10, -1.725), (4.82, -1.945), (4.90, -1.955))], 76, caps=3, crease=.8) + loft([[(CX + q * lerp(.10, 1.625, u), y + dy, z) for u, dy in ((0, 0), (1, 0), (1, .035), (0, .035))] for z, y in ((5.03, -1.965), (5.10, -1.962), (5.80, -1.80), (6.60, -1.57), (7.0, -1.46))], 76, caps=3, crease=.8)
+    + tube([(CX + q * .12, -1.944, 4.93), (CX + q * 1.62, -1.944, 4.93)], .022, 82, 10) + quad((CX + q * .10, -1.60, 4.95), (CX + q * 1.63, -1.60, 4.95), (CX + q * 1.63, -1.95, 5.0), (CX + q * .10, -1.95, 5.0), 86)],
+  *[l for q in (-1, 1) for a, b in (((.22, 5.35), (1.36, 5.35)), ((.22, 6.45), (1.36, 6.45)), ((.22, 5.35), (.22, 6.45)), ((1.36, 5.35), (1.36, 6.45))) for l in strip((CX + q * a[0], BOT(a[1]), a[1]), (CX + q * b[0], BOT(b[1]), b[1]))], # flap that lets air out or in
+  loft([[(CX + a * h, y, z) for a, y in ((-1, b), (1, b), (1, -1.05), (-1, -1.05))] for z, h, b in ((3.4, .03, -1.40), (3.7, .34, -1.40), (4.1, .75, -1.40), (4.6, 1.16, -1.40), (5.2, 1.42, -1.40), (6.0, 1.56, -1.38), (9.0, 1.56, -1.24), (11.5, 1.56, -1.12))], 60, caps=3, crease=.7),
+  *[l for q in (-1, 1) for l in loft([rear(13.0, 0, 9, q), rear(13.004, .003, 9, q), rear(13.0, .004, .716, q), rear(12.96, .005, .712, q)], 85, crease=.7)
+    + lathe([(12.60, .684), (12.96, .698), (13.10, .702), (13.105, .708), (13.14, .708), (13.145, .702), (13.36, .702), (13.365, .706), (13.44, .706), (13.452, .698), (13.450, .672), (13.436, .655), (13.28, .628), (13.12, .592), (12.70, .588)], 72, CX + q * NX, NY, 52, crease=.6) + lathe([(12.72, .590), (12.70, .555)], 86, CX + q * NX, NY, 52)
+    + lathe([(12.68, .572), (12.90, .572), (12.96, .566), (13.25, .518), (13.50, .474), (13.515, .468), (13.512, .458), (13.495, .454), (13.25, .496), (12.95, .530), (12.60, .505), (12.2, .455)], 77, CX + q * NX, NY, 72, crease=.6) # nozzle of the engine inside the shell of the box
+    + lathe([(12.2, .455), (11.6, .435), (11.0, .43), (11.0, .01)], 86, CX + q * NX, NY, 40, 2, .5) + lathe([(11.62, .185), (11.53, .200), (11.62, .215)], 73, CX + q * NX, NY, 40, crease=.6) + lathe([(11.62, .325), (11.53, .342), (11.62, .359)], 73, CX + q * NX, NY, 40, crease=.6)
+    + [m for i in range(8) for m in vane(CX + q * NX, NY, (i + .5) * math.pi / 4, .12, .437, 11.50, 11.60, .022, 73)] + lathe([(11.02, .25), (11.2, .23), (11.45, .16), (11.66, .08), (11.76, .02)], 73, CX + q * NX, NY, 32, 2)
+    + turned([(-.030, .058), (-.025, .070), (.030, .070), (.035, .058)], 72, (CX + q * (NX + .728), NY, 13.75), 0, 20)])
+def shell(up): # one half of the round shell behind an engine pair, both engines: outer and inner sheet, two ribs, cut out at the sides like a fish's mouth
     o = []
     for q in (-1, 1):
-        a = [(-6 + 12 * 0 + i * 180 / 16) for i in range(17)]; R = lambda r, z: [(CX + q * NX + math.cos((v if up else -v) * D) * r, NY + math.sin((v if up else -v) * D) * r * .985 + (.004 if up else -.004), z) for v in a]
-        o += loft([R(.66, 14.55), R(.70, 14.5), R(.725, 14.0), R(.715, 13.42), R(.675, 13.40), R(.68, 13.9), R(.66, 14.55)], 37, closed=False, crease=.6)
+        ring = []
+        for v in (0, 3, 8, 15, 24, 34, 45, 56, 67, 78, 90, 102, 113, 124, 135, 146, 156, 165, 172, 177, 180):
+            a = (v if up else -v) * D; e = 14.56 - .30 * abs(math.cos(a)) ** 5; g = lambda r, z: (CX + q * NX + math.cos(a) * r, NY + math.sin(a) * r * .985 + (.006 if up else -.006), z)
+            ring.append([g(r, z) for r, z in ((.672, 13.45), (.706, 13.452), (.722, 13.47), (.726, 13.60), (.740, 13.605), (.741, 13.645), (.728, 13.65), (.728, 14.02), (.741, 14.025), (.740, 14.065), (.724, 14.07), (lerp(.712, .702, .5), e - .06), (.698, e), (.690, e + .004), (.682, e - .004), (.678, e - .08), (.682, 13.9), (.676, 13.6))])
+        o += loft(ring, 72, caps=3, crease=.7)
     return o
 both('part bku%', shell(1), 'part bkd%', shell(0))
 both(*['part fl%s%%' % n for n in ()], *[l for n, q in (('mi', -1), ('mo', 1)) for l in ['part fl%s%%' % n] + [m for k in (1.0, .72, .42) for m in ['lathe 65 seg=24 at=%s,%s,0' % (f(CX + q * NX), f(NY))] + [nums(14.0 + 6.0 * t, .50 * k * r) for t, r in ((0, .95), (.17, 1.0), (.30, 1.02), (.45, .93), (.62, .74), (.78, .50), (.90, .27), (1, .04))]]])
 # ---------------------------------------------------------------- undercarriage: main legs with four wheels fold inwards, the nose leg folds forward, small tail wheels
 G, GZ = 3.86, 3.1
-both('part mg%', tube([(G, -.95, GZ), (G, -3.05, GZ)], .165, 31, 18), tube([(G, -3.0, GZ), (G, -4.32, GZ)], .115, 34, 18), tube([(G, -4.38, GZ - .84), (G, -4.38, GZ + .84)], .105, 31, 12), tube([(G, -2.75, GZ), (2.05, -1.05, GZ)], .075, 31, 10), tube([(G, -2.9, GZ - .1), (G, -1.05, GZ - 1.75)], .075, 31, 10), tube([(G, -3.05, GZ + .17), (G, -3.62, GZ + .42), (G, -4.2, GZ + .15)], .045, 31, 8),
-  *[tube([(G - .50, -4.4, GZ + d), (G + .50, -4.4, GZ + d)], .065, 4, 12) for d in (-.84, .84)], 'part md%', slab((G + .34, -1.12, GZ - .95), (G + .34, -1.12, GZ + .75), (G + .30, -3.25, GZ + .55), (G + .30, -3.25, GZ - .75), .03, 60),
-  *[l for n, d in (('ma', -.84), ('mb', .84)) for l in ('part %s%%' % n, 'wheel %s -4.4 %s .60 .38' % (f(G - .345), f(GZ + d)), 'wheel %s -4.4 %s .60 .38' % (f(G + .345), f(GZ + d)))])
 under = lambda x, z: mid(x, z) - half(x, z)
-both('part well%', quad((.12, -1.362, GZ - 1.6), (.80, -1.115, GZ - 1.6), (.80, -1.115, GZ + 1.6), (.12, -1.362, GZ + 1.6), 3), *[l for a, b in ((1.42, 2.6), (2.6, 4.15)) for l in quad(*[(x, under(x, z) - .012, z) for x, z in ((a, GZ - 1.3), (b, GZ - 1.3), (b, GZ + 1.2), (a, GZ + 1.2))], 3)],
-  'part wd%', slab((.10, -1.385, GZ - 1.65), (.92, -1.13, GZ - 1.65), (.92, -1.13, GZ + 1.65), (.10, -1.385, GZ + 1.65), .025, 60))
-NZ = -15.1
-w('part ng', tube([(0, -.80, NZ), (0, -3.1, NZ)], .115, 31, 16), tube([(0, -3.05, NZ), (0, -4.55, NZ)], .078, 34, 16), tube([(-.34, -4.61, NZ), (.34, -4.61, NZ)], .05, 4, 12), tube([(0, -2.9, NZ), (0, -1.2, NZ - 1.9)], .06, 31, 10), tube([(0, -3.0, NZ + .1), (0, -3.6, NZ + .36), (0, -4.3, NZ + .1)], .035, 31, 8), slab((-.42, -4.52, NZ + .50), (.42, -4.52, NZ + .50), (.42, -4.28, NZ + .62), (-.42, -4.28, NZ + .62), .02, 31), *['rbox 14 %s -2.35 %s .22 .22 .08 round=.45' % (f(.19 * s), f(NZ - .14)) for s in (-1, 1)])
-w('part nw', 'wheel -.235 -4.61 %s .39 .25' % f(NZ), 'wheel .235 -4.61 %s .39 .25' % f(NZ))
-both('part nd%', slab((.46, -1.25, NZ - 4.3), (.46, -1.25, NZ + .5), (.49, -1.80, NZ + .4), (.49, -1.80, NZ - 4.2), .02, 60)); w('part nwell', quad((-.45, -1.335, NZ - 4.3), (.45, -1.335, NZ - 4.3), (.45, -1.335, NZ + .5), (-.45, -1.335, NZ + .5), 3))
-w('part tb', tube([(0, -.2, 19.0), (0, -.80, 19.0)], .07, 31, 12), tube([(0, -.72, 19.0), (0, -.25, 18.0)], .045, 31, 8), 'wheel -.11 -.82 19 .17 .11', 'wheel .11 -.82 19 .17 .11')
+at = lambda y, dx=0, dz=0: (G + dx, y, GZ + dz)
+both('part mg%', turned([(-.32, .11), (-.31, .135), (.31, .135), (.32, .11)], 82, at(-1.05), 0, 20), tube([at(y) for y in (-.92, -.94, -1.16, -1.18, -1.95, -1.965, -2.12, -2.135, -2.86, -2.88, -3.05, -3.07)], [.16, .21, .21, .165, .165, .185, .185, .165, .165, .195, .195, .14], 82, 28), tube([at(-2.95), at(-4.16)], .118, 80, 28), tube([at(y) for y in (-4.10, -4.115, -4.22, -4.24, -4.50, -4.52)], [.125, .150, .155, .165, .165, .12], 82, 24),
+  tube([(G, -4.40, GZ + a) for a in (-1.00, -.98, -.72, -.66, -.2, .2, .66, .72, .98, 1.00)], [.075, .115, .115, .095, .125, .125, .095, .115, .115, .075], 82, 20), *[turned([(-.56, .050), (-.555, .062), (-.16, .072), (.16, .072), (.555, .062), (.56, .050)], 82, (G, -4.4, GZ + d), 0, 16) for d in (-.84, .84)], # beam and axles
+  *[turned([(a - .075, .22), (a - .07, .235), (a + .07, .235), (a + .075, .22)], 4, (G, -4.4, GZ + d), 0, 28) for d in (-.84, .84) for a in (-.19, .19)], # brakes
+  tube([at(-2.72, -.10), (2.95, -1.98, GZ), (2.05, -1.05, GZ)], [.078, .070, .062], 82, 14), tube([(3.10, -2.10, GZ), (2.70, -1.72, GZ)], .100, 82, 14), tube([at(-2.78, 0, -.12), at(-1.95, 0, -.95), at(-1.05, 0, -1.75)], [.078, .070, .062], 82, 14), tube([at(-2.10, 0, -.80), at(-1.72, 0, -1.15)], .098, 82, 14), tube([at(-2.02, -.16), (2.75, -1.30, GZ + .05)], [.055, .045], 82, 12), # braces and jack
+  scissors(at(-2.98, 0, .175), at(-4.14, 0, .145), (0, 0, .30), .22, th=.030), tube([at(-3.02, .10, -.16), at(-4.30, .06, -.60)], .040, 82, 12), tube([at(-3.35, .088, -.275), at(-3.95, .069, -.48)], .058, 82, 14), # links, pitch damper of the beam
+  *[tube([at(-1.10, s, .150), at(-2.90, s, .205), at(-3.35, s, .33), at(-3.90, s, .30), at(-4.25, s * 1.3, .20), (G + s * 2.0, -4.30, GZ + e)], .014, 83, 8) for s, e in ((-.09, -.62), (-.05, .62), (.09, .62), (.05, -.62))], *[tube([at(y, -.10, .185), at(y, .10, .185)], .026, 82, 8) for y in (-1.5, -2.4)],
+  *[tube([at(y, .14), at(y + .02, .318)], .030, 82, 10) for y in (-1.55, -2.55)],
+  'part md%', door([[(G + lerp(.340, .310, t) + .045 * u * u * (1 - t), lerp(-1.12, -3.25, t), GZ + (lerp(-.95, -.72, t) if u < 0 else lerp(.75, .55, t)) * abs(u)) for u in (-1, -.5, 0, .5, 1)] for t in (0, .02, .35, .7, .97, 1)], .045, lambda p: (-1, 0, 0), ribs=5),
+  *[l for n, d in (('ma', -.84), ('mb', .84)) for l in ('part %s%%' % n, *[k for a in (-.345, .345) for k in wheel((G + a, -4.4, GZ + d), .60, .38, 44, .56)])])
+HB_ = lambda x, d=.006: .30 - 1.65 * math.sqrt(1 - (x / 1.435) ** 2) - d # lower side of the hull
+SL = lambda x, z: (x, under(x, z) - .012, z) # below the wing: narrow openings for leg and braces, the rest is closed by doors while the wheels are down
+both('part well%', quad((.12, -1.362, GZ - 1.6), (.80, -1.115, GZ - 1.6), (.80, -1.115, GZ + 1.6), (.12, -1.362, GZ + 1.6), 3), loft([[SL(x, GZ + a) for a in (-.24, 0, .24)] for x in (1.95, 2.6, 3.3, 4.12)], 3, closed=False), loft([[SL(x, GZ + a) for x in (G - .24, G, G + .26)] for a in (-1.92, -1.1, -.235)], 3, closed=False),
+  *[loft([[add(SL(*lerp2), (0, -.002, 0)) for lerp2 in ((a[0] + e[0], a[1] + e[1]), (b[0] + e[0], b[1] + e[1]), (b[0] + e[0], b[1] + e[1] + .0001))] for e in ((0, 0), g)], 83, closed=False) for a, b, g in (((1.42, GZ - 1.30), (3.62, GZ - 1.30), (0, .016)), ((1.42, GZ + 1.20), (4.12, GZ + 1.20), (0, .016)), ((1.42, GZ - 1.30), (1.42, GZ + 1.20), (.016, 0)), ((4.12, GZ + .24), (4.12, GZ + 1.20), (.016, 0)))],
+  'part wd%', door([[(x, lerp(-1.385, -1.13, (x - .10) / .82), z) for x in (.10, .37, .65, .92)] for z in (GZ - 1.65, GZ - .8, GZ, GZ + .8, GZ + 1.65)], .035, lambda p: (-.3, 1, 0), ribs=6))
+NZ = -15.1; nt = lambda y, dx=0, dz=0: (dx, y, NZ + dz)
+w('part ng', turned([(-.40, .070), (-.39, .085), (.39, .085), (.40, .070)], 82, nt(-.82), 0, 18), tube([nt(y) for y in (-.72, -.74, -.92, -.94, -1.95, -1.965, -2.08, -2.095, -2.90, -2.92, -3.12, -3.14)], [.12, .145, .145, .112, .112, .132, .132, .112, .112, .140, .140, .095], 82, 26), tube([nt(-3.05), nt(-4.42)], .080, 80, 26), tube([nt(y) for y in (-4.36, -4.375, -4.50, -4.70, -4.715)], [.085, .105, .110, .100, .07], 82, 22), turned([(-.35, .040), (-.345, .050), (-.09, .058), (.09, .058), (.345, .050), (.35, .040)], 82, nt(-4.61), 0, 16),
+  tube([nt(-2.98, 0, -.10), nt(-2.05, 0, -1.02), nt(-1.18, 0, -1.90)], [.066, .060, .052], 82, 14), tube([nt(-2.30, 0, -.77), nt(-1.85, 0, -1.22)], .084, 82, 14), *[tube([nt(-2.62, .125 * s, .02), nt(-2.18, .125 * s, .02)], .040, 82, 12) for s in (-1, 1)], # brace to the front, steering jacks
+  scissors(nt(-3.06, 0, .125), nt(-4.42, 0, .095), (0, 0, .28), .15, th=.024), *[tube([nt(-1.0, s * .05, .115), nt(-2.95, s * .05, .155), nt(-3.45, s * .05, .30), nt(-4.0, s * .05, .28), nt(-4.45, s * .06, .12)], .011, 83, 8) for s in (-1, 1)],
+  # board behind the wheels that keeps the spray away from the engines
+  door([[(x, y - .10 * (x / .56) ** 2 * (1 - t) + .05 * t, NZ + .60 + .13 * t - .10 * (x / .56) ** 2) for x in (-.56, -.42, -.21, 0, .21, .42, .56)] for t, y in ((0, -4.66), (.5, -4.50), (1, -4.34))], .022, lambda p: (0, .5, -1), 82, 82), *[tube([nt(-4.55, s * .06, .08), nt(-4.50, s * .20, .40), nt(-4.47, s * .24, .60)], .020, 82, 8) for s in (-1, 1)])
+for s in (-1, 1): w(['lathe 82 seg=28 caps=1 at=%s,-2.35,0' % f(.21 * s)] + [nums(NZ + a, r) for a, r in ((-.02, .03), (-.04, .07), (-.10, .108), (-.205, .114), (-.215, .111), (-.205, .104))], ['lathe 14 seg=28 caps=2 at=%s,-2.35,0' % f(.21 * s)] + [nums(NZ + a, r) for a, r in ((-.202, .105), (-.212, .085), (-.219, .045))], tube([nt(-2.35, .08 * s, 0), nt(-2.35, .21 * s, -.04)], .030, 82, 10))
+w('part nw', *[wheel((.235 * s, -4.61, NZ), .39, .25, 44, .56) for s in (-1, 1)])
+both('part nd%', door([[(lerp(.46, .49, t) + .02 * math.sin(math.pi * t), lerp(-1.25, -1.80, t), z) for t in (0, .35, .7, 1)] for z in (NZ - 4.28, NZ - 2.7, NZ - 1.1, NZ + .48)], .030, lambda p: (-1, 0, 0), ribs=9)); w('part nwell', loft([[(x, HB_(x, .012), z) for x in (-.45, -.3, -.1, .1, .3, .45)] for z in (NZ - 4.3, NZ - 1.9, NZ + .5)], 3, closed=False))
+w('part tb', tube([(0, y, 19.0) for y in (.05, -.42, -.435, -.52, -.53, -.80)], [.075, .075, .088, .088, .055, .055], 82, 16), tube([(0, -.70, 19.0), (0, -.46, 18.45), (0, -.25, 18.0)], [.045, .042, .038], 82, 12), turned([(-.19, .026), (.19, .026)], 82, (0, -.82, 19), 0, 12), *[wheel((.11 * s, -.82, 19), .17, .11, 32, .56) for s in (-1, 1)])
 shape = out; out = []
 # ---------------------------------------------------------------- cockpit
 exec(open(__file__.replace('shape_concorde.py', 'cockpit_concorde.py'), encoding='utf-8').read())
-cockpit = out
+cockpit = out; shape += ['part vis', *VIS, 'part cabin', *D, 'both', *SIDE, 'end'] # lining, frames and seats of the flight deck, only seen from inside; dark inner side of the visor's frames
 HEAD = open(__file__.replace('shape_concorde.py', 'head_concorde.txt'), encoding='utf-8').read()
 MOVE = '''[move]
-curve visor flapdeg 0 0 7 1
+curve visz flapdeg 0 0 2.8 1 # the visor first slides forward, clear of the windscreen ...
+curve visy flapdeg 0 0 3.5 0 7 1 # ... and only then sinks and tilts into the nose
 curve nosea flapdeg 7 0 12 5 19.5 12.5
 move body
 move tip R 0 -.62 -26.7 1 0 0 nosea -1d
-move vis R 0 -.62 -26.7 1 0 0 nosea -1d T 0 -.20 -1.30 visor R 0 .37 -29.35 1 0 0 visor 11.6d
-move vig R 0 -.62 -26.7 1 0 0 nosea -1d T 0 -.20 -1.30 visor R 0 .37 -29.35 1 0 0 visor 11.6d
+move vis R 0 -.62 -26.7 1 0 0 nosea -1d T 0 0 -1.30 visz T 0 -.20 0 visy R 0 .37 -29.35 1 0 0 visy 11.6d
+move vig R 0 -.62 -26.7 1 0 0 nosea -1d T 0 0 -1.30 visz T 0 -.20 0 visy R 0 .37 -29.35 1 0 0 visy 11.6d
 both
 move el1% H el1% one 2d H el1% trimi 1 H el1% ele 1 H el1% ail% 6d
 move el2% H el2% one 2d H el2% trimi 1 H el2% ele 1 H el2% ail% 9d

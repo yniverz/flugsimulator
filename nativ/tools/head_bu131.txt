@@ -25,9 +25,9 @@ flaps 0                 # no flaps
 flapnames "keine"
 flapRate 5
 vfe 170
-hgt 1.13                # height of the reference point with the wheels just touching, and resting on its gear
-rideY 1.10
-ridePitch 11.6          # attitude on the ground, it stands on a tailwheel
+hgt 1.32                # height of the reference point with the wheels just touching, and resting on its gear
+rideY 1.30
+ridePitch 13.3          # attitude on the ground, it stands on a tailwheel
 penMax 0.34             # gear: longest travel, stiffening, strongest force, fastest touchdown in m/s
 penNl 0.18
 fnMax 45000
@@ -39,21 +39,21 @@ vmo 0
 ceil 14100              # highest altitude in ft the autopilot accepts
 wheelR 0.21
 steerMax 26
-steerHi 0.22
-steerV 5 22
+steerHi .06
+steerV 2 10
 hullAgl 12
-wheel 0 -.30 4.20 15000 900 steer           # x, y, z, spring, damper
-wheel -.88 -1.30 -.60 34000 2600 brake
-wheel .88 -1.30 -.60 34000 2600 brake
-touch "Propeller" 0 -0.94 -1.90             # points that may touch the ground
-touch "Heck" 0 -0.06 4.2
-touch "linke Tragfläche" -3.68 -.26 .9
-touch "rechte Tragfläche" 3.68 -.26 .9
-touch "linke obere Tragfläche" -3.68 1.07 .2
-touch "rechte obere Tragfläche" 3.68 1.07 .2
-touch "Rumpf" 0 -.55 0
-touch "Kabine" 0 1.02 -.4
-touch "Leitwerk" 0 .95 4.2
+wheel 0 -.535 3.71 15000 900 steer           # x, y, z, spring, damper
+wheel -.78 -1.525 -.50 34000 2600 brake
+wheel .78 -1.525 -.50 34000 2600 brake
+touch "Propeller" 0 -0.98 -1.90             # points that may touch the ground
+touch "Heck" 0 -.18 4.12
+touch "linke Tragfläche" -3.69 -.25 .72
+touch "rechte Tragfläche" 3.69 -.25 .72
+touch "linke obere Tragfläche" -3.69 .87 .31
+touch "rechte obere Tragfläche" 3.69 .87 .31
+touch "Rumpf" 0 -.56 0
+touch "Kabine" 0 .85 -.4
+touch "Leitwerk" 0 1.06 4.04
 qmax 352                # engine: torque in Nm, share left at idle, torque of the starter
 qidle 0.17
 qstart 110
@@ -124,9 +124,9 @@ finalTrim .237
 
 [lights]
 landing 0 -.35 -1.8
-wingtip 3.72 1.08 -.1
-tail 0 .95 4.52
-beacon 0 .97 4.5
+wingtip 3.72 .875 .03
+tail 0 .86 4.49
+strobe none             # no flashes at the wing tips and no beacon: the real one has neither
 power .25
 
 [effects]
@@ -145,17 +145,21 @@ size 7.6
 debris .4
 
 [paint]
+finish 1 1 0                        # surfaces outside: new light and materials, dirt, wear
+hubs 1                              # wheel hubs without holes
+fabric .278 .002 .012 .40              # cloth: distance of the ribs, how deep it sags (as much again is in the shape of the wings), half width of the tapes, from here outwards
 colour .36 .022 .016
 registration D-EBUE
 skintop .62 .47 .235 .85            # painted skin: main colour and gloss, lower colour and its height, nose colour and where it ends
 skinlow .62 .47 .235 -9
-skinlow2 0 .40 .4 .58                # ; level surfaces from here on are wing; lettering only on top of the upper and below the lower wing, moved back there
+skinlow2 0 .40 .2 .36                # ; level surfaces from here on are wing; lettering only on top of the upper and below the lower wing, moved back there
 skinnose .36 .022 .016 -.95
 skinline -.10 .030 .030 3.6         # stripe: height, slope, half width; ribs per metre in the wings
 reghull 1.78 3.02 -.18 .22          # registration on the hull: z from, to, height from, to
-regwing 1.10 3.20 -.33 .20          # and on the wings: x from, to, z from, to
+regwing 1.10 3.20 -.20 .33          # and on the wings: x from, to, z from, to
 letters .015 .015 .017 0
-panelcolour .33 .33 .27 1           # inside of the hull
+panelcolour .50 .43 .29 1           # inside of the hull: doped cloth
+plasticcolour .29 .31 .265 1        # light grey-green paint of the steel tubes and the sheet metal inside
 cabin -9 -8
 
 [crash]                 # part, hangs on, centre, half size, mass, speed in m/s at which it breaks off
@@ -168,10 +172,10 @@ part tail mid 0 .05 2.9 .2 .25 1.1 35 7.5 wear=300
 part emp tail 0 .4 4.0 1.2 .4 .5 22 6
 part wL mid -2.0 -.33 .5 1.7 .12 .6 36 6 fuel=.2 wear=50
 part wR mid 2.0 -.33 .5 1.7 .12 .6 36 6 fuel=.2 wear=50
-part oL mid -2.0 1.0 -.2 1.7 .12 .6 34 5 fuel=.3 wear=40
-part oR mid 2.0 1.0 -.2 1.7 .12 .6 34 5 fuel=.3 wear=40
-part gL mid -.6 -.85 -.6 .3 .4 .22 18 5 wear=1e9 gear
-part gR mid .6 -.85 -.6 .3 .4 .22 18 5 wear=1e9 gear
+part oL mid -2.0 .82 -.05 1.7 .12 .6 34 5 fuel=.3 wear=40
+part oR mid 2.0 .82 -.05 1.7 .12 .6 34 5 fuel=.3 wear=40
+part gL mid -.6 -.95 -.45 .3 .55 .25 18 5 wear=1e9 gear
+part gR mid .6 -.95 -.45 .3 .55 .25 18 5 wear=1e9 gear
 take prop prop          # which piece of the wreck a triangle belongs to: first match wins, x counts from the centre
 take g% gear
 take emp elev rud tailw

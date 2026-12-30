@@ -1,0 +1,5 @@
+#!/bin/bash
+# All standard cockpit views of one or more planes. Usage: views.sh <outdir> <plane id>[=<file.flugzeug>] ...   env VIEWS="fwd left" limits the views, JOBS (default 2), EXTRA="w=1600 h=900", BIN
+D=$(cd "$(dirname "$0")" && pwd); O=$1; shift; mkdir -p "$O"; declare -A N=([c172]=0 [a320]=1 [b748]=2 [bu131]=3 [me262]=4 [ef2000]=5 [concorde]=6)
+declare -A V=([fwd]="hour=13" [left]="hour=13 lx=1.25 ly=-.15" [right]="hour=13 lx=-1.25 ly=-.15" [up]="hour=13 ly=1.0 lx=-.25" [down]="hour=13 ly=-.95 lx=-.35" [behind]="hour=13 lx=2.6 ly=-.2" [lowsun_fwd]="hour=19.5" [lowsun_left]="hour=19.5 lx=1.25 ly=-.15" [lowsun_right]="hour=19.5 lx=-1.25 ly=-.15" [lowsun_up]="hour=19.5 ly=1.0 lx=-.25" [lowsun_down]="hour=19.5 ly=-.95 lx=-.35" [night]="hour=23 ly=-.2")
+for v in ${VIEWS:-fwd left right up down behind lowsun_fwd lowsun_left lowsun_right lowsun_up lowsun_down night}; do for a in "$@"; do p=${a%%=*}; f=; [ "$a" != "$p" ] && f="plane=$(realpath "${a#*=}")"; echo "$D/shot.sh $O/${p}_$v.png type=${N[$p]} $f ${V[$v]} ${EXTRA:-}"; done; done | xargs -P "${JOBS:-2}" -I{} bash -c '{}'

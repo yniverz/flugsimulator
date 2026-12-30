@@ -1,0 +1,24 @@
+// rast in.obj < jobs : lines  "out.ppm w h fov cx cy cz tx ty tz [-part ...] [+part ...]" ; "P part m00..m22 tx ty tz" sets the matrix of a part (rows)
+#include <cstring>
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <cmath>
+#include <vector>
+#include <string>
+#include <map>
+#include <set>
+#include <sstream>
+#include <iostream>
+#include <thread>
+using namespace std; struct V{float x,y,z;}; V operator-(V a,V b){return{a.x-b.x,a.y-b.y,a.z-b.z};} V operator+(V a,V b){return{a.x+b.x,a.y+b.y,a.z+b.z};} V operator*(V a,float k){return{a.x*k,a.y*k,a.z*k};} float dot(V a,V b){return a.x*b.x+a.y*b.y+a.z*b.z;} V nr(V a){float l=sqrtf(dot(a,a));return l>1e-9?a*(1/l):a;} V cr(V a,V b){return{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};}
+struct T{V p[3],n[3];int m,o;}; struct M{float a[9]={1,0,0,0,1,0,0,0,1};V t{0,0,0};V r(V v)const{return{a[0]*v.x+a[1]*v.y+a[2]*v.z,a[3]*v.x+a[4]*v.y+a[5]*v.z,a[6]*v.x+a[7]*v.y+a[8]*v.z};}V p(V v)const{return r(v)+t;}};
+int main(int c,char**a){ vector<T> t; vector<string> nm; FILE*f=fopen(a[1],"r"); static char l[256]; T q; int k=0,kn=0; while(fgets(l,256,f)){ if(l[0]=='o'){ string s=l+2; while(!s.empty()&&s.back()<=' ')s.pop_back(); q.o=nm.size(); for(size_t i=0;i<nm.size();i++)if(nm[i]==s)q.o=i; if(q.o==(int)nm.size())nm.push_back(s); } else if(l[0]=='v'&&l[1]==' '){ sscanf(l+2,"%f %f %f",&q.p[k].x,&q.p[k].y,&q.p[k].z); k++; } else if(l[0]=='v'&&l[1]=='n'){ sscanf(l+3,"%f %f %f",&q.n[kn].x,&q.n[kn].y,&q.n[kn].z); kn++; } else if(l[0]=='u'){ q.m=atoi(strchr(l,' ')?strchr(l,' ')+1:l+7); if(q.m==0&&l[7]=='m')q.m=atoi(l+8); k=kn=0; t.push_back(q);} } fclose(f); fprintf(stderr,"%zu tris, parts:",t.size()); for(auto&s:nm)fprintf(stderr," %s",s.c_str()); fprintf(stderr,"\n");
+ map<int,V> C={{1,{.8,.8,.8}},{2,{.1,.15,.35}},{3,{.05,.05,.05}},{4,{.6,.6,.6}},{12,{.8,.1,.1}},{13,{.1,.8,.1}},{14,{.9,.9,.7}},{30,{.85,.85,.85}},{31,{.62,.64,.68}},{33,{.12,.2,.5}},{34,{.78,.78,.80}},{35,{.12,.2,.5}},{36,{.55,.55,.58}},{39,{.08,.08,.08}},{70,{.45,.45,.43}},{71,{.75,.75,.73}},{72,{.45,.33,.25}},{73,{.35,.22,.35}},{75,{.12,.12,.13}},{76,{.38,.38,.38}},{78,{.75,.75,.72}},{79,{.10,.10,.10}},{80,{.9,.9,.95}},{81,{.62,.62,.55}},{82,{.70,.72,.72}},{83,{.06,.06,.06}},{84,{.6,.8,.9}},{85,{.55,.53,.50}},{86,{.04,.04,.04}}};
+ vector<M> X(nm.size()); string s; while(getline(cin,s)){ istringstream i(s); string o; if(!(i>>o))continue; if(o=="P"){ string p; i>>p; M m; for(float&v:m.a)i>>v; i>>m.t.x>>m.t.y>>m.t.z; for(size_t j=0;j<nm.size();j++)if(nm[j]==p)X[j]=m; continue; }
+  int W,H; float fov; V E,G; i>>W>>H>>fov>>E.x>>E.y>>E.z>>G.x>>G.y>>G.z; set<string> no,on; string w; float bk=0; while(i>>w)if(w[0]=='@')bk=atof(w.c_str()+1);else(w[0]=='-'?no:on).insert(w.substr(1)); vector<char> vis(nm.size()); for(size_t j=0;j<nm.size();j++)vis[j]=on.empty()?!no.count(nm[j]):on.count(nm[j]);
+  V fw=nr(G-E),r0=nr(cr(fw,{0,1,0})),u0=cr(r0,fw),rt=r0*cosf(bk)+u0*sinf(bk),up=u0*cosf(bk)-r0*sinf(bk); const int A=2; int WW=W*A,HH=H*A; float sc=HH/2/tanf(fov*.0087266f); vector<float> z(WW*HH,1e9); vector<V> im(WW*HH,V{.62f,.74f,.88f}); V L=nr(rt*.45f+up*.75f-fw*.55f);
+  for(auto&r:t){ if(!vis[r.o])continue; const M&m=X[r.o]; V P[3],N[3],v[5],nn[5],cam[3]; int n=0; for(int j=0;j<3;j++){P[j]=m.p(r.p[j]);N[j]=m.r(r.n[j]);V d=P[j]-E;cam[j]={dot(d,rt),dot(d,up),dot(d,fw)};} for(int j=0;j<3;j++){int b=(j+1)%3;bool A1=cam[j].z>.05,B=cam[b].z>.05;if(A1){v[n]=cam[j];nn[n++]=N[j];}if(A1!=B){float u=(.05f-cam[j].z)/(cam[b].z-cam[j].z);v[n]=cam[j]+(cam[b]-cam[j])*u;nn[n++]=N[j]+(N[b]-N[j])*u;}}
+   V col=C.count(r.m)?C[r.m]:V{.8,.4,.8}; if(r.m==20||r.m==65)continue; for(int j=1;j+1<n;j++){V a=v[0],b=v[j],d=v[j+1];auto px=[&](V q){return V{WW/2+q.x/q.z*sc,HH/2-q.y/q.z*sc,1/q.z};};V p=px(a),q=px(b),g=px(d);float ar=(q.x-p.x)*(g.y-p.y)-(g.x-p.x)*(q.y-p.y);if(fabsf(ar)<1e-9)continue;int x0=max(0.f,floorf(min(p.x,min(q.x,g.x)))),x1=min(WW-1.f,ceilf(max(p.x,max(q.x,g.x)))),y0=max(0.f,floorf(min(p.y,min(q.y,g.y)))),y1=min(HH-1.f,ceilf(max(p.y,max(q.y,g.y))));
+    for(int y=y0;y<=y1;y++)for(int x=x0;x<=x1;x++){float fx=x+.5f,fy=y+.5f,w1=((fx-p.x)*(g.y-p.y)-(g.x-p.x)*(fy-p.y))/ar,w2=((q.x-p.x)*(fy-p.y)-(fx-p.x)*(q.y-p.y))/ar,w0=1-w1-w2;if(w0<0||w1<0||w2<0)continue;float iz=w0*p.z+w1*q.z+w2*g.z,zz=1/iz;if(zz>=z[y*WW+x])continue;z[y*WW+x]=zz;V nm=nr((nn[0]*(w0*p.z)+nn[j]*(w1*q.z)+nn[j+1]*(w2*g.z))*zz);V vd=nr(rt*((fx-WW/2)/sc)+up*((HH/2-fy)/sc)+fw);if(dot(nm,vd)>0)nm=nm*-1;float li=.30f+.25f*nm.y+.62f*max(0.f,dot(nm,L));V h=nr(L-vd);li=max(li,.1f);float sp=powf(max(0.f,dot(nm,h)),40)*.25f;im[y*WW+x]=col*li*1.25f+V{sp,sp,sp};}}}
+  FILE*g=fopen(o.c_str(),"wb"); fprintf(g,"P6 %d %d 255\n",W,H); for(int y=0;y<H;y++)for(int x=0;x<W;x++){V s{0,0,0};for(int u=0;u<A;u++)for(int w=0;w<A;w++)s=s+im[(y*A+u)*WW+x*A+w];s=s*(1.f/(A*A));for(float v:{s.x,s.y,s.z})fputc(int(255*powf(min(1.f,max(0.f,v)),.6f)),g);} fclose(g); } }

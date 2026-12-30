@@ -3,8 +3,8 @@
 #include <algorithm>
 #include <cstring>
 const Quality QUAL[3] = {{"niedrig", 640, 2048, 192, 1, 1, 2400, 700, 20, 256, 30, 3, .7, 1, 2, 1024}, {"mittel", 1408, 4096, 384, 1, 4, 6000, 1500, 30, 512, 42, 2, .85, 1.5, 4, 2048}, {"hoch", 1792, 4096, 512, 1, 4, 9000, 2100, 32, 512, 60, 2, 1, 2, 4, 2048}};
-void Renderer::init(int quality, void (*tick)(const char *, double)) {
-  qi = quality; q = QUAL[quality]; tick("Shader werden übersetzt …", .05); progsStart();
+void Renderer::init(int quality, void (*tick)(const char *, double), bool detail) {
+  full = detail; qi = quality; q = QUAL[quality]; tick("Shader werden übersetzt …", .05); progsStart();
 #ifndef __EMSCRIPTEN__ // always on in WebGL 2
   glEnable(GL_PROGRAM_POINT_SIZE); glEnable(GL_TEXTURE_CUBE_MAP_SEAMLESS);
 #endif
@@ -13,7 +13,7 @@ void Renderer::init(int quality, void (*tick)(const char *, double)) {
   tick("Städte und Flugplätze …", .65); world = new World(std::move(map.H), q.N, std::move(map.matPx), map.MN); world->nz = map.nz.data(); initGeo(); initCars(); tick("Bäume wachsen …", .72); bakeFlora(q.fl); tick("Flugzeug …", .78); initAircraft(); tick("Instrumente …", .86); initPanelTex(); initShadow(); initEnv(); initTrails(); initWake(); resize();
   for (int i = 0; i < P_terrR; i++) { progsPoll(i); if (i % 4 == 0) tick("Shader werden fertiggestellt …", .88 + i / double(P_terrR) * .1); }
   for (int k : {P_terr, P_tree, P_treeD}) { const Program &u = useProg(k); glUniform4fv(u["uRb[0]"], 4, rbU); glUniform2fv(u["uRs[0]"], NROAD, rsU); } { Tex t = mkTex(96, 96 * NTOWN, GL_RGBA8, {.filt = GL_NEAREST, .data = world->city.data()}); bindTex(23, t.id); }
-  glGenBuffers(1, &ubo); glBindBuffer(GL_UNIFORM_BUFFER, ubo); glBufferData(GL_UNIFORM_BUFFER, 672, nullptr, GL_DYNAMIC_DRAW); glBindBufferBase(GL_UNIFORM_BUFFER, 0, ubo); shadersDone(); tick("Fertig", 1);
+  glGenBuffers(1, &ubo); glBindBuffer(GL_UNIFORM_BUFFER, ubo); glBufferData(GL_UNIFORM_BUFFER, 704, nullptr, GL_DYNAMIC_DRAW); glBindBufferBase(GL_UNIFORM_BUFFER, 0, ubo); shadersDone(); tick("Fertig", 1);
 }
 static GLuint newVao() { GLuint v; glGenVertexArrays(1, &v); glBindVertexArray(v); return v; }
 struct Box10 { // unit building: normalised position, normal, part, offset in metres = 10 numbers per vertex
@@ -47,7 +47,7 @@ void Renderer::initGeo() {
   auto mg = buildingMesh(true), mf = buildingMesh(false); GLuint gb = mkBuf(mg.data(), mg.size() * 4), fb = mkBuf(mf.data(), mf.size() * 4);
   for (auto &g : world->buildings) for (int k = 0; k < 2; k++) { BData &d = k ? g.flat : g.gable; if (!d.n) continue; GLuint va = newVao(); glBindBuffer(GL_ARRAY_BUFFER, k ? fb : gb); attr(0, 3, 40, 0); attr(1, 3, 40, 12); attr(4, 1, 40, 24); attr(5, 3, 40, 28); mkBuf(d.data.data(), d.data.size() * 4); attr(2, 4, 32, 0, 1); attr(3, 4, 32, 16, 1); blds.push_back({va, int((k ? mf : mg).size() / 10), d.n, g.x, g.z, g.r}); }
   // lights: fixed points, PAPI groups, 9 moving ones
-  std::vector<float> all; auto add = [&](const Light &l) { for (double x : l.v) all.push_back(float(x)); }; for (auto &l : world->lights) add(l); nL = int(world->lights.size()); int o = nL; for (auto &p : world->papi) { p.o = o; for (auto &l : p.l) add(l); o += 4; } oDyn = o; all.resize(size_t(o + 9 + 9 * 16) * 8); vL = newVao(); bL = mkBuf(all.data(), all.size() * 4, GL_ARRAY_BUFFER, GL_DYNAMIC_DRAW); attr(0, 4, 32, 0); attr(1, 4, 32, 16); glBindVertexArray(0);
+  std::vector<float> all; auto add = [&](const Light &l) { for (double x : l.v) all.push_back(float(x)); }; for (auto &l : world->lights) add(l); nL = int(world->lights.size()); int o = nL; for (auto &p : world->papi) { p.o = o; for (auto &l : p.l) add(l); o += 4; } oDyn = o; all.resize(size_t(o + NLAMP + NLAMP * 16) * 8); vL = newVao(); bL = mkBuf(all.data(), all.size() * 4, GL_ARRAY_BUFFER, GL_DYNAMIC_DRAW); attr(0, 4, 32, 0); attr(1, 4, 32, 16); glBindVertexArray(0);
 }
 GMesh Renderer::mesh(const std::vector<float> &v) { GMesh g; g.vao = newVao(); g.buf = mkBuf(v.data(), v.size() * 4); attr(0, 3, 36, 0); attr(1, 3, 36, 12); attr(2, 2, 36, 24); attr(3, 1, 36, 32); glBindVertexArray(0); g.n = int(v.size() / 9); return g; }
 void Renderer::bakeFlora(int tile) { // 8 species x 4 view heights; atlas 0: colour + coverage, 1: normal, shading, depth
@@ -61,8 +61,8 @@ void Renderer::bakeFlora(int tile) { // 8 species x 4 view heights; atlas 0: col
   bindTex(13, 0); bindTex(14, 0); for (auto &t : {a, b}) { genMip(t); glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_LOD, float(std::log2(tile) - 4)); } delTex(t0); delTex(t1); delTex(d); glDeleteFramebuffers(1, &ft); glDeleteFramebuffers(1, &fa); bindTex(18, a.id); bindTex(19, b.id);
 }
 TypeGfx &Renderer::type(const Plane &p) {
-  TypeGfx &o = types[&p]; if (o.p) return o; o.p = &p; skinOut = true; Model m = buildPlane(p, qi); o.err = m.err; o.eye = m.eye; o.hot = m.hot; o.artC = std::move(m.art);
-  for (auto &[k, mb] : m.parts) { o.m[k] = mesh(mb.v); if (k != "disc" && !seeThrough(k) && std::find(m.skip.begin(), m.skip.end(), k) == m.skip.end()) o.cpu[k] = std::move(mb.v); } panelTex(o); return o;
+  TypeGfx &o = types[&p]; if (o.p) return o; o.p = &p; skinOut = true; fewSides = !full; Model m = buildPlane(p, qi); o.err = m.err; o.eye = m.eye; o.hot = m.hot; o.strip = m.strip; o.spot = m.spot; o.screens = m.screens; o.artC = std::move(m.art);
+  for (auto &[k, mb] : m.parts) { o.m[k] = mesh(mb.v); if (k != "disc" && !seeThrough(k) && std::find(m.skip.begin(), m.skip.end(), k) == m.skip.end()) o.cpu[k] = std::move(mb.v); } cabinParts(o, m); panelTex(o); return o;
 }
 void Renderer::initAircraft() { // the first two planes are also parked at the airports
   TypeGfx &c = type(builtin(0)); type(builtin(1)); Parts q; for (auto &[k, v] : c.cpu) q[k].v = v; Parts p = buildProps(q); for (auto &[k, mb] : p) prM[k] = mesh(mb.v); initCrash();
@@ -71,7 +71,7 @@ void Renderer::initAircraft() { // the first two planes are also parked at the a
 void Renderer::initShadow() {
   for (auto &e : eye) { Tex t = mkTex(1, 1, GL_RGBA16F, {.filt = GL_NEAREST}); e = {t.id, mkFbo({t.id}), 1, 1}; } const int S = q.sh; auto cmp = [](GLenum t) { glTexParameteri(t, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE); glTexParameteri(t, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL); };
   { Tex t = mkTex(S, S, GL_DEPTH_COMPONENT24); cmp(GL_TEXTURE_2D); tSA = t.id; bindTex(7, tSA); fSA = mkFbo({}, tSA); }
-  glGenTextures(1, &tCas); bindTex(8, tCas, GL_TEXTURE_2D_ARRAY); const GLenum A = GL_TEXTURE_2D_ARRAY; glTexImage3D(A, 0, GL_DEPTH_COMPONENT24, S, S, 3, 0, GL_DEPTH_COMPONENT, GL_UNSIGNED_INT, nullptr); glTexParameteri(A, GL_TEXTURE_MAX_LEVEL, 0); for (GLenum k : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(A, k, GL_LINEAR); for (GLenum k : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(A, k, GL_CLAMP_TO_EDGE); cmp(A);
+  glGenTextures(1, &tCas); bindTex(8, tCas, GL_TEXTURE_2D_ARRAY); const GLenum A = GL_TEXTURE_2D_ARRAY; glTexImage3D(A, 0, GL_DEPTH_COMPONENT24, S, S, 4, 0, GL_DEPTH_COMPONENT, GL_UNSIGNED_INT, nullptr); glTexParameteri(A, GL_TEXTURE_MAX_LEVEL, 0); for (GLenum k : {GL_TEXTURE_MIN_FILTER, GL_TEXTURE_MAG_FILTER}) glTexParameteri(A, k, GL_LINEAR); for (GLenum k : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(A, k, GL_CLAMP_TO_EDGE); cmp(A);
   for (int k = 0; k < 3; k++) { glGenFramebuffers(1, &cas[k].f); glBindFramebuffer(GL_FRAMEBUFFER, cas[k].f); glFramebufferTextureLayer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, tCas, 0, k); glDrawBuffer(GL_NONE); glReadBuffer(GL_NONE); }
 }
 void Renderer::initEnv() { // cube map around the aircraft for the reflections

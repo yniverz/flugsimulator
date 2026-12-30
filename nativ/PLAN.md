@@ -158,11 +158,11 @@ Browser reference: build the test page only in the scratchpad, never in the work
 
 ## 9. Effort and risks
 
-- About 170,000 to 200,000 tokens of code. Pure writing is roughly half an hour for Claude; building, comparing and fixing take far longer, realistically several hours over many rounds and probably several compactions.
+- A large port: writing is the smaller part, building, comparing and fixing take far longer, over many rounds.
 - Biggest risks: (1) Windows graphics drivers, untestable here; (2) small behaviour differences in 3,000 dense lines, hence the number comparisons; (3) Apple has marked OpenGL as outdated and could remove it one day. Then only the graphics layer would have to move to Metal.
 - After the port there are two versions. Changes to the browser game do not reach the native ones automatically, except shaders.
 
-## 10. Next step after compaction
+## 10. Next step after a break
 
 1. Read this file.
 2. Check the original: `shasum -a 256 -c nativ/original/original.sha256`.
@@ -322,7 +322,10 @@ Other sources (EASA TCDS IM.A.196, Boeing approach-speed list 2026, Boeing AERO 
 | `core/glass747.cpp` | Boeing displays; `TerrMap` is shared with `glass320.cpp` |
 | `tools/patches_planes.js` | hull shader reads places and colours from `uG[60]`; names in `core/plane.cpp` (`PN`) |
 | `tools/make_planes.js`, `record_cockpit.js`, `head_*.txt` | wrote the Cessna and A320 files once from the original |
+| `tools/cockpit_a320.py` | writes only the lines between `# lining` and `# lining end` in the cockpit of the A320 (window frames and their glass (material 61), walls, ceiling, consoles, seats, glareshield, trim): `python3 tools/cockpit_a320.py flugzeuge/a320.flugzeug`. The rest of that file is edited by hand |
 | `tools/cockpit_b748.js`, `shape_b748.py` | wrote the 747 file: `node tools/cockpit_b748.js .. ck.txt; python3 tools/shape_b748.py flugzeuge/b748.flugzeug ck.txt` |
+| `tools/flightdeck_b748.py` | writes the flight deck of the 747 (lining, window frames, panes, glareshield, consoles, columns, pedals, seats, rear wall) between the marks `# deck begin` and `# deck end` of the plane file, nothing else: `python3 tools/flightdeck_b748.py flugzeuge/b748.flugzeug` |
+| `tools/cabin_c172.py` | writes the cabin of the Cessna (lining, windows with glass, doors, glareshield, floor, pedals, seats, baggage area) between the marks `# cabin` and `# cabin end` of the plane file, nothing else: `python3 tools/cabin_c172.py flugzeuge/c172.flugzeug` |
 
 Tests: `--load <files>` checks plane files, `--export <dir>` writes the built-in ones, `--fly x.bmp plane=<file>` flies one, `--shot x.bmp jet=2 flaps= sb= n1= gear=`, `--reg747` (747 only: landings, take-off, cruise, held keys). `make tests` compares Cessna and A320 with the original as before (engine meshes with tolerance: normals now follow the stretched shape). 240 damaged files went through a build with address and undefined-behaviour checks without a crash.
 Known results: 747 autoland 216 ft/min calm, 324 in a thunderstorm; over 8 gust patterns 227 on average, 323 at worst (`flare 24`, `push .05`). Take-off 1,058 m at 289 t, cruise Mach .857, 10.1 t/h.
@@ -336,6 +339,8 @@ Both are built in (numbers 3 and 4; the order of the first three stays, saved se
 | Where | What |
 |---|---|
 | `tools/shape_bu131.py`, `shape_me262.py` | write the plane files: `python3 tools/shape_bu131.py flugzeuge/bu131.flugzeug`. `head_*.txt` hold the numbers up to `[crash]`: change those and run the script, not the `.flugzeug` file |
+| `tools/outside_bu131.py` | read by `shape_bu131.py`: cowling, skins, struts, wires, propeller and gear of the Bücker. No drawing or photo was at hand; the hinges must stay on the lines of `hinge` |
+| `tools/cockpit_me262.py` | read by `shape_me262.py`: cockpit of the Me 262 (frames, hood, consoles, seat, floor, controls). Fits around the bars and above the wing skin of the outside, which it leaves alone |
 | `tools/plane_kit.py` | hulls with real cockpit openings (one skin whose cross-section stays open at the top), panel with bezels, tubes, plates |
 | `core/gauges.cpp` | `displays dials`: round gauges from `[gauges]`, checked when the file is loaded |
 | `tools/patches_planes.js` | materials 60 to 64 (painted skin with camouflage and lettering, canopy glass, engine pods, wood, leather), `uG` has 72 rows now. Glass covers one of four samples (`gl_SampleMask`), so it needs no sorting; without multisampling it looks solid |
@@ -396,7 +401,7 @@ The user asked for a Eurofighter of the current generation and for what was miss
 
 | Where | What |
 |---|---|
-| `tools/shape_ef2000.py`, `cockpit_ef2000.py`, `head_ef2000.txt` | write the plane file: `python3 tools/shape_ef2000.py flugzeuge/ef2000.flugzeug`. The wing is built from own lofts, because slats and flaperons have the same depth along the whole span |
+| `tools/shape_ef2000.py`, `interior_ef2000.py`, `cockpit_ef2000.py`, `head_ef2000.txt` | write the plane file: `python3 tools/shape_ef2000.py flugzeuge/ef2000.flugzeug`. `interior_ef2000.py`: canopy, sills, tub, seat and glareshield, seen from inside and through the glass from outside; `cockpit_ef2000.py`: panels, controls and what only the pilot sees. The wing is built from own lofts, because slats and flaperons have the same depth along the whole span |
 | `Jet::fighter` | control law: load factor and roll rate, limits of +9/-3 g and 25 degrees, unstable plane (the moment of the air is measured and cancelled, `aeroM`), rolls around the flight path |
 | `Jet::forces` | tables over Mach number (`mach`, `wave`, `clm`, `acm`), thrust after Mattingly, reheat (`ab`), parachute (`chuteOn`, shown through `rev`) |
 | `casOf`, `tasFrom` | shock in front of the pitot tube above Mach 1; below nothing changed |
@@ -500,6 +505,7 @@ Built in as number 6, `id concorde`, in the colours of the invented airline.
 | Where | What |
 |---|---|
 | `tools/shape_concorde.py`, `cockpit_concorde.py`, `head_concorde.txt` | write the plane file: `python3 tools/shape_concorde.py flugzeuge/concorde.flugzeug`. It also prints the wing area of the outline (358.1 m2, published 358.25) |
+| `tools/flightdeck_concorde.py` | lining, window frames, glass and seats. `REAR_EDGE` follows the slanted end of `panes2` in `[paint]`: where an opening reaches past the painted window one sees out, but no light comes in |
 | `flaps nose` (`Plane::droop`) | no flaps: the lever has four places, visor up, visor down, nose 5 degrees, nose 12.5 degrees. So network, displays and autopilot need nothing new |
 | `displays liner` | round gauges from `[gauges]` with light and height calls of an airliner. Both pilots see the same part of the picture, the flight engineer another one |
 | `Jet::forces` | `tdry`, `twet`: thrust over Mach number as a table; `cg`, `cgrate`: fuel is pumped aft while the lift moves back; `gel`: ground effect of a slender delta |
@@ -561,7 +567,39 @@ The user wants to plan a route over radio beacons and the autopilot to fly it as
 
 **Tests:** `make route && build/route [plane] [flight] [v]` flies whole routes in seconds without a world: storm, heights, no ILS, changes on the way, circuit, no copilot and so on. `--route [plane]` does it in the game with keys and knobs. `make panels && build/panels <plane> <out.bmp> page=FPLN` draws the displays without a graphics card. `node server/tools/test_radar.js`. `--net ... flight=<file>`: a player with a plan. `--real`: `to=`, `via=` in the file of views.
 
-## 23. Cirrus at its real height, free camera up to 100,000 ft (user's wish, 2026-12-27)
+## 23. Planes with less detail (user's wish, 2026-12-27)
+
+The user's decision: realism first and no limits, but whatever might cost a slower computer much gets a setting; on is the full detail. *Optionen → Flugzeuge mit allen Details* (`Opt::detail`, in `einstellungen.txt` as `detail=`), on at first. Like the quality it is read when the world is built (`Renderer::init`, `Renderer::full`), so it takes effect after a restart: meshes, light and occlusion are worked out once. The texts and the restart line are in `Ui::secGraphics`.
+
+What off changes. With it on, not one pixel is different from before:
+
+| Where | Off |
+|---|---|
+| `surface.cpp` | edges are cut only from 3 times the length on (engines and wheel wells: 2.5 times), 48 instead of 96 rays per corner; in the browser 4 instead of 6 ms of them per picture |
+| shadow maps of the own plane | drawn with the meshes as they are in the file: the finer cuts change no shadow |
+| light in the cockpit | the light grid of the lowest quality, no contact shadows, so the whole cockpit is drawn once less per picture (`qi` is 0 only while the cockpit is drawn; `cabin_gl.cpp` knows nothing of the setting) |
+| cockpits | knobs and cushions (`knob`, `rbox`) with half as many sides: closed bodies, so no gap can open. Only in `[cockpit]`: what breaks in a crash stays the same |
+| cabin behind the windows | only when a window is at least 6 pixels wide (on: 1.5), further away the painted windows |
+| other planes | the finer meshes only from 500 pixels on (on: 160) |
+| flight deck seen from outside | only when a cockpit window is at least 40 pixels wide (on: 12), other planes 90 (on: 30); bodies below 3 pixels are left out (on: 1.5) |
+
+Click zones, gauges, moving parts, physics and the plane files know nothing of it. It does not depend on the quality: *Niedrig* leaves the finer meshes on, *Hoch* can be used without them. *Niedrig* already has the coarse light, no contact shadows and only painted cabin windows.
+
+Tests: `detail=0` with `--fly`, `--shot` and `--menu`. Triangles and rays were counted with software OpenGL; what it saves on real graphics cards is not measured.
+
+## 24. Looking into the cockpit from outside (user's wish, 2026-12-27)
+
+The painted cockpit windows of the A320, the 747, Concorde and the Cessna are see-through from near by: the hull has holes there, behind them stands the cockpit of the pilot's view where it is, and one can see out on the other side. The canopies of the Me 262 and the Eurofighter were clear before and stay as they are.
+
+- `core/deck.cpp` works out the meshes once per plane, on a thread of its own when somebody first comes close (in the browser at once): the cockpit in one piece without glass and tiny parts, bodies sorted by size; the hull around it as a dark shell; the triangles of the hull that have windows; a seal and a reveal from the skin to the glass of the cockpit around each window. No statement in the plane files is needed. Nothing is bent to fit: painted windows and cockpit have to agree in the plane file (`pane1` to `pane3`). Only what lies outside the skin is laid under it, and the Cessna's cabin is drawn at 92 % of its width. The pilot's view does not know any of this.
+- `core/deck_gl.cpp` decides when and how much is drawn, `tools/patches_deck.js` has the shaders: `dko` (cockpit; without discard, so the hull in front saves the shading) and `dkg` (shell and glass). `uDk` in the hull shader cuts the holes; at 0 the old picture comes out.
+- When: a window at least 12 pixels wide for the own plane, 30 for others and parked ones, never in the lowest quality, and only when a window faces the camera. From there to twice the width the glass changes from the painted look to real glass, and within a second after the meshes are ready.
+- Light: daylight through the panes, from the light grid of the pilot's view for the own plane, for others from the size of each pane as seen from the place; for them no light is ever computed. From 40 pixels on the own plane gets the shadow map of the cockpit (layer 3 of the cascades, unused from outside); below that and for other planes the sun is followed back to the pane it comes through. At night the panel lights, the light strips and the dome light as they are switched. The displays show what the pilot saw last; those of other planes are the ones of the own plane of the same type or the start picture, half as bright and only at night.
+- Glass: 72 % of the light goes through a pane of an airliner, 88 % in the Cessna; the sky is mirrored on flat panes instead of the round hull.
+
+Tests: `--shot` with `cx=` ... and `decklog=1` writes pixels, triangles and light for each plane drawn; `deck=0` keeps the painted windows. State, checks, costs: `handover/cockpit_windows_from_outside.md`.
+
+## 25. Cirrus at its real height, free camera up to 100,000 ft (user's wish, 2026-12-27)
 
 **Before:** the cirrus was a picture in the sky shader that always stayed 8 km above the camera (18 km up for an A320, 25 km for the Concorde). Nobody could reach it or look down on it.
 

@@ -200,6 +200,11 @@ colour2 .80 .30 .02
 title NORDHAVEN
 registration D-ANHV
 
+[cabin]                 # seen from outside through the windows (without this section they are only painted)
+colour .045 .060 .105   # seats
+deck main -12.45 12.95 floor=-.31 ceil=1.87 wall=.10 bins=.50        # z from, to; floor, ceiling, lining this far inside the hull, depth of the lockers
+seats main -11.2 11.2 at=-1.16,3,1.16,3 every=1.5 shift=.25 back=1.03 width=.455  # z from, to; blocks: middle x, seats; one row per so many windows, place between two windows
+
 [crash]                 # part, hangs on, centre, half size, mass, speed in m/s at which it breaks off
 radius 1.9
 shatter 26

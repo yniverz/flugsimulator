@@ -1,5 +1,6 @@
 #include "renderer.h"
 #include "traffic.h"
+#include <algorithm>
 // drawing of cars, headlights, bridges and street lamps
 static struct { GMesh m; GLuint ib; std::vector<float> dv, ds; int nv, ns; } CM[NCAR]; static GLuint vBm, bBm; static std::vector<float> dBm; static int nBm;
 void Renderer::initCars() {

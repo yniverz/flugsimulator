@@ -15,7 +15,7 @@ OBJ     := $(CORE:core/%.cpp=build/mac/%.o) build/mac/main.o build/mac/platnet.o
 APP     := build/Flugsimulator.app
 BIN     := $(APP)/Contents/MacOS/Flugsimulator
 mac: $(BIN)
-build/gen/shaders_gen.h: tools/pack.js tools/pack_shaders.js tools/patches.js tools/patches_planes.js tools/patches_real.js $(wildcard ../quellcode/js/*.js)
+build/gen/shaders_gen.h: tools/pack.js tools/pack_shaders.js tools/patches.js tools/patches_planes.js tools/patches_cabin.js tools/patches_deck.js tools/patches_surface.js tools/patches_flex.js tools/patches_real.js $(wildcard ../quellcode/js/*.js)
 	@mkdir -p build/gen; node tools/pack_shaders.js "$(CURDIR)/.." $@
 build/gen/planes_gen.h: tools/pack.js tools/pack_planes.js $(PLANES)
 	@mkdir -p build/gen; node tools/pack_planes.js $@ $(PLANES)
@@ -49,13 +49,15 @@ build/linux/platnet.o: platform/linux/net.cpp core/platform.h
 build/linux/flugsimulator: $(CORE:core/%.cpp=build/linux/%.o) build/linux/main.o build/linux/platnet.o
 	@clang++ $^ -Wl,--gc-sections -s -lGL -lX11 -lfreetype -lfontconfig -ldl -lpthread -o $@; echo "$@: $$(stat -c %s $@) bytes"
 # make server  ../server/traffic.wasm: the planes of the computer for the multiplayer server; needs clang, lld, wasi-libc and libc++ for wasm32 (Debian, Ubuntu: wasi-libc libc++-18-dev-wasm32 libc++abi-18-dev-wasm32 libclang-rt-18-dev-wasm32)
-SRVSRC  := $(addprefix core/,airtraffic.cpp wire.cpp world.cpp physics.cpp plane.cpp models.cpp math.cpp unpack.cpp cockpits.cpp meshbuilder.cpp atmo.cpp program.cpp)
-SRVALL  := platform/server/traffic.cpp $(SRVSRC) $(addprefix core/,airtraffic.h wire.h world.h physics.h plane.h models.h cockpits.h math.h) $(PLANES)
+SRVSRC  := $(addprefix core/,airtraffic.cpp wire.cpp world.cpp physics.cpp flex.cpp plane.cpp models.cpp math.cpp unpack.cpp cockpits.cpp meshbuilder.cpp atmo.cpp program.cpp)
+SRVALL  := platform/server/traffic.cpp $(SRVSRC) $(addprefix core/,airtraffic.h wire.h world.h physics.h flex.h plane.h models.h cockpits.h math.h) $(PLANES)
 server: ../server/traffic.wasm
 server-check:
 	@node tools/server_sum.js ../server/traffic.src $(SRVALL)
-../server/traffic.wasm: platform/server/traffic.cpp $(SRVSRC) $(HDR)
-	@clang++ --target=wasm32-wasi -mexec-model=reactor -std=c++20 -Oz -flto -fno-exceptions -fno-rtti -ffp-contract=off -ffunction-sections -fdata-sections -Wall -Wno-misleading-indentation -Wno-parentheses platform/server/traffic.cpp $(SRVSRC) -Wl,--gc-sections -Wl,--strip-all -Wl,-z,stack-size=1048576 -o $@; node tools/server_sum.js ../server/traffic.src write $(SRVALL); echo "$@: $$(wc -c < $@ | tr -d ' ') bytes"
+build/gen/planes_flight.h: tools/pack.js tools/pack_planes.js $(PLANES)
+	@mkdir -p build/gen; node tools/pack_planes.js $@ flight $(PLANES)
+../server/traffic.wasm: platform/server/traffic.cpp $(SRVSRC) $(HDR) build/gen/planes_flight.h
+	@clang++ -DFLIGHT_ONLY --target=wasm32-wasi -mexec-model=reactor -std=c++20 -Oz -flto -fno-exceptions -fno-rtti -ffp-contract=off -ffunction-sections -fdata-sections -Wall -Wno-misleading-indentation -Wno-parentheses platform/server/traffic.cpp $(SRVSRC) -Wl,--gc-sections -Wl,--strip-all -Wl,-z,stack-size=1048576 -o $@ && node tools/server_sum.js ../server/traffic.src write $(SRVALL) && echo "$@: $$(wc -c < $@ | tr -d ' ') bytes"
 # make web     build/web/Flugsimulator-Browser.html: the same core as WebAssembly in one page; needs Emscripten 3.1.6 or later (Debian, Ubuntu: emscripten)
 web: build/web/Flugsimulator-Browser.html
 # -fno-slp-vectorize, -vectorize-slp=false: with -msimd128 the clang of Emscripten 3.1.6 moves reads behind writes in this pass (MapView::zoom then saw the new scale twice and forgot the mouse)

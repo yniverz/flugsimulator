@@ -1,5 +1,6 @@
 #include "plane.h"
 #include "world.h"
+#include <algorithm>
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
@@ -30,7 +31,7 @@ void Aircraft::reset(const StartState &o) {
   ctl.pitch = ctl.roll = ctl.yaw = 0; ctl.throttle = o.throttle; ctl.trim = o.trim; ctl.flaps = fl; ctl.brake = 0; ctl.park = o.park;
   flapPos = K().flapStops[fl]; gearPos = 1; gearDown = true; engineOn = true; starter = 0; Om = (o.rpm ? o.rpm : o.speed > 10 ? pl->pp.rpmfly : pl->pp.rpmidle) * PI / 30;
   eps = 0; crashed.clear(); for (int i = 0; i < 5; i++) comp[i] = wheelW[i] = wheelA[i] = 0; airTime = o.speed > 10 ? 10 : 0; landing = landEvt = {}; stall = buffet = 0; G = 1; ay = 0; gSm = 1; aySm = 0; propAng = 0; power = 0; thrust = 0; scrape = 0;
-  tas = ias = o.speed; alpha = beta = 0; onGround = o.speed < 10; skid = 0; maxG = 1; surf = {}; accB = {0, 9.81, 0}; t = 0; agl = jsMax(0, pos.y - jsMax(env->height(pos.x, pos.z), 0) - K().hgt); derive();
+  tas = ias = o.speed; alpha = beta = 0; onGround = o.speed < 10; skid = 0; maxG = 1; surf = {}; accB = {0, 9.81, 0}; t = 0; { const FlexS f; std::copy_n(f.up, 2, flex.up); flex.set = false; for (auto &n : flex.nod) n[0] = n[1] = 0; for (auto &n : flex.nodV) n[0] = n[1] = 0; } agl = jsMax(0, pos.y - jsMax(env->height(pos.x, pos.z), 0) - K().hgt); derive();
 }
 static constexpr double CNF = .005; // hull and wings brake a flat spin
 static constexpr double CPS = .08; // where the flow tears off the lift moves back by this part of the chord: the nose drops
@@ -87,11 +88,11 @@ void Aircraft::step(double dt) {
   }
   // integration
   V3 acc = F * (1 / m); accB = R3::tmul(R, {acc.x, acc.y + 9.80665, acc.z}); G = accB.y / 9.80665; ay = accB.x / 9.80665; gSm += (G - gSm) * dt * 6; aySm += (ay - aySm) * dt * 3; if (airTime > 1) maxG = jsMax(maxG, std::fabs(gSm));
-  vel = V::mad(vel, acc, dt); pos = V::mad(pos, vel, dt); double Lm = -Mo.z, Mm = Mo.x, Nm = -Mo.y, p0 = om.x, q0 = om.y, r0 = om.z;
+  vel = V::mad(vel, acc, dt); pos = V::mad(pos, vel, dt); const double rollWas = om.x; double Lm = -Mo.z, Mm = Mo.x, Nm = -Mo.y, p0 = om.x, q0 = om.y, r0 = om.z;
   p0 += (Lm + (K.Iyy - K.Izz) * q0 * r0) / K.Ixx * dt; q0 += (Mm + (K.Izz - K.Ixx) * p0 * r0) / K.Iyy * dt; r0 += (Nm + (K.Ixx - K.Iyy) * p0 * q0) / K.Izz * dt; om = {p0, q0, r0};
   V3 o{q0, -r0, -p0}; double ol = V::len(o); if (ol > 1e-9) this->q = Q::norm(Q::mul(this->q, Q::axis(o * (1 / ol), ol * dt)));
   if (gSm > K.gMax || gSm < K.gMin) return crash("Strukturversagen durch zu hohe Lastvielfache."); if (ias > K.vmax * KT) return crash("Strukturversagen: Höchstgeschwindigkeit weit überschritten.");
-  derive();
+  derive(); if (pl->flex.on) flexStep(*this, dt, rho, (om.x - rollWas) / dt);
 }
 Load Aircraft::forces(double dt, const Flow &fl_) {
   const auto [u, v, w, p, q, r, rho, Vt, qb, agl] = fl_; Ctl &c = ctl; auto &sf = surf; const ACType &AC = pl->ac; const PropP &P = pl->pp;
@@ -139,7 +140,7 @@ double vmoAt(const Plane &p, double ft) { const JetP &J = p.jp; return J.nVmo > 
 // ============================================================================ jets
 void Jet::reset(const StartState &o) {
   for (double &x : n1) x = 20; rev = revT = sb = sbPos = gsp = 0; abrk = 1; abrkOn = false; trimI = fbI = 0; gRef = phRef = thRef = NIL; apc = {}; floor = protA = false; dIas = 0; ip = NIL; CL = ff = 0; egt = 400; abP = rI = relT = 0; ab = aeroM = machN = 0; cgx = NIL; chuteOn = false;
-  Aircraft::reset(o); if (o.trim) trimI = -.035 - o.trim * .16; if (o.n1) for (double &x : n1) x = o.n1; else if (o.speed > 20) for (double &x : n1) x = 55; Om = 0; if (!o.gear) { gearPos = 0; gearDown = false; } air = o.speed > 20 ? 1 : 0;
+  Aircraft::reset(o); if (o.vs && o.speed > 20) { ias = casOf(o.speed, pos.y); eps = NIL; } /* on the final: otherwise the autothrust takes the first right reading for a sudden loss of speed, and the tail pushes the nose down until the air behind the wing flows downwards */ if (o.trim) trimI = -.035 - o.trim * .16; if (o.n1) for (double &x : n1) x = o.n1; else if (o.speed > 20) for (double &x : n1) x = 55; Om = 0; if (!o.gear) { gearPos = 0; gearDown = false; } air = o.speed > 20 ? 1 : 0;
 }
 double Jet::aMax() const { return tabN(pl->ac.nFlap, pl->ac.flapStops, pl->jp.amax, flapPos) * DEG; }
 AfSpeeds Jet::speeds() const {
@@ -203,8 +204,8 @@ Load Jet::forces(double dt, const Flow &f_) {
   const auto [u, v, w, p, q, r, rho, Vt, qb, agl] = f_; Ctl &c = ctl; auto &sf = surf; const ACType &K = pl->ac; const JetP &J = pl->jp; machN = Vt / sound(pos.y); control(dt, Vt, qb, p, q, r, G);
   flapPos = mv(flapPos, K.flapStops[c.flaps], K.flapRate * dt); if (onGround) gearDown = true; gearPos = clamp(gearPos + (gearDown ? dt : -dt) / J.geartime, 0, 1); dIas += ((ias - (nil(ip) ? ias : ip)) / dt - dIas) * dt * 1.2; ip = ias;
   // ground spoilers, autobrake
-  const bool td = onGround && gnd >= 2 && gs > 10, spool = c.throttle < .06 || rev > 0; if (td && spool && landing && t - landing.t < 60) gspArm = true; if (c.throttle > .2 || (!onGround && airTime > 4) || gs < 8) gspArm = false; gsp = mv(gsp, gspArm ? 1 : 0, 1.6 * dt); sbPos = mv(sbPos, onGround ? 0 : c.flaps == K.nFlap - 1 && !J.sbfull ? 0 : clamp(sb, 0, 1), .8 * dt);
-  abrkOn = gspArm && abrk > 0 && c.brake < .3 && gs > 3 && !(J.law > 0 && pitch > 4) /* first the nose comes down */; if (abrkOn) { const double WANT[] = {0, J.brakelo, J.brakemed}; const double dec = -accB.z * -1; abP = clamp(abP + (WANT[abrk] - dec) * dt * .35, 0, .8); c.abr = abP; } else { abP = 0; c.abr = 0; }
+  const bool td = onGround && gnd >= 2 && gs > 10, spool = c.throttle < .06 || rev > 0; if (td && spool && landing && t - landing.t < 60) gspArm = true; const bool own = pl->autobrake(), rto = own && td && spool && !(landing && t - landing.t < 60); if (rto && gs > 37) gspArm = true; /* take-off broken off above 72 kt: spoilers and autobrake as after a landing */ if (c.throttle > .2 || (!onGround && airTime > 4) || gs < 8) gspArm = false; gsp = mv(gsp, gspArm ? 1 : 0, 1.6 * dt); sbPos = mv(sbPos, onGround ? 0 : c.flaps == K.nFlap - 1 && !J.sbfull ? 0 : clamp(sb, 0, 1), .8 * dt);
+  abrkOn = ((gspArm && gs > 3) || (own && abrkOn && onGround && spool)) /* brakes to a full stop and holds, until thrust or the pedals switch it off; planes without a real autobrake are only slowed down to 8 m/s */ && abrk > 0 && c.brake < .3 && !(J.law > 0 && pitch > 4) /* first the nose comes down */; if (abrkOn) { const double WANT[] = {0, J.brakelo, rto ? 9 : J.brakemed}; /* MAX: all there is */ const double dec = -accB.z * -1; abP = clamp(abP + (WANT[abrk] - dec) * dt * .35, 0, .8); c.abr = abP; } else { abP = 0; c.abr = 0; }
   // engines
   if (J.chute > 0) { if (onGround && c.rev > .05 && c.throttle < .05 && gs > 15) chuteOn = true; if (!onGround || gs < 6 || c.throttle > .3) chuteOn = false; }
   const bool run = engineOn && fuel > 0, revOn = J.chute > 0 ? chuteOn : onGround && c.rev > .05 && c.throttle < .05; rev = mv(rev, revOn ? 1 : 0, (J.chute > 0 ? 1.2 : .6) * dt); const Isa atm = isa(pos.y); const double M = Vt / std::sqrt(1.4 * 287.05 * atm.T), th = std::sqrt(atm.T / 288.15), dl = atm.p / 101325, idle = onGround ? J.idle : J.idleair + J.idleapp * smooth(5, 20, flapPos);
@@ -223,15 +224,16 @@ Load Jet::forces(double dt, const Flow &f_) {
   if (J.cgrate > 0 && J.nMach) { const double to = tabN(J.nMach, J.mach, J.cg, M); cgx = nil(cgx) ? to : mv(cgx, to, J.cgrate * dt); } // the flight engineer pumps fuel aft while the lift moves back
   // wing in strips, slats move the stall
   const double hb = 16 * jsMax(agl + J.geh, 1) / K.b, ge = hb * hb / (1 + hb * hb), fl = flapPos, dF = tabN(K.nFlap, K.flapStops, J.dcl, fl), cdF = tabN(K.nFlap, K.flapStops, J.dcd, fl), aS = tabN(K.nFlap, K.flapStops, J.astall, fl) * DEG; const int NS = 12; double CLs = 0, st0 = 0, stT = 0, wT = 0; /* the same for the outer wing, where the ailerons are */ const double sw = (J.tear > 0 ? J.tear : 1.3) * DEG, un = (J.drop > 0 ? J.drop : .5) * DEG * smooth(0, .2, torn()), us[2] = {un * wander(0), un * wander(1)}; const int nM = J.nMach; const double kd = PI * K.e * K.AR, wx = nM ? J.wx - tabN(nM, J.mach, J.acm, M) + (J.cgrate > 0 ? cgx : 0) : J.wx, aM = nM ? J.lift * tabN(nM, J.mach, J.clm, M) : 0, kM = nM ? jsMax(1 / kd, lerp(1 / kd, 1 / aM, smooth(1, 1.25, M))) : 0; // no suction at the leading edge faster than sound
+  const FlexP &fx = pl->flex; double bend[2] = {}; // load of each wing, weighed with how far it bends there: flex.cpp
   for (int i = 0; i < NS; i++) {
     const double eta = (i + .5) / NS * 2 - 1, ae = std::fabs(eta), y = eta * K.b / 2, Si = K.S / NS * std::sqrt(1 - eta * eta) / .7868, z = J.wz, ui = u + q * z - r * y, wi = w + p * y, V2 = ui * ui + wi * wi; if (V2 < 1) continue; const double af = std::atan2(wi, ui), al = af + (J.inc - J.wash * ae) * DEG; const bool flp = ae < J.flapspan; const double dc = flp ? dF : 0, a = nM ? aM : J.lift * (1 + .25 * M * M);
     const double s = clamp(1 / (1 + std::exp(-(al - aS + us[eta > 0]) / sw)) + 1 / (1 + std::exp((al + 12 * DEG) / (1.3 * DEG))), 0, 1); double cl = (1 - s) * (a * al + dc + (nM ? J.vort * std::sin(al) * std::fabs(std::sin(al)) * std::cos(al) : 0) /* vortex above a delta wing */) + s * (1.0 * std::sin(2 * al) + dc * .4 * std::cos(al)); if (flp) cl = cl * (1 - J.spl * gsp) - J.sbl * sbPos; cl *= 1 + (J.gel > 0 ? J.gel : .06) * (1 - ge);
-    const double cd = J.cd0 + (nM ? cl * cl * kM : cl * cl / kd) * ge + (flp ? cdF * 1.25 : 0) + s * 1.7 * sq(std::sin(af)) + (flp ? J.sbd * sbPos + J.spd * gsp : 0), qs = .5 * rho * V2 * Si, ca = std::cos(af), sa = std::sin(af); l.add(qs * (cl * sa - cd * ca), 0, qs * (-cl * ca - cd * sa), wx - s * CPS * K.c, y, z * .5); l.M -= qs * K.c * (J.cmw + (flp ? dF * J.cmf : 0)); CLs += cl * Si / K.S; st0 += s * Si / K.S; if (!flp) { stT += s * Si; wT += Si; }
+    const double cd = J.cd0 + (nM ? cl * cl * kM : cl * cl / kd) * ge + (flp ? cdF * 1.25 : 0) + s * 1.7 * sq(std::sin(af)) + (flp ? J.sbd * sbPos + J.spd * gsp : 0), qs = .5 * rho * V2 * Si, ca = std::cos(af), sa = std::sin(af); l.add(qs * (cl * sa - cd * ca), 0, qs * (-cl * ca - cd * sa), wx - s * CPS * K.c, y, z * .5); l.M -= qs * K.c * (J.cmw + (flp ? dF * J.cmf : 0)); CLs += cl * Si / K.S; st0 += s * Si / K.S; if (fx.on) bend[eta > 0] += qs * (cl * ca + cd * sa) * flexShape((std::fabs(y) - fx.x0) / (fx.x1 - fx.x0)); if (!flp) { stT += s * Si; wT += Si; }
   }
   CL = CLs; stall = st0; const double B = clamp(beta, -.5, .5);
   const double CDp = J.cdp + J.cdgear * gearPos + .5 * sq(std::sin(beta)) + (M > J.mdd ? J.mdk * std::pow(M - J.mdd, 3) : 0) + (nM ? tabN(nM, J.mach, J.wave, M) : 0) + (run ? 0 : .003); l.X -= qb * K.S * CDp * (Vt > .1 ? u / Vt : 0); l.Z -= .5 * rho * w * std::fabs(w) * J.dragz; l.Y -= qb * K.S * J.cyb * B + .5 * rho * v * std::fabs(v) * J.dragy;
-  l.M += qb * K.S * K.c * J.cma * clamp(alpha, -.35, .35); l.N -= qb * K.S * K.b * J.cnb * B; l.L -= qb * K.S * K.b * (J.clb + J.clbl * CLs) * B; const double sa = wT > 0 ? stT / wT : st0; /* ailerons in torn-off flow turn little and drag a lot */ l.L += qb * K.S * K.b * J.ailk * (1 - .75 * sa) * sf.ail; l.N -= qb * K.S * K.b * (J.adverse + .06 * J.ailk * sa) * sf.ail; l.N -= .5 * rho * r * std::fabs(r) * J.dampr; l.M -= .5 * rho * q * std::fabs(q) * J.dampq; l.N -= CNF * rho * std::fabs(w) * r * K.S * sq(K.b);
-  eps += (J.epsk * CLs * (.45 + .55 * ge) - eps) * clamp(dt * jsMax(Vt, 5) / J.epsl, 0, 1);
+  l.M += qb * K.S * K.c * J.cma * clamp(alpha, -.35, .35); l.N -= qb * K.S * K.b * J.cnb * B; l.L -= qb * K.S * K.b * (J.clb + J.clbl * CLs) * B; const double sa = wT > 0 ? stT / wT : st0; /* ailerons in torn-off flow turn little and drag a lot */ l.L += qb * K.S * K.b * J.ailk * (1 - .75 * sa) * sf.ail; if (fx.on) { const double u = qb * K.S * K.b * J.ailk * (1 - .75 * sa) * sf.ail / (2 * jsMax(fx.ail, 1)) * flexShape((fx.ail - fx.x0) / (fx.x1 - fx.x0)), m = fx.liftM * 9.80665 * fx.norm; flex.lift[0] = (bend[0] + u) / m; flex.lift[1] = (bend[1] - u) / m; } l.N -= qb * K.S * K.b * (J.adverse + .06 * J.ailk * sa) * sf.ail; l.N -= .5 * rho * r * std::fabs(r) * J.dampr; l.M -= .5 * rho * q * std::fabs(q) * J.dampq; l.N -= CNF * rho * std::fabs(w) * r * K.S * sq(K.b);
+  if (nil(eps)) eps = J.epsk * CLs * (.45 + .55 * ge); eps += (J.epsk * CLs * (.45 + .55 * ge) - eps) * clamp(dt * jsMax(Vt, 5) / J.epsl, 0, 1);
   { const double x = -J.xt, ww = w - q * x, V2 = u * u + ww * ww, at = std::atan2(ww, jsMax(u, 1)) - eps - J.it * DEG + trimI + J.tau * sf.ele - (J.cana ? J.cana * clamp(alpha, -.2, .6) : 0) /* foreplanes turn into the wind */, cl = 1.2 * std::tanh(J.clt * at / 1.2), qs = .5 * rho * V2 * J.st * .95; l.add(-qs * (.009 + .06 * cl * cl), 0, -qs * cl, x, 0, -J.tz); }
   { const double x = -J.xf, z = -J.zf, vv = v + r * x - p * z, wf = .35 * w * w, V2 = u * u + vv * vv + wf, bt = std::atan2(vv, jsMax(std::sqrt(u * u + wf), 1)) + J.tauf * sf.rud, cl = 1.1 * std::tanh(J.clf * bt / 1.1), qs = .5 * rho * V2 * J.sf; l.add(-qs * .05 * cl * cl, -qs * cl, 0, x, 0, z); }
   if (J.elp) { const double k = qb * K.S * lerp(1, .5, smooth(.9, 1.4, M)) * sf.ele; l.M += k * K.c * J.elp; l.Z += k * J.elz; } if (J.chute > 0) l.X -= qb * J.chute * smooth(.2, 1, rev); aeroM = l.M - pitchPower(qb, M) * sf.ele;

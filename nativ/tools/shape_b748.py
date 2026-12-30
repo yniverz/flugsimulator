@@ -332,7 +332,7 @@ title NORDHAVEN
 registration D-ABNH
 windows .508 .99 .137 .194         # distance, height, half width, half height
 windowrow -34 24.3 .10            # from, to, corner radius
-upperwindows 3.64 -26.2 -9.7 1      # upper deck: height, from, to, 1 = on
+upperwindows 3.64 -26.32 -9.7 1     # upper deck: height, from, to, 1 = on
 doors .56 .965 .97 1.02              # half width, half height, height of the middle, height of the small window
 doorz -26.2 -12.8 -1 10.6
 doorz2 25.1 10000 -20.43 3.66        # fifth door, spare, door of the upper deck: z and height
@@ -378,6 +378,13 @@ pylon -7.6 2.2 1.25 1.85
 engfar 130
 panelcolour .205 .182 .150 1        # brown-grey Boeing panels, dark frames
 plasticcolour .125 .112 .095 1
+
+[cabin]                 # seen from outside through the windows (without this section they are only painted)
+colour .050 .052 .095   # seats
+deck main -34 26 floor=.005 ceil=2.45 wall=.15 bins=.62 centre=.85   # z from, to; floor, ceiling, lining this far inside the hull, depth of the lockers, half width of those in the middle
+deck upper -28.1 -8.6 floor=2.695 ceil=4.78 wall=.12 bins=.42
+seats main -31.5 24.5 at=-2.33,3,0,4,2.33,3 every=1.5 shift=.25 back=.93 width=.47   # z from, to; blocks: middle x, seats; one row per so many windows, place between two windows
+seats upper -25.5 -9.4 at=-1.28,2,1.28,2 every=2 shift=0 back=.93 width=.56
 
 [crash]                 # part, hangs on, centre, half size, mass, speed in m/s at which it breaks off
 radius 3.2
