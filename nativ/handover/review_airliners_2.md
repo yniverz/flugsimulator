@@ -78,10 +78,10 @@ How to see things. `C` = `build/linux/flugsimulator --fly x.bmp type=T scen=2 ca
 ## 4. Not looked at, or not enough
 
 - Real graphics card, macOS, Windows, browser in play (it builds, 6.0 MB).
-- Flicker, crawling and wobble in motion: only still pictures and a few series.
-- Strobes: never caught in a still picture. Heat haze, turn-off light beams, shadow of the lamps: not judged.
+- Flicker, crawling and wobble in motion: only still pictures and a few series. **Looked at since:** four series of five pictures with the head or the camera moved by one to two pixels (both airliners outside and in the cockpit): no more than 61 single pixels of 540,000 leave the range of their neighbours in the pictures before and after, the same as before the joints and rivets.
+- Strobes: never caught in a still picture. Heat haze, turn-off light beams, shadow of the lamps: not judged. **Done since:** strobes and beacons had one clock and one rhythm for all; now Airbus flashes twice, Boeing once, the beacons on their own. The switch of the turn-off lights had no effect outside; now two beams. Heat haze: right place and strength, edges seen through it are frayed.
 - Whole flight by hand with every phase; only take-off run, hands-off climb, automatic approach and landing. Wing in turbulence only inside cloud, touchdown sequence only for the A320, doors and gear of the 747 in travel only at .3, .6 and .9.
-- Reversers in travel (only fully open). Cabin from inside: no camera goes there in play.
+- Reversers in travel (only fully open). **Looked at since** at .15, .4 and .75: right on both. Touchdown of the 747 from close outside: rear wheels of the wing gear first, then the body gear, bogies turn level within half a second, nose wheel last, wings sink by 1.5 m; tyre smoke was missing and is there now. Cabin from inside: no camera goes there in play.
 - Multiplayer, crash in play; `pieces=1.7` was looked at from one side.
 - `q=2` only for two pictures; clouds only once.
 

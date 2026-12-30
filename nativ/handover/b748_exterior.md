@@ -67,6 +67,12 @@ After merging, `server/traffic.wasm` has to be rebuilt as after every change of 
 - `[start]`: trimmed for the final approach (`jetFinalTrim`), 153 kt.
 - 1,052,802 triangles (1,038,442 before), 463,762 of them outside.
 
+### Last round
+- Joints and rivets of the hull (`skinframes` and following in `[paint]`, FORMAT.md): lap joints .5 m below and above the main deck windows and above and below those of the upper deck as in `b747_low_sun_dark_sky_1`; butt joints at the places of the old `seams`, moved onto frames, and four more from knowledge.
+- Type name behind the first door, static ports in a broken red ring, screwed access panels (places from knowledge), plates on the forward cargo door, strips on the radome, drain holes, last letters of the registration on the nose gear doors, registration below the left wing, warnings low on the cowls (`b747_engine_nozzle_2`).
+- The airline's name stood in the second door: 0.9 m further forward now.
+- Tyre smoke at touchdown, turn-off lights, single white flash: engine, for both airliners.
+
 ## 2. Findings of the independent review for the 747
 1. "The two body gear legs end in a grey collar on a closed belly; no well, no opening, no door." **Done** (openings, well, doors).
 2. "Thrust reverser open shows only a plain light band and a black gap; real ones show cascade grids." **Done**, seen in the game.
@@ -125,8 +131,7 @@ Side struts from the collar up and outwards, one drag stay in front with a small
 - Grey belly begins at y -1.4.
 
 ## 4. Not yet corrected, in priority order
-4. **Lettering and rivets**: type name below the windows, small notices, rows of rivets close up.
-5. **Small things on belly and cowl**: writing and notices, latch lines of the cowl, drain mast. Place of the rear cargo door, the bulk door and the covers below is by what is known of the type, not measured; the front cargo door is measured (`b747_low_sun_dark_sky_1`: z -23.45 to -20.75, y -2.4 to -.2).
+5. **Small things on belly and cowl**: latch lines of the cowl, drain mast. Place of the rear cargo door, the bulk door and the covers below is by what is known of the type, not measured; the front cargo door is measured (`b747_low_sun_dark_sky_1`: z -23.45 to -20.75, y -2.4 to -.2).
 8. **Blanked windows** beside the doors: no statement for it in `[paint]` yet.
 9. **Small parts of the gear**: pressure lines with blue clips, notices, box on the front of the wing gear leg.
 11. **Nose gear of the 747-8**: no close photo. Taxi and turn-off lights, door shapes, steering jacks to be checked.
@@ -134,7 +139,7 @@ Side struts from the collar up and outwards, one drag stay in front with a small
 15. **Tread and side wall**: about six grooves in the photos, four in the shader; lettering on the side wall.
 
 16. **Rear edge of the third cockpit window** (`pane3`): bends by at most 12 mm in its middle (worked out from the skin). The painted panes are straight in the chart angle / height, not on the curved skin; a corner more does not help because it would have to point inwards. Needs the panes in their own plane in shader, `glazed()`, `OPEN()` and `windowAt` together. The same rule makes 30 mm at the upper and 44 mm at the lower edge of the windscreen.
-17. **Panel lines at a grazing angle**: strips 1 to 1.6 cm wide still break up from far away.
+17. **Panel lines at a grazing angle**: the joints of the hull no longer do (they are worked out in the shader); the strips 1 to 1.6 cm wide of doors, covers and fairing still can from far away.
 
 Stays a guess: size and packing of the wells, angle by which the gear axis is turned (18 degrees; between 10 and 25 fit the photo), path of the folding links, chord share of the flaps (inner .765, outer .705), how far they travel, cascades, everything inside the wing opening.
 

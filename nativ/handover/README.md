@@ -35,22 +35,28 @@ For all planes: light in the cockpit (the hull keeps the sun out except through 
 
 ## Open work
 ### Airliners (the focus)
-The faults of the second review are done; what happened to each is written behind it in `review_airliners_2.md`. The lists of what still differs from the real aircraft: `a320.md` section 3, `b748_flightdeck.md` "Still open", `b748_exterior.md` section 4. Most visible: rivets and skin joints of the hulls close up, the A320's exhaust nozzle and pylon in detail, small lettering outside, the rear parts of both flight decks (guesses, no photo).
+The faults of the second review are done; what happened to each is written behind it in `review_airliners_2.md`. The lists of what still differs from the real aircraft: `a320.md` section 3, `b748_flightdeck.md` "Still open", `b748_exterior.md` section 4. Most visible, in this order:
+1. The rear parts of both flight decks are guesses (no photo): rear wall, door, lockers, third and fourth seat.
+2. Joints and rivets exist on the hulls only; wings, fins and tailplanes have fewer joints than the real ones and no rivets.
+3. Places of the access panels and of the butt joints behind the wings come from knowledge of the type, not from a photo.
+4. Hands off, the 747-8 stays on the glide path for about 80 s only: with the autothrust holding the speed every small error in trim grows (more thrust lifts the nose). The real one has the same tendency; how strong it is there is not known.
+5. The jet of hot air frays the edges of what is seen through it (wheels behind the engine).
+6. Lamps of the flight decks throw no shadows; landing and turn-off lights neither.
 
 ### Other planes, for later
 - **Bücker:** fuel is shown nowhere (the real plane has no gauge; the rod on the tank is modelled but fixed: needs a `fuel` channel for `[move]`; the owner wants it). Full brakes with the stick free nose it over from 10 m/s (brake force is the same for all planes: add a strength per plane; the owner wants it). Upper wing centre shows a hard colour edge from the cockpit light. Tail position light: no photo shows one. Side walls are guesses.
 - **Me 262:** camouflage mottle needs shader support (separate soft spots of 10 to 25 cm); guide vanes look black, real ones are brass.
 - **Eurofighter:** wing height, foreplane droop, main gear doors and wells, landing lamps on the main legs, nozzles open at idle, reheat drawn as hard discs, canopy mirrors show grey. Main wheel wells of Eurofighter and Concorde are painted areas, because `[move]` hides the doors when the gear is up.
 - **Concorde, Cessna:** see their notes. Cessna: gear legs and strut end in flat caps.
+- **Me 262 and Concorde, start on the final approach:** not trimmed. Hands off the Me 262 pulls up to 29 degrees within 10 s, Concorde climbs after 20 s. The cure is `finalPit`, `finalVs`, `jetFinalTrim`, `finalThr`, `finalN1` in `[start]`, as done for the 747-8.
+- **Autobrake:** Concorde had none, for the Eurofighter none is known. Both files still have `brakelo` and `brakemed`, so they are slowed down to 8 m/s after a landing as they always were in the game. Setting both to 0 takes it away.
 
 ### Not tested anywhere
-Frame rate and look on a real graphics card (everything was developed with software drawing); macOS and Windows; the browser version in play (it builds and starts); multiplayer with the new looks.
+Frame rate and look on a real graphics card (everything was developed with software drawing); macOS and Windows in play (the Windows version builds here, the macOS version only on the build service); the browser version in play (it builds); multiplayer with the new looks.
 
 ## Next steps
-1. A last look at both airliners after the latest changes (list of what was not looked at: `review_airliners_2.md`, section 4).
-2. Final checks for all seven planes: scripts reproduce the plane files, `--load`, `--check`, `functest.sh`, `make server-check`, checksums of the originals, browser version builds.
-3. Pull request; watch its checks; phone the owner.
-4. Later: the other five planes, the check on the owner's computer, contrails.
+1. Pull request; watch its checks; phone the owner. The last look at both airliners and the final checks are done: `final_checks.md`.
+2. Later: the check on the owner's computer, the other five planes, contrails.
 
 ## How to work
 - Build: `cd nativ && make -j2 linux` (3 to 4 minutes). Shaders: `xvfb-run -a build/linux/flugsimulator --check` (54 programs). Load test: `--load flugzeuge/<plane>.flugzeug`.
@@ -73,6 +79,7 @@ Frame rate and look on a real graphics card (everything was developed with softw
 6. Cockpit windows see-through from outside. Bent wings.
 7. Main line merged in (cirrus, higher free camera, map, radar). Second independent review.
 8. Its faults corrected on both airliners, with the changes to the engine they needed: terrain display without the plain around the airport, autobrake to a full stop, trim for the final approach of the 747, complete lamp test, small file for the server.
+9. Last round: joints, rivets, access panels, small lettering and registration below the wing on both airliners; pylon, exhaust nozzle and spiral of the A320; terrain display in the densities of the real computer; the 747 begins the final approach on the glide path; autobrake after a broken off take-off; rhythm of the strobes, turn-off lights, tyre smoke. Final checks: `final_checks.md`.
 
 ## Questions waiting for the owner
 - None at present. Answered: the Me 262 shows no load factor anywhere (the real one had no gauge for it); the Bücker is to have no tail position light (none is needed to fly one by day today): remove it in the later session on the other planes; this folder stays in the repository and goes into the pull request; the old `wip` branches stay.

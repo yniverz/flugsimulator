@@ -251,3 +251,80 @@ In `[start]`: `finalPit` attitude of a jet at the beginning of the final approac
 In `[paint]`, `cabin from to down front`: the last two numbers used to move the light of an airliner's cockpit; the game now works it out from `eye` and the shape of the cockpit.
 
 `make perf && build/perf` shows how to check numbers: `SET="cd0=.008 e=.8" build/perf a320` flies with other ones without changing the file.
+
+## Reference: the remaining words of the airliners
+
+Everything `a320.flugzeug` and `b748.flugzeug` use and the text above does not explain. Lengths in m, areas in m2, masses in kg, moments of inertia in kg m2, angles in degrees, speeds in kt unless stated.
+
+### `[physics]`
+
+| Words | Meaning |
+|---|---|
+| `S b c AR e` | wing: area, span, mean chord, aspect ratio, efficiency for the induced drag |
+| `emptyMass crew fuelMax fuel0` | empty mass (with passengers and freight), crew, fuel at most, fuel at the start |
+| `Ixx Iyy Izz` | moments of inertia: roll, pitch, yaw |
+| `flaps`, `flapnames`, `flapRate`, `vfe` | flap steps in degrees, their names on the lever, degrees per second, highest speed for each |
+| `amax cls man dcl dcd astall` | one number per flap step: highest angle of attack the computer or the warning allows, highest lift coefficient, speed the autopilot flies at `mref`, more lift, more drag, angle at which the flow is torn off by half |
+| `hgt rideY` | height of the reference point with the wheels just touching, and resting on its gear |
+| `penMax penNl fnMax vnMax` | gear: longest travel, how much it stiffens, strongest force in N, fastest touchdown in m/s |
+| `gMax gMin vmax vmo mmo` | load factors and speed at which it breaks, highest permitted speed and Mach number |
+| `wheelR steerMax steerHi steerV` | radius of the wheels; nose wheel: angle at taxiing speed, share left when fast, the two speeds in m/s between which it changes |
+| `hullAgl` | below this height in m the contact points (`touch`) are looked at |
+| `mref gdot toflap landflap` | mass the speeds are given for, best speed without flaps, flap angle that still counts as take-off, and from which on as landing |
+| `inc lift wash flapspan cmw cmf wx wz` | wing: incidence at the root, lift slope per radian, twist to the tip, share of the span with flaps, nose-down moment of the section and of the flaps, place of the lift behind and below the centre of gravity |
+| `cd0 cdp cdgear mdd mdk` | drag coefficients of the wing and of the rest, of the gear; Mach number from which drag rises, and how steeply |
+| `spl sbl sbd spd` | lift lost by the ground spoilers (share) and by the airbrakes; drag of the airbrakes and of the ground spoilers |
+| `st xt clt tau it tz` | tailplane: area, distance behind the centre of gravity, lift slope, effect of the elevator, incidence, height (negative: above) |
+| `epsk epsl` | downwash of the wing at the tail per lift coefficient (rad), length after which it arrives there |
+| `xf zf sf clf tauf` | fin: distance behind, height, area, lift slope, effect of the rudder |
+| `eleup eledn elerate` | elevator: up, down, degrees per second |
+| `ailk aildamp ailrate rollrate adverse` | ailerons: rolling moment, damping in roll, travel per second (share), roll rate asked for by the full stick, yaw against the turn |
+| `rudmax rudv` | rudder: largest angle, speed up to which all of it is available |
+| `cma cnb clb clbl cyb dampq dampr dragy dragz` | hull: pitching moment per angle of attack (destabilising), yaw and roll into the wind, roll that grows with the lift, side force; damping of pitch and yaw; drag area sideways and from below |
+| `tailstrike geartime` | attitude at which the tail touches; seconds the gear needs |
+| `idle idleair idleapp n1max spool ram` | engine: fan speed in % at idle on the ground, in the air, more with flaps out, at most; percent per second it speeds up; loss of thrust with the Mach number at idle |
+| `thrustarm revk revn1 fanrate` | how far the thrust acts below the centre of gravity; thrust of the reverser as a share, fan speed with it; how fast the fan is seen to turn |
+| `sbfull` | 1: the airbrakes may be used with full flaps |
+| `vsel vclimb mcruise vle vlo vrot` | autopilot: highest speed that can be chosen, climb, Mach number of the cruise; limits with the gear out and while it moves; rotation |
+| `fuellow flare` | fuel at which the warning comes; height in m at which the autopilot begins to flare |
+
+### `[start]`, `[lights]`, `[effects]`, `[sound]`, `[view]`, `[crash]`
+
+| Words | Meaning |
+|---|---|
+| `cruiseV cruisePit cruiseThr cruiseN1 cruiseAlt` | start in cruise: speed in m/s, attitude, throttle (0 to 1), fan speed in %, height in ft |
+| `airV airPit airThr airN1`, `autoV` | start in the air, on the way to the ILS (speeds in m/s) |
+| `finalV finalFlaps finalThr finalN1` | start on the final approach: speed in kt (3 % are added), flap step, throttle, fan speed |
+| `toFlaps vr` | flap step on the runway, rotation speed shown in the hints |
+| `power` | brightness of all lights |
+| `exhaust`, `nozzle` | middle of a hot jet (up to four), radius of its nozzle: heat haze |
+| `contrail`, `contrailwidth` | where a contrail begins, how wide |
+| `flapvortex`, `tipvortex`, `vortexspan` | where vortices become visible with flaps out and in, distance of the two big ones behind the plane |
+| `fan buzz volume low` | sound: blade frequency at full power in Hz, rotation in Hz, loudness, pitch of the jet against that of the A320 (1) |
+| `near far ambient debris` | nearest and furthest distance drawn of the plane seen from the pilot's seat, share of the sky's light in the cockpit, size of the pieces of the wreck and its smoke |
+| `shatter` | speed in m/s at an impact from which the plane breaks into all its pieces |
+
+### `[paint]`
+
+| Words | Meaning |
+|---|---|
+| `colour`, `colour2`, `title`, `registration` | both colours of the airline, lettering on the hull, registration |
+| `titlebox`, `regbox` | where they stand: z from, to, height from, to |
+| `doorz`, `doorz2` | z of the first four main doors; of the fifth and sixth (10000: none), then z and height of the middle of the door of the upper deck |
+| `tailband`, `stripe` | grey below this height; coloured tail: height, z and slope of its front edge; stripe of the second colour in front of it, from, to |
+| `emblem`, `emblem2` | rings on the fin: middle z, height, radii; white ring: radii, height above which the sharklet has the second colour, z from which soot of the auxiliary power unit lies on the tail |
+| `nacelle` | joint of the cowl and coloured stripe, z measured from `engine1`, half width of the stripe |
+| `engine1`, `engine2` | reference points of the inner and the outer engine; last number of the first: distance from the middle of the hull beyond which the second counts |
+| `hull1` to `hull6`, `hump1` to `hump3` | simplified bodies for the reflections: z, height, radius |
+| `belly1 belly2`, `wing1` to `wing4`, `tail1` to `tail3`, `fin1 fin2`, `sharklet`, `cowlz cowlr`, `core`, `pylon`, `engfar` | the same for belly fairing, wing (slope, height, half thickness; x from, kink, to; front edge, sweep, chords; x), tailplane, fin, winglet, cowl (z and radii of four rings), core, pylon; beyond `engfar` m the engines are left out |
+| `inside2` to `inside5` | as `inside1` |
+
+### `[shape]` and `[cockpit]`
+
+| Words | Meaning |
+|---|---|
+| `uvxy` | everything of this part drawn so far gets x and y as its place in the pattern (spiral of the fan's cone) |
+| `mesh NAME` | what follows in the cockpit belongs to this part |
+| `sq` | square with a normal for each side: four points, material, four places in the art picture, two normals; written by the scripts |
+| `fill x y w h #colour`, `grille x y r` | rectangle, loudspeaker holes on a `plate` |
+| `cylinder x y r r z z material segments caps x y` | round body on a `plate`: middle, radius below and above, from and to in front of it, middle of its upper end |
