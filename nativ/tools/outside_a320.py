@@ -22,7 +22,7 @@ def dense(P, step=.3, closed=True):  # points in between, so that a strip follow
     for a, b in zip(P, P[1:] + P[:1] if closed else P[1:]): n = max(1, math.ceil(np.linalg.norm(b - a) / step)); o += [a + (b - a) * k / n for k in range(n)]
     return o if closed else o + [P[-1]]
 def cover(S, u, v, w, h, r=.03, lw=.012, mat=83, step=.3): outline(S, dense([(u + x, v + y) for x, y in rounded(w, h, r, 2 if r < .04 else 4 if r < .07 else 8)], step), lw, mat)
-def disc(mat, S, u, v, a, b, n=16): loft(mat, [[S(u + a * k * math.cos(TAU * i / n), v + b * k * math.sin(TAU * i / n)) for i in range(n)] for k in (.05, .5, 1)])
+def disc(mat, S, u, v, a, b, n=16): loft(mat, [[S(u + a * k * math.cos(TAU * i / n), v + b * k * math.sin(TAU * i / n)) for i in range(n)] for k in (.02, .5, 1)])
 # ---------------------------------------------------------------- sharklet, top of the fin
 block('tip')
 note('sharklet: x, height, leading edge, chord, thickness, upright 0 to 1')
@@ -173,15 +173,43 @@ def PW(z, y):  # half width of the pylon at a height
 for s in (-1, 1):
     Ps = lambda d, y: (5.75 + s * (PW(DZ + d, y) + .004), y, DZ + d); Pc = lambda d, y: (5.75 + s * (PW(DZ + d, y) + .008), y, DZ + d)
     def zone(mat, d0, d1, lo, hi, n=8, S=Ps): loft(mat, [[S(d, lo(d) + (hi(d) - lo(d)) * k / 4) for k in range(5)] for d in (d0 + (d1 - d0) * i / n for i in range(n + 1))], open=1)
-    hi = lambda d: float(np.interp(d, [1.5, 2.0, 2.4, 3.2, 4.10], [-.50, -.56, -.63, -.70, -.76])); lo = lambda d: float(np.interp(d, [1.5, 2.1, 2.5, 2.8, 4.10], [-.60, -.80, -.98, -1.15, -1.165]))
-    zone(85, 1.5, 4.10, lo, hi, 14); zone(85, 3.67, 4.36, lambda d: float(np.interp(d, [3.67, 4.1, 4.36], [-1.35, -1.37, -1.34])), lambda d: -1.180, 6)
-    zone(85, 2.80, 3.05, lambda d: -1.235 - (d - 2.8) * .08, lambda d: -1.180, 3)
-    for a, b, f in ((1.56, 4.06, lambda d: hi(d) - .022), (2.50, 4.06, lambda d: lo(d) + .022), (3.70, 4.33, lambda d: -1.200), (3.70, 4.33, lambda d: -1.318)):
-        for k in range(int((b - a) / .055) + 1): disc(4, Pc, a + k * .055, f(a + k * .055), .0062, .0062, 6)
-    for d in (2.62, 2.66, 2.95, 3.55, 4.055):
-        for k in range(9): y = hi(d) - .03 + (lo(d) + .06 - hi(d)) * k / 8; disc(4, Pc, d, y, .0062, .0062, 6)
-    disc(31, Pc, 3.20, -.925, .110, .110, 28); disc(31, Pc, 2.50, -.76, .055, .055, 20); outline(Pc, [(3.20 + .112 * math.cos(TAU * k / 28), -.925 + .112 * math.sin(TAU * k / 28)) for k in range(28)], .006)
-    outline(Pc, dense([(3.66, -1.172), (3.66, -1.36)], .1, False), .008, closed=False); outline(Pc, dense([(3.06, -1.172), (3.06, -1.26)], .1, False), .008, closed=False); outline(Pc, dense([(2.80, -1.172), (4.10, -1.172), (4.36, -1.172)], .15, False), .008, closed=False)
+    hi = lambda d: float(np.interp(d, [1.5, 2.0, 2.5, 3.2, 4.37], [-.62, -.575, -.56, -.585, -.665])); lo = lambda d: float(np.interp(d, [1.5, 2.1, 2.5, 2.8, 4.37], [-.68, -.82, -.95, -1.03, -1.04]))  # dark bare structure between the cowl and the plate at the rear edge (photo)
+    BL = -1.045  # below it: painted skirt over the nozzle between two bare plates
+    zone(37, 1.5, 4.37, lo, hi, 16); zone(4, 3.80, 4.40, lambda d: float(np.interp(d, [3.80, 4.1, 4.40], [-1.355, -1.375, -1.345])), lambda d: BL, 6)
+    zone(4, 2.71, 3.05, lambda d: -1.232 - (d - 2.8) * .08, lambda d: BL, 3); zone(37, 3.80, 4.40, lambda d: float(np.interp(d, [3.80, 4.1, 4.40], [-1.360, -1.380, -1.350])), lambda d: float(np.interp(d, [3.80, 4.1, 4.40], [-1.312, -1.332, -1.302])), 6, Pc)
+    zone(4, .92, 1.50, lambda d: -.598, lambda d: float(np.interp(d, [.92, 1.5], [-.475, -.440])), 5)
+    Pd = lambda d, y: (5.75 + s * (PW(DZ + d, y) + .012), y, DZ + d); bolt = lambda d, y, r_=.0058, m_=4, S=Pc: disc(m_, S, d, y, r_, r_, 6)
+    for a, b, f in ((1.60, 4.34, lambda d: hi(d) - .022), (1.62, 4.34, lambda d: hi(d) - .058), (2.74, 4.34, lambda d: lo(d) + .020), (3.14, 4.34, lambda d: lo(d) + .056)):
+        for k in range(int((b - a) / .058) + 1): bolt(a + k * .058, f(a + k * .058))
+    for a, b, f in ((2.74, 3.03, lambda d: BL - .020), (2.74, 3.03, lambda d: -1.212 - (d - 2.8) * .08), (3.83, 4.38, lambda d: BL - .022), (3.83, 4.38, lambda d: float(np.interp(d, [3.80, 4.1, 4.40], [-1.296, -1.316, -1.286])))):
+        for k in range(int((b - a) / .034) + 1): bolt(a + k * .034, f(a + k * .034), .0038, 3)
+    for d in (3.84, 4.10, 4.36):
+        for k in range(7): bolt(d, BL - .05 - k * .034, .0038, 3)
+    for k in range(7): bolt(3.86 + k * .085, float(np.interp(3.86 + k * .085, [3.80, 4.1, 4.40], [-1.336, -1.356, -1.326])), .0085, 85, Pd)
+    for a, b, y in ((.95, 1.48, -.585), (.95, 1.48, None)):
+        for k in range(10): d = a + (b - a) * k / 9; bolt(d, y if y else float(np.interp(d, [.92, 1.5], [-.490, -.455])), .0042, 3)
+    for d, y0, y1 in ((2.570, -.60, -.93), (2.600, -.60, -.93), (2.86, -.62, -.74), (2.90, -.62, -.74), (3.085, -.62, -.73), (3.405, -.64, -.99), (3.44, -.64, -.99), (4.33, -.73, -.98)):
+        for k in range(max(2, round((y0 - y1) / .042)) + 1): bolt(d, y0 + (y1 - y0) * k / max(2, round((y0 - y1) / .042)))
+    q = [(2.71, -1.014), (2.71, -.762)] + [(3.03 + .075 * math.sin(TAU / 4 * k / 6), -.845 + .075 * math.cos(TAU / 4 * k / 6)) for k in range(7)] + [(3.04 + .065 * math.cos(TAU / 4 * k / 6), -.949 - .065 * math.sin(TAU / 4 * k / 6)) for k in range(7)]  # painted plate behind the cowl
+    qc = np.mean(q, axis=0); loft(31, [[Pc(*(qc + (np.array(p_) - qc) * k)) for p_ in q] for k in (1, .7, .02)], crease=.2); outline(Pd, dense(q, .12), .006)
+    disc(31, Pd, 3.245, -.745, .128, .128, 32); outline(Pd, [(3.245 + .130 * math.cos(TAU * k / 32), -.745 + .130 * math.sin(TAU * k / 32)) for k in range(32)], .005)
+    for k in range(4): w_ = TAU * (k + .5) / 4; Pe = lambda d, y: (5.75 + s * (PW(DZ + d, y) + .015), y, DZ + d); bolt(3.245 + .10 * math.cos(w_), -.745 + .10 * math.sin(w_), .007, 85, Pe)
+    disc(85, Pc, 2.44, -.665, .076, .062, 24); outline(Pd, [(2.44 + .078 * math.cos(TAU * k / 24), -.665 + .064 * math.sin(TAU * k / 24)) for k in range(24)], .005)
+    for k in range(6): bolt(2.44 + .062 * math.cos(TAU * k / 6), -.665 + .048 * math.sin(TAU * k / 6), .0042, 3, Pd)
+    outline(Pd, dense([(2.71, BL), (4.40, BL)], .15, False), .007, closed=False); outline(Pd, dense([(3.05, BL), (3.05, -1.25)], .1, False), .008, closed=False); outline(Pd, dense([(3.80, BL), (3.80, -1.355)], .1, False), .008, closed=False)
+    outline(Pc, dense([(1.5, lo(1.5)), (1.5, -.45)], .1, False), .006, closed=False); outline(Pc, dense([(.92, -.60), (.92, -.475), (1.5, -.440)], .1, False), .005, closed=False); outline(Pc, dense([(4.37, -.665), (4.37, -1.04)], .1, False), .007, closed=False)
+    for m_, o_ in ((33, 0),):  # the cowl runs out on both sides of the pylon in a flat beak
+        R_ = []
+        for d, u, y, up_, dn in ((2.16, 1.0, -.835, .10, .06), (2.36, 1.0, -.848, .085, .055), (2.50, .84, -.846, .070, .045), (2.64, .62, -.840, .050, .036), (2.77, .40, -.832, .032, .026), (2.88, .19, -.825, .018, .016), (2.94, .05, -.822, .008, .008)):
+            w = PW(DZ + d, y); R_.append([(5.75 + s * (w + x_), y + h_, DZ + d) for x_, h_ in ((-.03, up_), (.004, up_), (.05 * u, up_ * .62), (.10 * u, up_ * .22), (.125 * u, -.1 * dn), (.115 * u, -.45 * dn), (.05 * u, -.9 * dn), (-.03, -dn))])
+        loft(m_, R_, caps=3, crease=.35)
+note('rows of rivets around the hot nozzle')
+rn = lambda d: float(np.interp(d, [2.655, 2.95, 3.3, 3.6, 3.808], [.5005, .474, .425, .368, .3225])); NZ = lambda u, v: (5.75 + (rn(u) + .0016) * math.cos(v / rn(u)), -1.72 + (rn(u) + .0016) * math.sin(v / rn(u)), DZ + u)
+for d in (2.685, 2.865, 2.895, 3.095, 3.125, 3.33):
+    n = round(TAU * rn(d) / .050)
+    for k in range(n):
+        w = TAU * (k + .5) / n
+        if abs(w - TAU / 4) > .38: disc(37 if d > 3 else 3, NZ, d, w * rn(d), .0040, .0040, 5)
 part('body'); note('fixed leading edge where there is no slat'); raw('skin W 1.6 2.5 1 0 .07 31', 'skin W 4.9 6.55 2 0 .07 31')
 note('round front of the wing behind the slats'); raw('skin W 2.5 4.9 3 .022 .07 31 nose=.047 thin=.97', 'skin W 6.55 16.2 8 .026 .07 31 nose=.043 thin=.97')
 part('pyl%'); note('it goes on inside the fan duct, a second wall stands at the bottom')
@@ -486,11 +514,6 @@ block('signs')
 note('type name below the windows, exits over the wing, cargo doors on the right, outlets of the air conditioning')
 def hside(y, z): w, t, b, m = HULL.row(z); h = (t if y > m else b) - m; return w * math.sqrt(max(0, 1 - ((y - m) / h) ** 2))
 Rs = lambda s, o=.006: (lambda z, y: (s * (hside(y, z) + o), y, z))
-GLY = dict(A=([(0, 0), (.36, 1), (.72, 0)], [(.14, .32), (.58, .32)]), I=([(0, 0), (0, 1)],), R=([(0, 0), (0, 1), (.42, 1), (.58, .88), (.58, .64), (.42, .50), (0, .50)], [(.36, .50), (.60, 0)]), B=([(0, 0), (0, 1), (.40, 1), (.55, .89), (.55, .65), (.42, .53), (0, .53)], [(.42, .53), (.60, .40), (.60, .12), (.45, 0), (0, 0)]),
-  U=([(0, 1), (0, .20), (.14, 0), (.46, 0), (.60, .20), (.60, 1)],), S=([(.58, .86), (.44, 1), (.14, 1), (0, .86), (0, .66), (.12, .54), (.46, .46), (.58, .34), (.58, .14), (.44, 0), (.14, 0), (0, .14)],))
-GLY.update({'3': ([(0, .86), (.14, 1), (.42, 1), (.55, .86), (.55, .66), (.42, .53), (.20, .53)], [(.42, .53), (.57, .40), (.57, .14), (.43, 0), (.14, 0), (0, .14)]), '2': ([(0, .84), (.14, 1), (.42, 1), (.56, .86), (.56, .66), (0, 0), (.58, 0)],), '0': ([(.14, 0), (0, .16), (0, .84), (.14, 1), (.42, 1), (.56, .84), (.56, .16), (.42, 0), (.14, 0)],)})
-GLY.update(C=([(.58, .84), (.44, 1), (.14, 1), (0, .84), (0, .16), (.14, 0), (.44, 0), (.58, .16)],), D=([(0, 0), (0, 1), (.38, 1), (.58, .80), (.58, .20), (.38, 0), (0, 0)],), E=([(.55, 1), (0, 1), (0, 0), (.55, 0)], [(0, .53), (.45, .53)]), F=([(.55, 1), (0, 1), (0, 0)], [(0, .53), (.45, .53)]), G=([(.58, .84), (.44, 1), (.14, 1), (0, .84), (0, .16), (.14, 0), (.44, 0), (.58, .16), (.58, .48), (.34, .48)],), H=([(0, 0), (0, 1)], [(.58, 0), (.58, 1)], [(0, .53), (.58, .53)]), K=([(0, 0), (0, 1)], [(.56, 1), (0, .40)], [(.20, .60), (.58, 0)]), L=([(0, 1), (0, 0), (.50, 0)],), M=([(0, 0), (0, 1), (.36, .30), (.72, 1), (.72, 0)],), N=([(0, 0), (0, 1), (.58, 0), (.58, 1)],), O=GLY['0'], T=([(0, 1), (.60, 1)], [(.30, 1), (.30, 0)]), V=([(0, 1), (.32, 0), (.64, 1)],), W=([(0, 1), (.20, 0), (.42, .8), (.64, 0), (.84, 1)],), Y=([(0, 1), (.30, .48), (.60, 1)], [(.30, .48), (.30, 0)]), P=([(0, 0), (0, 1), (.42, 1), (.58, .88), (.58, .60), (.42, .47), (0, .47)],), Z=([(0, 1), (.56, 1), (0, 0), (.56, 0)],))
-WD = dict(A=.72, I=.0, R=.60, B=.60, U=.60, S=.58); WD.update({'3': .57, '2': .58, '0': .56})
 raw('part holeG')
 for s in (-1, 1):
     h, p, n = .235, 0, 0; tot = sum((WD.get(c, .1) + .24) * h for c in 'AIRBUS A320'); u0 = -9.95 if s < 0 else -10.95
@@ -500,12 +523,7 @@ for s in (-1, 1):
     for z in (-2.700, -1.870): cover(Rs(s), z, .84, .53, 1.03, .11, .010); cover(Rs(s), z, 1.27, .13, .05, .01, .006)
 cover(Rs(1), -7.70, -.50, 1.82, 1.24, .13, .012, step=.12); cover(Rs(1), 8.30, -.42, 1.60, 1.05, .13, .012, step=.12)
 for x, z in ((-.52, -1.32), (1.12, -1.32)): cover(Bs, x, z, .36, .32, .012, .022, 85); loft(3, [[(x + a, BELLY(x + a, z + b) - .010, z + b) for a in (-.165, 0, .165)] for b in (-.145, 0, .145)], open=1)
-def words(S, t, u, v, h, w, mat=3, d=1, mid=True):  # line of text: middle (or front edge) u, middle v; d: +1 runs along u, -1 against it
-    adv = lambda c: .34 if c == ' ' else WD.get(c, .60) + .26
-    tot = sum(adv(c) for c in t) * h - .26 * h; p = -tot / 2 if mid else 0
-    for c in t:
-        for st in () if c == ' ' else GLY[c]: outline(S, [(u + d * (p + a * h), v + (b - .5) * h) for a, b in st], w, mat, closed=False)
-        p += adv(c) * h
+words = lambda *a, **o: lettering(outline, *a, **o)
 def patch(S, mat, u0, u1, v0, v1, n=3, m=4): loft(mat, [[S(u0 + (u1 - u0) * i / n, v0 + (v1 - v0) * k / m) for k in range(m + 1)] for i in range(n + 1)], open=1)
 note('cabin doors: joint, dark sill with raised ends, recessed handle; static ports; after a photo')
 for e in (-1, 1):
@@ -513,11 +531,35 @@ for e in (-1, 1):
     for z in (-11.62, 12.60):
         cover(D1, z, .96, .93, 1.93, .12, .013, step=.12); outline(D2, dense([(z - .50, .07), (z - .47, .005), (z - .40, -.018), (z + .40, -.018), (z + .47, .005), (z + .50, .07)], .12, False), .034, 3, closed=False)
         g_ = 1 if z < 0 else -1; cover(D2, z - .16 * g_, .82, .24, .11, .025, .008); outline(D2, [(z - .25 * g_, .82), (z - .09 * g_, .82)], .024, 85, closed=False)
-    for z, y in ((-8.9, -.05), (-10.15, -1.0)): outline(D1, [(z + .075 * math.cos(TAU * i / 24), y + .075 * math.sin(TAU * i / 24)) for i in range(24)], .008); disc(85, D1, z, y, .030, .030, 14)
+    dash = lambda P_, S_, n_, w_=.008: [outline(S_, P_[i * len(P_) // n_:i * len(P_) // n_ + max(2, len(P_) * 6 // n_ // 10) + 1], w_, 89, False) for i in range(n_)]
+    for z, y in ((-9.62, .31), (-10.60, -.47)):  # static ports: screwed plate in a broken red ring
+        disc(31, D1, z, y, .070, .070, 24); outline(D2, [(z + .070 * math.cos(TAU * i / 24), y + .070 * math.sin(TAU * i / 24)) for i in range(24)], .004); disc(85, D2, z, y, .020, .020, 12); dash([(z + .088 * math.cos(TAU * i / 48), y + .088 * math.sin(TAU * i / 48)) for i in range(48)], D1, 8)
+        for i in range(8): disc(3, D2, z + .052 * math.cos(TAU * i / 8), y + .052 * math.sin(TAU * i / 8), .0045, .0045, 6)
+    disc(85, D1, -6.20, .41, .075, .078, 28); disc(3, D2, -6.20, .41, .064, .067, 28); disc(84, Rs(e, .011), -6.20, .41, .062, .065, 28)  # lamp that lights the leading edge of the wing
+    cover(D1, -8.25, -1.02, .50, .25, .03, .005); dash(dense([(-8.25 + a, -1.02 + b) for a, b in rounded(.57, .32, .04, 2)], .03), D1, 22)
+    for i in range(12): a_ = rounded(.45, .20, .02, 2)[i]; disc(3, D2, -8.25 + a_[0], -1.02 + a_[1], .0045, .0045, 6)
+    for z in (-2.700, -1.870): patch(D1, 89, z - .058, z + .058, .640, .706, 2, 2); words(D2, 'EXIT', z, .673, .038, .0075, 1, -e)
+    for z, y, w_, h_ in ((-14.55, -.62, .34, .26), (-12.75, -1.02, .30, .22), (6.95, -.18, .22, .22), (10.6, .02, .26, .18), (15.4, .55, .24, .20), (16.6, .95, .34, .26)):  # access panels with their screws
+        cover(D1, z, y, w_, h_, .025, .005)
+        for a_, b_ in rounded(w_ - .05, h_ - .05, .02, 2): disc(3, D2, z + a_, y + b_, .0040, .0040, 6)
+    for z in np.arange(-13.2, -7.2, .533).tolist() + np.arange(7.1, 12.6, .533).tolist(): y = HULL.under(.10, z); disc(3, lambda u, v: (e * v, HULL.under(v, u) - .004, u), z, .10, .006, .006, 6)  # drain holes
+note('strips on the radome that lead lightning away')
+for k in range(8):
+    w = TAU * (k + .5) / 8; P = []
+    for z in np.linspace(-15.90, -16.48, 9): hw, t_, b_, m_ = HULL.row(z); P.append((hw * math.cos(w), m_ + ((t_ if math.sin(w) > 0 else b_) - m_) * abs(math.sin(w)), z))
+    P = np.array(P); c_ = np.array((0, -.3, 0)); n_ = np.array((math.cos(w), math.sin(w), -.35)); n_ /= np.linalg.norm(n_); t_ = np.cross(n_, P[-1] - P[0]); t_ /= np.linalg.norm(t_); loft(85, [[p_ + n_ * .005 + t_ * .0045, p_ + n_ * .008, p_ + n_ * .005 - t_ * .0045] for p_ in P], open=1)
+note('registration below the left wing, read from behind'); Ws = lambda u, v: (-u, WING.under(u, v) - .006, v)
+def wingreg(t, x, z, h, w, S=None):  # x: middle, z: middle, h: height of the letters along the flight direction, their feet to the rear
+    S = S or Ws; adv = lambda c: WD.get(c, .60) + .30; p = -sum(adv(c) for c in t) * h / 2 + .15 * h; sl = WING.z(x + .5, .35) - WING.z(x - .5, .35)
+    for c in t:
+        for st in GLY[c]: outline(S, dense([(x + p + a * h, z + sl * (p + a * h) + (.5 - b) * h) for a, b in st], .18, False), w, 2, closed=False)
+        p += adv(c) * h
+raw('part holeG'); wingreg('D-ANHV', 9.75, .93, .70, .105)
+note('cover over the fuelling connection below the right wing (place from knowledge of the type)'); Wr = lambda u, v: (u, WING.under(u, v) - .005, v)
+cover(Wr, 9.60, .74, .36, .24, .03, .006); words(Wr, 'FUEL', 9.60, .74, .045, .008, 89, -1); [disc(3, Wr, 9.60 + a_, .74 + b_, .0045, .0045, 6) for a_, b_ in rounded(.31, .19, .02, 2)]
 raw('part body')
 block('engine warnings')
 note('warnings on both sides of the fan cowls, KEEP AWAY on the turning doors; after a photo of a CFM56-5B on an A320')
-WD.update(C=.58, D=.58, E=.55, F=.55, G=.58, H=.58, K=.58, L=.50, M=.72, N=.58, O=.56, T=.60, V=.64, W=.84, Y=.60, P=.58, Z=.56)
 def cowlside(sx, side, o):  # surface: u along the plane, v around it in m, upwards; sx: which engine, side: +1 away from the hull
     def S(u, v):
         r_ = cowl(DZ + u) + o; w = v / 1.09; return sx * (AT[0] + side * r_ * math.cos(w)), AT[1] + r_ * math.sin(w), DZ + u

@@ -238,10 +238,62 @@ for e in (-1, 1):
         cover(Ds, z, y, 1.13, h, .13, .016, step=.12); outline(Dt, dense([(z - .50, y - h / 2 + .005), (z + .50, y - h / 2 + .005)], .12, False), .030, 85, closed=False)
         g_ = -1 if z < 0 else 1; cover(Dt, z - .22 * g_, y - .16, .30, .12, .03, .010); outline(Dt, [(z - .33 * g_, y - .16), (z - .13 * g_, y - .16)], .030, 85, closed=False)
     for z, y in ((-19.6, -.30), (-19.6, -.62), (-27.6, -.45)): outline(Ds, [(z + .085 * math.cos(TAU * i / 24), y + .085 * math.sin(TAU * i / 24)) for i in range(24)], .008); disc(85, Ds, z, y, .035, .035, 14)
+note('type name behind the first door, screwed static ports in a broken red ring, screws of the cargo doors, access panels, drain holes, nose wheel door with the end of the registration (photo: the same places on a 747-8)')
+words = lambda *a, **o: lettering(outline, *a, **o)
+def patch(S, mat, u0, u1, v0, v1, n=3, m=4): loft(mat, [[S(u0 + (u1 - u0) * i / n, v0 + (v1 - v0) * k / m) for k in range(m + 1)] for i in range(n + 1)], open=1)
+def dash(P_, S_, n_, w_=.010):
+    for i in range(n_): outline(S_, P_[i * len(P_) // n_:i * len(P_) // n_ + max(2, len(P_) * 6 // n_ // 10) + 1], w_, 89, False)
+HU = lambda x, z: min(BELLY(x, z), HULL.under(x, z))
+for e in (-1, 1):
+    Ds = lambda z, y: (e * (hx(y, z) + .010), y, z); Dt = lambda z, y: (e * (hx(y, z) + .014), y, z)
+    words(Ds, 'BOEING 747-8', -24.55, .20, .155, .026, 2, -e)
+    for z, y in ((-19.6, -.30), (-19.6, -.62), (-27.6, -.45)):
+        dash([(z + .115 * math.cos(TAU * i / 48), y + .115 * math.sin(TAU * i / 48)) for i in range(48)], Ds, 8)
+        for i in range(8): disc(3, Dt, z + .062 * math.cos(TAU * i / 8), y + .062 * math.sin(TAU * i / 8), .0055, .0055, 6)
+    for z, y, w_, h_ in ((-31.9, -.45, .34, .30), (-30.3, -.95, .40, .28), (-23.0, -.62, .26, .22), (-15.2, -.55, .30, .24), (12.2, -.35, .30, .26), (18.4, .15, .28, .22), (27.6, .55, .36, .28), (30.4, 1.35, .30, .24), (33.6, 2.05, .40, .32)):
+        if e > 0 and z in (-23.0, 18.4): continue  # the cargo doors are there
+        cover(Ds, z, y, w_, h_, .03, .007)
+        for a_, b_ in rounded(w_ - .06, h_ - .06, .02, 2): disc(3, Dt, z + a_, y + b_, .0050, .0050, 6)
+    for z in np.arange(-26.0, -17.0, 1.016).tolist() + np.arange(12.0, 26.0, 1.016).tolist(): disc(3, lambda u, v: (e * v, HU(v, u) - .008, u), z, .14, .008, .008, 6)
+note('small plates with writing on the forward cargo door')
+Fr = lambda z, y: (HULL.side(y, z) + .020, y, z); Fr2 = lambda z, y: (HULL.side(y, z) + .024, y, z)
+for z, y, w_, h_ in ((-22.35, -1.62, .16, .13), (-22.12, -1.64, .12, .13), (-22.32, -1.82, .14, .09), (-21.55, -1.70, .16, .12)):
+    patch(Fr, 1, z - w_ / 2, z + w_ / 2, y - h_ / 2, y + h_ / 2, 1, 2)
+    for k in range(3): outline(Fr2, [(z - w_ * .38, y + h_ * (.25 - .25 * k)), (z + w_ * (.38 - .1 * (k % 2)), y + h_ * (.25 - .25 * k))], .007, 3, False)
+note('strips on the radome that lead lightning away (photo)')
+for w in (TAU * (k + .5) / 8 for k in range(8)):
+    P = []
+    for z in np.linspace(-34.18, -35.12, 10):
+        q = section(z); a = w if math.cos(w) >= 0 else TAU / 2 - w; an = np.arctan2(q[:, 0] - .70, np.maximum(q[:, 1], 1e-6)); a = (a + TAU / 2) % TAU - TAU / 2; y = float(np.interp(a, an, q[:, 0])); x = float(np.interp(a, an, q[:, 1])); P.append((math.copysign(x, math.cos(w)), y, z))
+    P = np.array(P); n_ = np.array((math.cos(w), math.sin(w), -.45)); n_ /= np.linalg.norm(n_); t_ = np.cross(n_, P[-1] - P[0]); t_ /= np.linalg.norm(t_); loft(85, [[p_ + n_ * .006 + t_ * .006, p_ + n_ * .010, p_ + n_ * .006 - t_ * .006] for p_ in P], open=1)
+note('registration below the left wing, read from behind')
+Ws = lambda u, v: (-u, WING.under(u, v) - .010, v)
+def wingreg(t, x, s_, h, w):  # x: middle, s_: middle as share of the chord, h: height along the flight direction, feet to the rear
+    adv = lambda c: WD.get(c, .60) + .30; p = -sum(adv(c) for c in t) * h / 2 + .15 * h; z = WING.z(x, s_); sl = WING.z(x + .5, s_) - WING.z(x - .5, s_)
+    for c in t:
+        for st in GLY[c]: outline(Ws, dense([(x + p + a * h, z + sl * (p + a * h) + (.5 - b) * h) for a, b in st], .25, False), w, 2, closed=False)
+        p += adv(c) * h
+wingreg('D-ABNH', 16.5, .40, 1.25, .19)
+note('warnings low on both sides of the cowls: red line, plate with the danger area, round prohibition sign (photo)')
+for n, AT in ENG.items():
+    for sx in (1, -1):
+        raw('part eng%s%s' % (n, 'R' if sx > 0 else 'L'))
+        for side in (1, -1):
+            def Cw(o): return lambda u, v: (sx * AT[0] + side * (cowl(u) + o) * math.cos(v / 1.69), AT[1] + (cowl(u) + o) * math.sin(v / 1.69), AT[2] + u)
+            A_, B_, C_ = Cw(.005), Cw(.009), Cw(.013); d = -1 if side > 0 else 1
+            outline(B_, dense([(-7.02, -.92), (-6.86, -1.52)], .12, False), .032, 89, False); patch(A_, 1, -7.62, -7.10, -1.20, -.98, 3, 3)
+            words(B_, 'WARNING', -7.36, -1.012, .026, .0055, 89, d); [words(B_, l, -7.36, -1.052 - .038 * k, .020, .0042, 3, d) for k, l in enumerate(('STAND CLEAR OF HAZARD', 'AREAS WHILE ENGINE', 'IS RUNNING'))]
+            disc(1, A_, -7.86, -1.09, .085, .085, 28); loft(89, [[B_(-7.86 + q * math.cos(TAU * i / 28), -1.09 + q * math.sin(TAU * i / 28)) for i in range(28)] for q in (.066, .085)]); disc(3, B_, -7.86, -1.047, .011, .012, 10); patch(B_, 3, -7.880, -7.840, -1.105, -1.062, 1, 2)
+            for q in (-7.872, -7.848): outline(B_, [(q, -1.10), (q, -1.150)], .014, 3, False)
+            outline(C_, [(-7.86 - .052, -1.09 + .052), (-7.86 + .052, -1.09 - .052)], .015, 89, False)
+raw('part holeG')
 def rad_(a): zr = -34.12; q = section(zr); lo, hi = 0., 5.; c_, s_ = math.cos(a), math.sin(a); return zr, q, c_, s_
 ring_r = []
 for k in range(73):  # joint of the radome: seen from the front every point of the section in the direction a
     a = -math.pi / 2 + math.pi * k / 72; zr, q, c_, s_ = rad_(a); y0 = .72; t = max(range(len(q)), key=lambda j: q[j][1] * c_ + 0 if False else -abs(math.atan2(q[j][0] - y0, max(q[j][1], 1e-6)) - a)); ring_r.append((q[t][1], q[t][0], zr))
+for side in (1, -1):
+    raw('part holeV' + ('R' if side > 0 else 'L')); words(lambda u, v: (side * v, HULL.under(v, u) - .014, u), 'NH', -27.35, .33, .30, .050, 3, -side)
+raw('part holeG')
 for e in (-1, 1): loft(83, [[(e * x * (1 + .004), .72 + (y - .72) * 1.004, z + d) for d in (-.006, 0, .006)] for x, y, z in ring_r], open=1)
 raw('part body')
 
@@ -457,5 +509,5 @@ raw('curve bsw swing ' + ' '.join('%s %s' % (num(a), num(min(1, a / .7) ** 2 * (
   'move gb%' + dn + ' T 0 1 0 bodycomp% ' + BG, 'move gbw%' + dn + ' T 0 1 0 bodycomp% ' + BG + TB, 'move gbt%' + dn + ' T 0 1 0 bodycomp% ' + BG + TB, 'move gba%' + dn + ' T 0 1 0 bodycomp% ' + BG + ' ' + Rl(BP, BA) + ' bst_a 1', 'move gbb%' + dn + ' T 0 1 0 bodycomp% ' + Rl(BT, BA) + ' bst_b 1',
   'move engac% ? rev .004', 'move engbc% ? rev .004', 'move dm% ' + Rl((X0, BELLY(X0, .5) + .02, 0), (0, 0, 1)) + ' doors -86d', 'move ds% ' + Rl((X4, BELLY(X4 - .02, 1.2) + .02, 1.5), norm((0, BELLY(X4 - .02, 2.7) - BELLY(X4 - .02, .4), 2.3))) + ' doors 70d',
   'move lidi% ' + Rl((X0, BELLY(X0, 2.5) + .02, 0), (0, 0, 1)) + ' stay -76d', 'move lido% ' + Rl((X2, BELLY(X2, 3.3) + .02, 0), (0, 0, 1)) + ' stay 100d', 'move lidw% ? swing .998',
-  'move dF% ' + Rl((.70, HULL.under(.70, -29.6), -29.6), norm((0, HULL.under(.7, -28.3) - HULL.under(.7, -30.9), 2.6))) + ' doors 84d', 'move lidA% ' + Rl((.62, HULL.under(.62, -27.4), -27.4), norm((0, HULL.under(.62, -26.6) - HULL.under(.62, -28.2), 1.6))) + ' stay 84d', 'end')
+  'move dF% ' + Rl((.70, HULL.under(.70, -29.6), -29.6), norm((0, HULL.under(.7, -28.3) - HULL.under(.7, -30.9), 2.6))) + ' doors 84d', *['move %s%% ' % n_ + Rl((.62, HULL.under(.62, -27.4), -27.4), norm((0, HULL.under(.62, -26.6) - HULL.under(.62, -28.2), 1.6))) + ' stay 84d' for n_ in ('lidA', 'holeV')], 'end')
 write(sys.argv[1])
