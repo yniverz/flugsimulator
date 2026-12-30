@@ -1,12 +1,13 @@
 #include "game.h"
 #include <algorithm>
 // Watching without a plane of one's own. The own Aircraft stays hidden and is not computed; it only marks the place that is looked at, so the map, the tower, the land that is loaded and the server know where the spectator is.
+static double courseOf(const Quat &q) { const Mat3 R = Q::mat(q); return wrap360(std::atan2(-R[2], R[8]) / DEG); }
 static std::string whereNow(bool ground, double y, double v) { return ground ? v > 1 ? "rollt" : "am Boden" : deNum(jsRound(y / FT / 50) * 50, 0) + " ft"; }
 std::vector<Game::Seen> Game::watchList() const { // everybody on the server, also those who are not flying right now, then the planes of the computer; always in the same order
-  std::vector<Seen> o; const bool menu = state == Menu, here = built && (!rw || W == rw.get()); // here: positions belong to the world that is loaded
-  for (auto &p : net.peers) { const NState &s = p->tr.s; Seen q; q.id = 1000 + p->id; q.name = p->name; q.type = p->pname; q.here = p->tr.on && !s.gone && (menu || p->a); q.air = q.here && !s.ground; q.p = !menu && p->a ? p->a->pos : s.p; q.what = p->tr.on && s.crashed ? "abgestürzt" : q.here ? whereNow(s.ground, q.p.y, V::len(s.v)) : "nicht im Flug"; o.push_back(q); }
+  std::vector<Seen> o; const bool menu = state == Menu, here = built && (!rw || (W == rw.get() && !menu)); // here: positions belong to the world that is loaded. In the menu the server of a real map tells about all planes, not only those around the last flight
+  for (auto &p : net.peers) { const NState &s = p->tr.s; Seen q; q.id = 1000 + p->id; q.name = p->name; q.type = p->pname; q.here = p->tr.on && !s.gone && (menu || p->a); q.air = q.here && !s.ground; q.p = !menu && p->a ? p->a->pos : s.p; q.hdg = courseOf(!menu && p->a ? p->a->q : s.q); q.what = p->tr.on && s.crashed ? "abgestürzt" : q.here ? whereNow(s.ground, q.p.y, V::len(s.v)) : "nicht im Flug"; o.push_back(q); }
   std::stable_sort(o.begin(), o.end(), [](const Seen &a, const Seen &b) { return a.name < b.name; }); if (menu && !online()) return o; // alone the traffic begins with the flight
-  if (air && here) { for (auto &b : air->b) if (!b->hidden()) o.push_back({b->id, b->own.empty() ? b->call() : b->own, b->pl->name, whereNow(b->a->onGround, b->a->pos.y, b->a->gs), true, !b->a->onGround, b->a->pos}); } else for (auto &[id, b] : net.sky) if (!b.s.gone) o.push_back({id, b.call, "", whereNow(b.s.ground, b.s.p.y, V::len(b.s.v)), true, !b.s.ground, b.s.p}); return o;
+  if (air && here) { for (auto &b : air->b) if (!b->hidden()) o.push_back({b->id, b->own.empty() ? b->call() : b->own, b->pl->name, whereNow(b->a->onGround, b->a->pos.y, b->a->gs), true, !b->a->onGround, b->a->pos, b->a->hdg}); } else for (auto &[id, b] : net.sky) if (!b.s.gone) o.push_back({id, b.call, "", whereNow(b.s.ground, b.s.p.y, V::len(b.s.v)), true, !b.s.ground, b.s.p, courseOf(b.s.q)}); return o;
 }
 int Game::watchPick() const { // whom to look at: the chosen one, otherwise somebody the filter shows, players first, those in the air first
   int id = 0, best = 0; for (auto &q : watchList()) if (q.here && (q.id == wish || shows(q))) { const int v = 1 + (q.id == wish) * 4 + (q.id >= 1000) * 2 + q.air; if (v > best) { best = v; id = q.id; } } return id;

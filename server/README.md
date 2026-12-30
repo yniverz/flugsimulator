@@ -45,6 +45,7 @@ The button **Mitfliegen** on the flight radar opens the game in the browser, han
 
 - Every plane with height, speed, climb, course and position, updated every second; click one for the way it has flown, its height and speed over time, engine, flaps, gear and lights, and to follow it
 - Planes of the computer also with what they are doing, where they come from and are going, the way ahead, the expected arrival, landing clearance and stand
+- The airfield a selected plane is going to always has its runway and name on the map, also when it is too small to be shown at that scale
 - Airports with arrivals and departures and their times (click the name), search, weather, wind and time in the game
 
 Good to know:

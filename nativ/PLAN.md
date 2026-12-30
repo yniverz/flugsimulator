@@ -443,6 +443,7 @@ Offline and on servers without a map nothing changes: the invented world, made b
 **In the browser:** the same code, no variants of the shaders.
 
 - WebGL 2 promises 32 texture units, 16 of them for each kind of shader. One unit holds one texture of each kind (plain, array, 3D, cube) at the same time, so the seven of the real world share units whose other user has a different kind and is never read by the same program (`program.h`); nothing is bound again in between. The ground needs 15 in the fragment shader, the trees 7 in the vertex shader: **one more texture for the ground is possible, not two.**
+- The clang of Emscripten 3.1.6 (Ubuntu) translates wrongly with `-msimd128`: its SLP pass moved the reads of `MapView::zoom` behind the write, so the wheel zoomed to the middle of the map, only in the browser. The pass is off (`-fno-slp-vectorize`, and for the linker `-vectorize-slp=false`).
 - Smooth reading of 32-bit numbers (heights of the far level and the overview) is an extension in WebGL. Without it `glFloatLinear` switches to 16 bits: distant heights in steps of up to 2 m.
 - `platFetch` uses `fetch` with `no-store`, otherwise the browser itself would keep the tiles on the disk. Tiles allow every origin and the page may load from every server, because the player can type in another one than the one that handed out the page.
 - Checked in Chromium with a software renderer, map `muenchen`, 640 x 400, low quality: eight places and a flight, on average 1.8 to 4.4 of 255 away from the Linux program outside, 4 to 9 in cockpits (letters on the screen, clouds), only at edges, letters, points of light and clouds. Nothing on the ground is missing. A flight of 205 s that loads tiles and moves the origin: game without drawing 9.4 ms per picture (native 5.5), 99.9 % below 29 ms, longest 64 ms; one tile at most 19 ms. Memory of the program 370 MB with low, 530 MB with high quality. Central Munich: about 1,440 calls to WebGL per picture. **Not tested: real graphics cards, Firefox, Safari.**
@@ -492,8 +493,9 @@ Tests: `--starts` (all planes, all kinds of start, plans), `--menu <out.bmp> do=
 - The own `Aircraft` stays hidden and is not computed: `watchTick` runs in the place of `simulate`. It is put where the watched plane is (or in front of the free camera), so map, tower, tiles of the real world and the message to the server need nothing of their own. There is no cockpit camera, because only states travel, not displays.
 - `watchList` is the one list for menu, flight and Tab. `Opt::show` is the filter. `wish` is whom the user chose; when that player is not flying, the camera looks at somebody else (`stray`) and goes back as soon as they fly. A plane of the computer that has left is forgotten, its number belongs to another visit later.
 - Nobody there: free camera (`idle`), until somebody flies or the user moves it.
-- Before the world is built, or while the real one is not loaded, `Net::sky` holds the planes of the computer from the messages A and T, only for the list in the menu.
-- Server: no new protocol. A spectator sends its state with `gone` set. Over the real world it does so twice a second, and `flights.js` then picks the 40 planes around that place (`views`); with an older server the list is any 40 of the map. Spectators do not count as traffic, so planes on a stand may appear or vanish in front of them.
+- Before the world is built, or while the real one is not loaded, `Net::sky` holds the planes of the computer from the messages A and T, for the list and the map of the menu. Over the real world that is so in the menu also after a flight.
+- Map of the menu while connected (`dPlanes`, a layer of its own above `dMap`, drawn again when somebody has moved by a point): players red, planes of the computer blue. A click there opens the page and chooses, a click in the list moves the map there. From far away parked planes of the computer are dots without a click, so the airfield can still be clicked.
+- Server: no new protocol. A spectator sends its state with `gone` set. Over the real world it does so twice a second, and `flights.js` then picks the 40 planes around that place (`views`). Who has said nothing for two seconds is in the menu and gets all planes (at most 255) once a second; with an older server the list is any 40 of the map. Spectators do not count as traffic, so planes on a stand may appear or vanish in front of them.
 - Test: `node tests/watch.js <program>` (server, two pilots, three spectators; about a minute). `--net` knows `watch=1 who=<name> show=<filter>`; the page and the list can be tried with `--menu ... do=m:tab5,go,!Tab`.
 
 ## 20. Concorde (user's wish, 2026-12-26)
@@ -596,3 +598,21 @@ The painted cockpit windows of the A320, the 747, Concorde and the Cessna are se
 - Glass: 72 % of the light goes through a pane of an airliner, 88 % in the Cessna; the sky is mirrored on flat panes instead of the round hull.
 
 Tests: `--shot` with `cx=` ... and `decklog=1` writes pixels, triangles and light for each plane drawn; `deck=0` keeps the painted windows. State, checks, costs: `handover/cockpit_windows_from_outside.md`.
+
+## 25. Cirrus at its real height, free camera up to 100,000 ft (user's wish, 2026-12-27)
+
+**Before:** the cirrus was a picture in the sky shader that always stayed 8 km above the camera (18 km up for an A320, 25 km for the Concorde). Nobody could reach it or look down on it.
+
+**Now** (`GL_CIR` in `tools/patches.js`): a layer between 8.7 and 10.3 km. Averages for 45 degrees north: 9.5 km high, 1.5 km thick (Wikipedia, Cirrus cloud). In it lies a streaky sheet of about 900 m that is higher in one place and lower in another; the streaks hang back below.
+
+- One function `cirrus()`, called in two places: `FS_SKY` for the empty sky, `FS_COMP` for what lies in front of the ground, the low clouds and aircraft. `ciUp()` decides which of the two a ray of the empty sky belongs to and has to be the same in both.
+- In and near the layer 11 steps that grow with the distance, from more than 700 m away one look. In between both are drawn and faded into each other, so nothing jumps while climbing. (First the number of steps went down gradually: that gave parallel ripples near the horizon from 7.5 to 8.7 km, clearest above a thunderstorm at high quality.) No random shift of the steps: the sky is not averaged over frames, it would show as grain. Instead the noise is averaged over the whole length of a step.
+- Sun, moon and stars shine through it, so it comes last in `FS_SKY`.
+- Weather: also above *Bedeckt*, *Regen* and *Gewitter* now (`WX` in `game.cpp`, `WXT` in `app.cpp`), to be seen from above the low clouds.
+- Cost (sky and composition), software renderer at 544 x 340: from the ground 3 ms more, in the layer 45 ms more, from 17 km 1 ms more. Not measured on a graphics card.
+
+*Not modelled:* shadow of the cirrus on the ground, contrails behind cirrus stay at full strength, humidity of the contrails does not know the layer, anvils (the storm clouds still end at 5.2 km), halo.
+
+**Free camera:** up to 30,480 m instead of 14,000 (`Game::fcCam`). Sky table and light were worked out for at most 12 km, now 31: the sky gets darker further up, also for the Concorde. *Open:* low clouds are only drawn up to about 60 km away, from that high one sees where they end.
+
+Test pictures: `--shot x list=<file>` with `alt=5000`, `8000`, `9500`, `11000`, `17000`, `30480`; for jumps a row of pictures every 100 m, differences from one to the next.
