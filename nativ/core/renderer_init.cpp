@@ -9,11 +9,11 @@ void Renderer::init(int quality, void (*tick)(const char *, double), bool detail
   glEnable(GL_PROGRAM_POINT_SIZE); glEnable(GL_TEXTURE_CUBE_MAP_SEAMLESS);
 #endif
   map.run(q.N, false, tick);
-  { Tex t = mkTex(1024, 1024, GL_R8); tTS = t.id; fTS = mkFbo({tTS}); t = mkTex(256, 128, GL_RGBA16F); tSky = t.id; fSky = mkFbo({tSky}); }
+  { Tex t = mkTex(1024, 1024, GL_R8); tTS = t.id; fTS = mkFbo({tTS}); t = mkTex(256, 256, GL_RGBA16F); /* below the sky, above the weather map, see tools/patches_weather.js */ tSky = t.id; fSky = mkFbo({tSky}); }
   tick("Städte und Flugplätze …", .65); world = new World(std::move(map.H), q.N, std::move(map.matPx), map.MN); world->nz = map.nz.data(); initGeo(); initCars(); tick("Bäume wachsen …", .72); bakeFlora(q.fl); tick("Flugzeug …", .78); initAircraft(); tick("Instrumente …", .86); initPanelTex(); initShadow(); initEnv(); initTrails(); initWake(); resize();
   for (int i = 0; i < P_terrR; i++) { progsPoll(i); if (i % 4 == 0) tick("Shader werden fertiggestellt …", .88 + i / double(P_terrR) * .1); }
   for (int k : {P_terr, P_tree, P_treeD}) { const Program &u = useProg(k); glUniform4fv(u["uRb[0]"], 4, rbU); glUniform2fv(u["uRs[0]"], NROAD, rsU); } { Tex t = mkTex(96, 96 * NTOWN, GL_RGBA8, {.filt = GL_NEAREST, .data = world->city.data()}); bindTex(23, t.id); }
-  glGenBuffers(1, &ubo); glBindBuffer(GL_UNIFORM_BUFFER, ubo); glBufferData(GL_UNIFORM_BUFFER, 704, nullptr, GL_DYNAMIC_DRAW); glBindBufferBase(GL_UNIFORM_BUFFER, 0, ubo); shadersDone(); tick("Fertig", 1);
+  glGenBuffers(1, &ubo); glBindBuffer(GL_UNIFORM_BUFFER, ubo); glBufferData(GL_UNIFORM_BUFFER, 720, nullptr, GL_DYNAMIC_DRAW); glBindBufferBase(GL_UNIFORM_BUFFER, 0, ubo); shadersDone(); tick("Fertig", 1);
 }
 static GLuint newVao() { GLuint v; glGenVertexArrays(1, &v); glBindVertexArray(v); return v; }
 struct Box10 { // unit building: normalised position, normal, part, offset in metres = 10 numbers per vertex

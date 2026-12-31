@@ -23,7 +23,7 @@ struct JetP { double JET_NUM pad; double amax[8], cls[8], man[8], dcl[8], dcd[8]
 struct Plane;
 struct Isa { double T, p, rho; }; Isa isa(double h); double sound(double h); /* speed of sound */ double casOf(double tas, double h), tasFrom(double cas, double h); /* true speed <-> what the airspeed indicator shows, all in m/s */
 struct Weather {
-  double dir = 250, speed = 0, turb = 0; V3 g; double rg = 0, gust = 0; Rng r{7};
+  double dir = 250, speed = 0, turb = 0; V3 g; double rg = 0, gust = 0; Rng r{7}; int nl = 0; double lh[6] = {}; V3 lv[6]; /* real weather: the wind at some heights above the ground instead of speed and direction (wxmap.h) */
   double gauss(); V3 mean(double agl) const; V3 step(double dt, double agl, double tas, double slopeLift);
 };
 struct Aircraft; struct Runway; struct NavFix { double sc, d, along, loc, gs; const Runway *r = nullptr; };

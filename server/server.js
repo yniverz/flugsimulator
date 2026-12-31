@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Multiplayer server of the Flugsimulator: one shared world for everybody who knows the address.
-// Usage: node server.js [--port 8747] [--host 0.0.0.0] [--max 64] [--password ...] [--fixed] [--wx 1] [--hour 10] [--wind 6] [--wdir 100] [--turb 0.15] [--ai 2] [--no-radar] [--no-game] [--web-join] [--app-join] [--map germany.karte]      Node 18 or later, no packages needed.
+// Usage: node server.js [--port 8747] [--host 0.0.0.0] [--max 64] [--password ...] [--fixed] [--wx 1] [--hour 10] [--wind 6] [--wdir 100] [--turb 0.15] [--ai 2] [--no-radar] [--no-game] [--web-join] [--app-join] [--map germany.karte] [--live] [--live-place 48.354,11.786] [--live-zone Europe/Berlin]      Node 18 or later, no packages needed.
 // Players fly their own planes, the server passes on where they are. It flies the planes of the computer itself (traffic.js), always, also when nobody is connected, and keeps the time of day, the weather and the plane files.
 // Messages are binary, the first byte is the kind; texts are fields separated by line breaks. The other side is nativ/core/net.cpp.
 'use strict';
@@ -15,6 +15,7 @@ const WEBJOIN = on('web-join', 'WEB_JOIN'); // the game in the browser connects 
 const APPJOIN = on('app-join', 'APP_JOIN'); // the same for all other games: the programs for Mac, Windows and Linux need no password
 const TEST = process.env.FLUG_TEST === 'radar';
 const MAP = process.env.MAP || arg('map', ''); // --map: the real world from this file instead of the invented one, see map.js
+const LIVE = on('live', 'LIVE'); // real weather and real time instead of --wx, --hour, --wind, --wdir and --turb, see live.js. Players can only change the traffic
 const MAXMSG = 64 * 1024, MAXFILE = 4 * 1024 * 1024, MAXSTORE = 64 * 1024 * 1024, CHUNK = 16 * 1024, TICK = 50;
 const t0 = Date.now(), now = () => Date.now() - t0, log = (...a) => console.log(new Date().toISOString().slice(0, 19).replace('T', ' '), ...a);
 const world = { wx: +arg('wx', 1), hour: +arg('hour', 10), at: now(), wind: +arg('wind', 6), wdir: +arg('wdir', 100), turb: +arg('turb', .15), ai: +arg('ai', 2) }, hour = () => (world.hour + (now() - world.at) / 3.6e6) % 24;
@@ -47,11 +48,11 @@ class Client {
   }
 }
 // ---------------------------------------------------------------- the world
-const others = c => [...clients.values()].filter(o => o !== c), infoOf = c => ['J', c.id, c.name, ...c.info], worldText = () => [world.wx, hour().toFixed(5), world.wind, world.wdir, world.turb, world.ai];
+const others = c => [...clients.values()].filter(o => o !== c), infoOf = c => ['J', c.id, c.name, ...c.info], worldText = c => live && c ? live.text(c) : [world.wx, hour().toFixed(5), world.wind, world.wdir, world.turb, world.ai];
 function giveFile(c, hash) { if (!c.want.some(w => w.hash === hash) && c.want.length < 64) c.want.push({ hash, o: 0 }); }
 function join(c, name) {
   let n = clean(name, 20) || 'Pilot', i = 2; c.joined(); const used = new Set([...clients.values()].map(o => o.name)); const base = n; while (used.has(n)) n = base + ' ' + i++; c.name = n; while (clients.has(nextId) || !nextId) nextId = nextId % 65000 + 1; c.id = nextId++; clients.set(c.id, c); log(c.name, 'joined,', clients.size, 'online');
-    c.text('I', PROTO, c.id, 0, now(), n, ...worldText(), ...(map ? [map.info.id, map.info.name, map.info.credits, places ? 1 : 0] : [])); if (aids) c.text('N', aids); for (const o of others(c)) if (o.info) { c.text(...infoOf(o)); if (o.state) c.send(states([o])); if (o.plan) c.text('D', o.id, ...PLAN.write(o.plan)); }
+    c.text('I', PROTO, c.id, 0, now(), n, ...worldText(c), ...(map ? [map.info.id, map.info.name, map.info.credits, places ? 1 : 0] : [])); if (live) live.join(c); if (aids) c.text('N', aids); for (const o of others(c)) if (o.info) { c.text(...infoOf(o)); if (o.state) c.send(states([o])); if (o.plan) c.text('D', o.id, ...PLAN.write(o.plan)); }
 }
 function message(c, m) {
   const k = String.fromCharCode(m[0]), F = () => m.toString('utf8', 1).split('\n');
@@ -59,17 +60,19 @@ function message(c, m) {
     const want = crypto.createHash('sha256').update(c.nonce + '\n' + PASS).digest(), got = Buffer.from(m.toString('latin1', 1, 65), 'hex'); c.nonce = ''; if (got.length === 32 && crypto.timingSafeEqual(want, got)) return clients.size >= MAX ? c.end('Der Server ist voll') : join(c, c.wish); log('wrong password'); setTimeout(() => c.end('Falsches Passwort'), 1000); return;
   }
   if (!c.id) { // the first message has to say which version it is and who
-    if (k !== 'H') return c.end('Kein Flugsimulator'); const f = F(); if (!(+f[0] >= OLDEST && +f[0] <= PROTO)) return c.end(!(+f[0] > PROTO) ? 'Dein Spiel ist zu alt für diesen Server. Im Menü ganz unten kannst du es aktualisieren' : 'Der Server ist älter als dein Spiel'); if (map && f[2] !== 'karte1') return c.end('Dieser Server fliegt über der echten Welt, dafür ist dein Spiel zu alt. Im Menü ganz unten kannst du es aktualisieren'); if (clients.size >= MAX) return c.end('Der Server ist voll');
+    if (k !== 'H') return c.end('Kein Flugsimulator'); const f = F(); c.knowsWx = f[4] === 'wetter1'; if (!(+f[0] >= OLDEST && +f[0] <= PROTO)) return c.end(!(+f[0] > PROTO) ? 'Dein Spiel ist zu alt für diesen Server. Im Menü ganz unten kannst du es aktualisieren' : 'Der Server ist älter als dein Spiel'); if (map && f[2] !== 'karte1') return c.end('Dieser Server fliegt über der echten Welt, dafür ist dein Spiel zu alt. Im Menü ganz unten kannst du es aktualisieren'); if (clients.size >= MAX) return c.end('Der Server ist voll');
     if (PASS && !(f[3] === 'web' ? WEBJOIN : APPJOIN)) { c.wish = f[1]; c.nonce = crypto.randomBytes(16).toString('hex'); return c.text('C', c.nonce); } return join(c, f[1]);
   }
   switch (k) {
-    case 'S': if (m.length < 2 || m.length > 120) return; c.state = Buffer.from(m.subarray(1)); c.fresh = true; c.flying = Date.now(); if (traffic) traffic.player(c.id, c.info, c.state); break;
+    case 'S': if (m.length < 2 || m.length > 120) return; c.state = Buffer.from(m.subarray(1)); c.fresh = true; c.flying = Date.now(); if (live && c.state.length >= 16) live.moved(c, c.state.readInt32LE(4) / 100, c.state.readInt32LE(12) / 100); if (traffic) traffic.player(c.id, c.info, c.state); break;
     case 'A': if (TEST && radar) radar.traffic(m); break; // only for tools/test_radar.js: made-up traffic for the map
     case 'B': { const f = F(); c.info = [clean(f[0], 40), clean(f[1], 40), isHash(f[2]) ? f[2] : '', f[3] === '1' ? 1 : 0, num(f[4], 2, 200, 10)]; for (const o of others(c)) { o.text(...infoOf(c)); if (c.plan) o.text('D', c.id, ...PLAN.write(c.plan)); } if (c.info[2] && !files.has(c.info[2])) c.text('G', c.info[2]); break; } // which plane; unknown plane files are asked for
     case 'D': { const t = Date.now(); if (m.length > 8192 || t - (c.planned || 0) < 400) return; c.planned = t; c.plan = m.length > 1 ? PLAN.read(m.toString('utf8', 1)) : null; for (const o of others(c)) o.text('D', c.id, ...PLAN.write(c.plan)); break; } // where a player wants to fly; nothing: no plan
+    case 'V': { const f = F(); if (live) live.moved(c, parseFloat(f[0]), parseFloat(f[1])); break; } // real weather: where the flight is going to start
     case 'O': { const q = clean(m.toString('utf8', 1, 300), 60), t = Date.now(); if (!places || t - (c.asked || 0) < 250) return; c.asked = t; places.find(q).then(l => { if (clients.get(c.id) === c) c.text('O', q, l ? 1 : 0, ...(l || []).map(p => p.join('\t'))); }); break; } // where is ...?
     case 'Q': { if (m.length !== 9) return; const b = Buffer.alloc(25); m.copy(b, 0, 0, 9); b[0] = 82; b.writeDoubleLE(now(), 9); b.writeDoubleLE(hour(), 17); c.send(b); break; }
-    case 'W': { if (FIXED) return c.text('M', 'Wetter, Uhrzeit und Verkehr sind auf diesem Server fest eingestellt'); const f = F(); world.wx = Math.round(num(f[0], 0, 6, world.wx)); world.hour = num(f[1], 0, 24, hour()); world.at = now(); world.wind = num(f[2], 0, 30, world.wind); world.wdir = num(f[3], 0, 360, world.wdir); world.turb = num(f[4], 0, 1, world.turb); world.ai = Math.round(num(f[5], 0, 3, world.ai)); if (traffic) traffic.settings(); for (const o of clients.values()) o.text('W', c.id, c.name, ...worldText()); break; }
+    case 'W': { if (FIXED) return c.text('M', 'Wetter, Uhrzeit und Verkehr sind auf diesem Server fest eingestellt'); const f = F(); if (live) { const ai = Math.round(num(f[5], 0, 3, world.ai)); if (ai === world.ai) return c.text('M', 'Auf diesem Server gelten das echte Wetter und die echte Uhrzeit'); world.ai = ai; if (traffic) traffic.settings(); for (const o of clients.values()) o.text('W', c.id, c.name, ...worldText(o)); return; }
+      world.wx = Math.round(num(f[0], 0, 6, world.wx)); world.hour = num(f[1], 0, 24, hour()); world.at = now(); world.wind = num(f[2], 0, 30, world.wind); world.wdir = num(f[3], 0, 360, world.wdir); world.turb = num(f[4], 0, 1, world.turb); world.ai = Math.round(num(f[5], 0, 3, world.ai)); if (traffic) traffic.settings(); for (const o of clients.values()) o.text('W', c.id, c.name, ...worldText()); break; }
     case 'K': { if (m.length !== 4) return; const id = m.readUInt16LE(2); if (m[1] === 1) { if (traffic) traffic.hit(id); if (flights) flights.hit(id); return; } const o = clients.get(id); if (!o || o === c) return; const b = Buffer.from(m); b.writeUInt16LE(c.id, 2); o.send(b); break; } // collision: with a plane of the computer or with a player
     case 'G': { const h = m.toString('latin1', 1); if (isHash(h)) giveFile(c, h); break; }
     case 'F': { // a piece of a plane file, only accepted from the one who flies it
@@ -84,12 +87,13 @@ setInterval(() => { // twenty times a second: all new positions in one message e
 setInterval(() => { const t = Date.now(); for (const c of clients.values()) if (t - c.alive > 45000) c.sock.destroy(); else if (t - c.alive > 15000) c.sock.write(frame(9, Buffer.alloc(0))); }, 1000);
 // ---------------------------------------------------------------- planes of the computer
 let traffic = null, radar = null; if (!TEST && !map) try { traffic = require('./traffic.js').start({ world, now, log }); } catch (e) { log('no planes of the computer:', e.message); }
-let flights = null; if (map && !TEST) try { flights = require('./flights.js').start({ map, world, now, log, clients, readState: require('./radar.js').readState }); setInterval(() => flights.step(), 100); setInterval(() => flights.messages(), 200); } catch (e) { log('no planes of the computer:', e.stack); }
+let live = null; if (LIVE) try { const q = (process.env.LIVE_PLACE || arg('live-place', '')).split(',').map(Number); live = require('./live.js').start({ world, now, log, map, clients, changed: () => { if (traffic) traffic.settings(); }, ...(q.length === 2 && q.every(Number.isFinite) ? { place: q } : {}), zone: process.env.LIVE_ZONE || arg('live-zone', 'Europe/Berlin'), ...(process.env.FLUG_LIVE_WORKER ? { worker: process.env.FLUG_LIVE_WORKER } : {}) }); setInterval(() => live.step(), 1000); } catch (e) { log('no real weather:', e.message); }
+let flights = null; if (map && !TEST) try { flights = require('./flights.js').start({ map, world, now, log, clients, live, readState: require('./radar.js').readState }); setInterval(() => flights.step(), 100); setInterval(() => flights.messages(), 200); } catch (e) { log('no planes of the computer:', e.stack); }
 if (traffic) { setInterval(() => traffic.step(), 33); setInterval(() => { const m = traffic.message(); if (!m) return; for (const c of clients.values()) c.send(m, true); if (radar) radar.traffic(m); }, 100); }
 
 // ---------------------------------------------------------------- HTTP
 let game = null; if (!process.argv.includes('--no-game')) try { game = require('./game.js')({ log, join: WEBJOIN }); } catch (e) { log('no game for the browser:', e.message); }
-if (!process.argv.includes('--no-radar')) try { radar = require('./radar.js')({ clients, now, world, log, real: map, flights, game: !!game }); } catch (e) { log('no radar page:', e.message); } // the live map, see radar.js; the game works without it
+if (!process.argv.includes('--no-radar')) try { radar = require('./radar.js')({ clients, now, world, log, live, real: map, flights, game: !!game }); } catch (e) { log('no radar page:', e.message); } // the live map, see radar.js; the game works without it
 let admin = null; try { admin = require('./update.js').admin({ log, online: () => clients.size, restart: () => stop(75) }); } catch (e) { log('no updates in the browser:', e.message); }
 function stop(code) { if (process.send && code) process.send({ world: { ...world, hour: hour() } }); server.close(); for (const c of clients.values()) c.end(); setTimeout(() => process.exit(code), 400); } // without a reason: the games connect again by themselves
 const server = http.createServer((q, r) => { if (map && map.http(q, r)) return; if (admin && admin(q, r)) return; if (game && game(q, r)) return; if (radar && radar.http(q, r)) return; r.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }); r.end(`Flugsimulator: Server läuft, ${clients.size} online\n`); });

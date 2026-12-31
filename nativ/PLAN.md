@@ -616,3 +616,27 @@ Tests: `--shot` with `cx=` ... and `decklog=1` writes pixels, triangles and ligh
 **Free camera:** up to 30,480 m instead of 14,000 (`Game::fcCam`). Sky table and light were worked out for at most 12 km, now 31: the sky gets darker further up, also for the Concorde. *Open:* low clouds are only drawn up to about 60 km away, from that high one sees where they end.
 
 Test pictures: `--shot x list=<file>` with `alt=5000`, `8000`, `9500`, `11000`, `17000`, `30480`; for jumps a row of pictures every 100 m, differences from one to the next.
+
+## 26. Real weather on servers (user's wish, 2026-12-31)
+
+The user's decision: only servers have it, switched on with an option, and not one kind of weather per place but the weather map: clouds, wind and thunderstorms where they are in reality. Operation and sources: `server/README.md#real-weather`.
+
+| Where | What |
+|---|---|
+| `server/live-worker.js` | a thread of its own: fetches model and radar, makes the grid (2 km cells, 11 values each, wind for every 16 km) |
+| `server/decode.js` | GRIB2 with CCSDS compression, radar pictures out of HDF5. Checked against ecCodes and h5py: no difference |
+| `server/wxgrid.js` | the grid, message `V`, declination and time of the highest sun, closest kind of weather for older games |
+| `server/live.js` | gives every player 128 x 128 cells around the place, again after 30 km or with new data; clock; wind for the planes of the computer |
+| `core/wxmap.*` | reads message `V`, fades from one map to the next in 40 s, says what is at a place |
+| `tools/patches_weather.js` | the cloud shaders ask the map for cover, base and top. The map lies in the upper half of the texture of the sky, because many shaders are at the limit of 16 textures |
+| `Renderer::wxTick`, `skyAt` | `env` becomes the weather at the camera (light, rain, haze); clouds elsewhere come from the map |
+
+- **Without a map nothing changes:** `uWm.z` is 0. Pictures of clear, cloudy, overcast and thunderstorm before and after: not one pixel differs.
+- **Cover** in the presets is a value for the noise, not a share of the sky: 0.5 covers 6 %. `coverOf()` in `wxmap.cpp` turns a real share into that value (counted over 100 x 100 km).
+- **Protocol:** no new version. A game says `wetter1` as the fifth field of `H`; only then it gets `V`. `V` from a game: where it is going to start.
+- **Empty air** between the lowest base and the highest top is skipped (`wxGap`), but not exactly to the edge of the layer: that drew lines like on a map of heights.
+- The satellite picture of cloud tops (`satellite/clouds/CTH`) was tried and left out: hardly any tops below 3 km on a day full of low clouds, and 20 minutes old. The model uses satellite and radar itself.
+- Visibility from humidity: medians of 213 stations of one single hour (31 December 2026, 12 UTC). Worth checking again in summer.
+- *Open:* rain curtains seen from far away, snowflakes, real air pressure (QNH) and temperature, moon.
+
+Tests: `node server/tools/test_live.js`, with `--net` against the stations; `--shot x wxmap=<file>` draws a stored message `V` (without its first byte).

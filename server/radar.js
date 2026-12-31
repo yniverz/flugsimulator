@@ -2,7 +2,7 @@
 // It only listens: positions of the players come through server.js anyway, the planes of the computer from traffic.js. This file unpacks them, remembers the way every plane has flown and sends all of it to the open pages once a second (server-sent events).
 // The binary formats are NState::put and message A in nativ/core/net.cpp; the lists of planes and phases follow nativ/core/airtraffic.*.
 'use strict';
-const PLAN = require('./plan.js'), fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto');
+const PRESET = require('./wxgrid.js').preset, PLAN = require('./plan.js'), fs = require('fs'), path = require('path'), zlib = require('zlib'), crypto = require('crypto');
 const DIR = path.join(__dirname, 'radar'), MAXVIEW = 200, MAXTRACK = 3000, DEG = Math.PI / 180;
 const TYPES = { c172: { name: 'Cessna 172', code: 'C172', size: 8.3, jet: 0 }, a320: { name: 'Airbus A320', code: 'A320', size: 37.6, jet: 1 }, b748: { name: 'Boeing 747-8', code: 'B748', size: 76.3, jet: 1 }, bu131: { name: 'Bücker Bü 131', code: 'BU31', size: 7.4, jet: 0 }, me262: { name: 'Messerschmitt Me 262', code: 'ME262', size: 12.5, jet: 1 }, ef2000: { name: 'Eurofighter Typhoon', code: 'EUFI', size: 16, jet: 1 }, concorde: { name: 'Concorde', code: 'CONC', size: 61.7, jet: 1 } };
 const BOTS = 'a320 c172 a320 b748 c172 a320 c172 b748 b748 c172 c172 a320 c172'.split(' '); // plane of the computer with the number 1, 2, ...: list RL in airtraffic.cpp
@@ -17,7 +17,7 @@ function readState(b, o) { // NState, 56 bytes
     flap: b[o + 42] / 5, gear: b[o + 43] / 255, n1: b[o + 44] / 2, rpm: b[o + 45] * 12, sb: Math.max(b[o + 46], b[o + 47]) / 255, rev: b[o + 48] / 255, smoke: s >> 4, ground: !!(f & 1), engine: !!(f & 2), gone: !!(f & 4), ll: !!(f & 16), smk: !!(f & 256), crashed: !!(f & 512) };
 }
 
-module.exports = function radar({ clients, now, world, log, real, flights: fleet, game }) { // real, fleet: map.js and flights.js when the server flies over the real world
+module.exports = function radar({ clients, now, world, log, real, flights: fleet, game, live }) { // real, fleet: map.js and flights.js when the server flies over the real world
   let map; if (real) { const F = fleet ? fleet.fields : require('./flights.js').readFields(real); map = { real: real.info.id, name: real.info.name, credits: real.info.credits, box: real.info.box, airports: F.map(a => { const r = a.runs[0]; return { id: a.id, name: a.name, x: (r.p[0][0] + r.p[1][0]) / 2, z: (r.p[0][1] + r.p[1][1]) / 2, hdg: (r.h / DEG + 360) % 360, hl: r.len / 2, hw: r.w / 2, elev: a.elev, size: a.size, runs: a.runs.map(q => [...q.p[0], ...q.p[1], q.w, q.surf, ...q.n].map(v => typeof v === 'number' ? Math.round(v * 10) / 10 : v)) }; }) }; } else try { map = JSON.parse(fs.readFileSync(path.join(DIR, 'map.json'), 'utf8')); } catch (e) { log('radar page switched off, folder "radar" is missing or incomplete:', e.message); return null; }
   const AP = map.airports, flights = new Map(), bots = new Map(), viewers = new Set(), tower = new Map(); let botsAt = -1e9, towerAt = -1e9;
   // ---------------------------------------------------------------- what is known about a flight
@@ -79,7 +79,7 @@ module.exports = function radar({ clients, now, world, log, real, flights: fleet
       out.push(row(f, { kind: 'ai', nr: n, name: (crew ? b.call : callOf(n, b.visit)) || T.name, model: T.name, code: T.code, size: T.size, jet: T.jet, phase: PHASES[b.ph], from: crew ? over ? -1 : b.from : f.from, to: going ? b.to : -1, origin: f.origin, stand: b.stand, slot: b.slot, orbit: b.orbit, left: r0(left), eta: r0(eta), start: sl && !sl.land && b.s.ground ? till(sl) : -1 }));
     }
     for (const [id, f] of flights) if (!keep.has(id) && t - f.seen > 8000) flights.delete(id);
-    return { t: r0(t), online: clients.size, wx: world.wx, hour: +((world.hour + (t - world.at) / 3.6e6) % 24).toFixed(4), wind: r1(world.wind), wdir: r0(world.wdir), turb: +world.turb.toFixed(2), ai: world.ai, game: !!game, flights: out };
+    return { t: r0(t), online: clients.size, wx: world.wx, hour: +((world.hour + (t - world.at) / 3.6e6) % 24).toFixed(4), wind: r1(world.wind), wdir: r0(world.wdir), turb: +world.turb.toFixed(2), ai: world.ai, game: !!game, live: live ? live.info() : '', flights: out };
   }
   const every = () => { // tracks go on while nobody looks
     const s = snapshot(); if (!viewers.size) return; const d = 'data: ' + JSON.stringify(s) + '\n\n'; for (const r of viewers) if (r.writableLength > 512 * 1024) r.destroy(); else r.write(d);
@@ -93,6 +93,10 @@ module.exports = function radar({ clients, now, world, log, real, flights: fleet
     if (n === 'events' && q.method === 'GET') {
       if (viewers.size >= MAXVIEW) { r.writeHead(503, { 'content-type': 'text/plain; charset=utf-8', 'retry-after': '30' }); r.end('Zu viele Zuschauer\n'); return true; }
       r.writeHead(200, { ...SAFE, 'content-type': 'text/event-stream', 'cache-control': 'no-store', 'x-accel-buffering': 'no' }); viewers.add(r); r.on('close', () => viewers.delete(r)); r.on('error', () => { }); r.write('retry: 3000\n\ndata: ' + JSON.stringify(snapshot()) + '\n\n'); return true;
+    }
+    if (n === 'wetter' && live) { // the real weather at a place: ?x=&z= in metres
+      const x = +u.searchParams.get('x'), z = +u.searchParams.get('z'); if (!Number.isFinite(x) || !Number.isFinite(z)) { r.writeHead(400, SAFE); r.end(); return true; } const c = live.at(x, z); r.writeHead(200, { ...SAFE, 'content-type': 'application/json', 'cache-control': 'no-store' });
+      r.end(JSON.stringify({ wx: PRESET(c), wind: r1(c.wind), wdir: r0(c.wdir), gust: r1(c.gust), vis: r0(Math.min(3 / c.haze, 99999)), cover: +c.cover.toFixed(2), base: r0(c.base), cover2: +c.cover2.toFixed(2), rain: +c.rain.toFixed(2), storm: +c.storm.toFixed(2) })); return true;
     }
     if (n === 'track') { // the way of one plane: ?id=p1&leg=1&from=<number of points already known>
       const f = flights.get(u.searchParams.get('id')), from = f && +u.searchParams.get('leg') === f.leg ? Math.max(0, (+u.searchParams.get('from') || 0) - f.base) : 0; r.writeHead(f ? 200 : 404, { ...SAFE, 'content-type': 'application/json', 'cache-control': 'no-store' }); r.end(f ? JSON.stringify({ id: f.id, leg: f.leg, from: f.base + from, points: f.track.slice(from), way: f.way || null, plan: f.plan ? { leg: f.plan.leg, cruise: f.plan.cruise, rwy: f.plan.rwy, p: f.plan.p } : null }) : '{}'); return true;

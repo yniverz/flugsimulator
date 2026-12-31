@@ -17,6 +17,7 @@ It listens on port 8747. In the game: menu, *Online*, enter name, address and, i
 | `--fixed` | players cannot change weather, time and traffic |
 | `--map <file>.karte` | fly over the real world instead of the invented one, see [The real world](#the-real-world) (also `MAP`) |
 | `--photon https://...` | search for places in the menu through this [Photon](https://github.com/komoot/photon) server, only with `--map` (also `PHOTON`) |
+| `--live` | the real weather and the real time instead of `--wx`, `--hour`, `--wind`, `--wdir` and `--turb`, see [Real weather](#real-weather) (also `LIVE=1`); off at first |
 | `--no-radar` | no flight radar, a browser only gets the number of players |
 | `--no-game` | the server does not hand out the game for the browser |
 | `--web-join` | the game in the browser connects by itself and needs no password, see [Playing in the browser](#playing-in-the-browser) (also `WEB_JOIN=1`); off at first |
@@ -27,6 +28,26 @@ It listens on port 8747. In the game: menu, *Online*, enter name, address and, i
 - `flug.example.de` connects encrypted (`wss://`, port 443), so a web server with a certificate has to stand in front, see below.
 - `192.168.1.20`, `localhost` or `name.local` connect without encryption on port 8747, for the home network.
 - `ws://...` or `wss://...` with port and path forces one of them.
+
+## Real weather
+
+```bash
+node server.js --live
+```
+
+The clouds, rain, thunderstorms, wind and visibility of this moment, at the places where they really are, and the real time with the sun where it stands today. The data come from the German weather service (DWD); no key is needed.
+
+- **With a map of the real world** the weather is that of the place where a player flies: rain in Hamburg and sun in Munich at the same time. The invented world lies over Munich airport; `--live-place 53.63,9.99` (latitude and longitude, also `LIVE_PLACE`) puts it somewhere else. The place has to be in the area of the model: Germany, Switzerland, Austria, the Benelux countries and parts of their neighbours.
+- The clock is that of Germany; `--live-zone Europe/London` (also `LIVE_ZONE`) sets another one.
+- Players cannot change weather and time then, only the traffic.
+- **What is measured and what is calculated:** where it rains and how much is measured by radar (1 km, every 5 minutes, about 5 minutes old). Clouds in two layers with base and top, cirrus, wind at six heights, gusts, visibility and the risk of lightning come from the model ICON-D2-RUC (2 km, a new run every hour). So a field of clouds is where it is in reality, but a single cloud does not have its real shape.
+- Not modelled: snowfall (it only takes away the view), icing, air pressure and temperature (always the standard atmosphere, QNH 1013), the real moon. Patches of fog are often missing, because the model does not see them. Rain can only be seen where one is, not from far away.
+- Planes of the computer over the real world choose their runway by the wind at each airfield.
+- Games older than this get the closest of the seven kinds of weather in the menu.
+- The server loads about 1 GB a day from `opendata.dwd.de` while somebody is connected, without players about 0.2 GB. It needs about 200 MB of memory more. When the weather service cannot be reached, the last weather stays for up to four hours, after that the one from the options.
+- Data: Deutscher Wetterdienst, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), processed. The game and the radar page show this. **Not for real flight planning.**
+
+`node tools/test_live.js` tests it without the internet, `node tools/test_live.js --net` compares the map with the stations of the weather service.
 
 ## Playing in the browser
 
@@ -156,7 +177,7 @@ sudo systemctl enable --now flugsimulator
 
 ## Good to know
 
-- Without a password, or with `WEB_JOIN=1` or `APP_JOIN=1`, whoever knows the address can join. Everybody who is in can change the weather unless `--fixed` is set.
+- Without a password, or with `WEB_JOIN=1` or `APP_JOIN=1`, whoever knows the address can join. Everybody who is in can change the weather unless `--fixed` or `--live` is set.
 - The password is never sent, only a hash of it with a random number of the server. Without encryption (`ws://`) a listener could still try out guesses, so choose a long one. The game stores it readable in its settings file.
 - **The server flies the planes of the computer itself**, also when nobody is connected; what it says is true for everybody, including the times of the tower. It is the same code as in the game (`nativ/core/airtraffic.cpp`), compiled to `traffic.wasm`; `make server` in `nativ/` builds it again. About 1 % of one processor core and 90 MB of memory. After a restart they begin anew.
 - Players fly their own planes, and the server trusts what their games say about them.

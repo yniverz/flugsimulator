@@ -18,7 +18,7 @@ double tasFrom(double cas, double h) { const Isa a = isa(h); const double qc = 1
 static inline double mv(double cur, double tgt, double maxStep) { return cur + clamp(tgt - cur, -maxStep, maxStep); }
 
 double Weather::gauss() { double a = std::sqrt(-2 * std::log(r() + 1e-9)); return a * std::cos(6.2832 * r()); }
-V3 Weather::mean(double agl) const { double f = 0.55 + 0.45 * smooth(0, 300, agl) + 0.35 * smooth(300, 2500, agl), a = (dir + 20 * smooth(50, 1500, agl)) * DEG, s = speed * KT * f; return {-std::sin(a) * s, 0, std::cos(a) * s}; }
+V3 Weather::mean(double agl) const { if (nl > 0) { int i = 0; while (i < nl - 1 && agl > lh[i + 1]) i++; return i > nl - 2 ? lv[nl - 1] : V::lerp(lv[i], lv[i + 1], clamp((agl - lh[i]) / (lh[i + 1] - lh[i]), 0, 1)); } double f = 0.55 + 0.45 * smooth(0, 300, agl) + 0.35 * smooth(300, 2500, agl), a = (dir + 20 * smooth(50, 1500, agl)) * DEG, s = speed * KT * f; return {-std::sin(a) * s, 0, std::cos(a) * s}; }
 V3 Weather::step(double dt, double agl, double tas, double slopeLift) {
   double L = clamp(agl, 20, 500), tau = L / jsMax(tas, 15), sig = (turb * 1.9 + speed * KT * 0.09) * (0.55 + 0.45 * smooth(1800, 300, agl)) * smooth(0, 8, agl + 2), k = std::exp(-dt / tau), s = std::sqrt(1 - k * k);
   for (int i = 0; i < 3; i++) g[i] = g[i] * k + gauss() * s * sig * (i == 1 ? 0.75 : 1);
