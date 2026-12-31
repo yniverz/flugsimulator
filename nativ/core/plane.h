@@ -31,6 +31,7 @@ struct Plane {
 extern std::vector<std::unique_ptr<Plane>> PLANES; int planeIndex(const Aircraft &a); const Plane &builtin(int i); int builtins(); std::string checkGauges(const Plane &p); // gauges.cpp
 void initPlanes(); std::string addPlane(const std::string &text, const std::string &file, int *index = nullptr); // returns an error text or nothing
 Model buildPlane(const Plane &p, int quality); // models.cpp, cockpits.cpp
+MB buildPilots(const Plane &p, std::string &err); // pilots.cpp: people in the seats, only seen from outside
 std::vector<PartDraw> planeParts(const Plane &p, Aircraft &ac, bool inside);
 // channels: named signals that move parts
 struct Chan { static int find(const std::string &n); }; void channels(Aircraft &ac, double *c); constexpr int NCURVE = 32, NCHAN = 128; // curves a plane file may define; channels of the game and those curves behind them

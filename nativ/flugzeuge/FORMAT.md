@@ -29,6 +29,7 @@ If something is wrong in a file, the game names the line. A name that exists alr
 | `[gauges]` | the instrument panel for `displays dials`, see below |
 | `[paint]` | colours, lettering, windows, doors, stripes; `hull1..6`, `wing1..4`, `cowlz`... are simplified bodies for the reflections (leave them out: no reflections of the plane in itself) |
 | `[cabin]` | the cabin behind the windows of `[paint]`, see below; optional: without it the windows are only painted |
+| `[pilots]` | who sits in the seats, see below; optional: without it they are empty. Only seen from outside |
 | `[crash]` | pieces the plane breaks into (`part`), and which triangles belong to which piece (`take`, first match wins) |
 | `[shape]` | the outside, see below |
 | `[move]` | which part moves with what |
@@ -136,6 +137,23 @@ aim 600
 
 Planes with `displays fighter` have a computing sight in the head-up display by themselves: cross, line of fire, ring on the target with its distance, point of impact on the ground.
 Shift + space makes the guns ready, space fires. They are locked on the ground and, in jets, while the gear is out. On the ground with the parking brake set they are loaded again after 6 seconds. `make guns && build/guns` prints rate, recoil, flight and effect of all built-in guns.
+
+## Pilots (`[pilots]`)
+
+Simple figures in the seats, for the look from outside: under a canopy or in the open they are drawn as they are, behind painted cockpit windows as a part of the flight deck. The view from the seat, the light in it, reflections and the pieces after a crash know nothing of them. They do not move. Versions of the game that do not know the section ignore it.
+
+`pilot x y z WORDS option=value`, one line each, six at most. `x y z` is the point in the middle of the seat where the upper side of the pan meets the front of the back rest. All other places are counted from there: x to the right of the pilot, y up, z to the back.
+
+| Option | Meaning |
+|---|---|
+| `lean` | lean of the back in degrees (12) |
+| `eye` | height of the eyes above the pan in m (.77); the length of the back follows from it |
+| `left=x,y,z` `right=x,y,z` | the hands; without it they lie on the thighs. Elbows and knees find their place by themselves, what is out of reach is moved closer |
+| `feet=x,y,z` | the right heel (.12,-.30,-.70); the left foot stands beside it at -x |
+| `turn` `look` | the whole pilot, or only the head, turned to the right, in degrees |
+| `shirt` `trousers` `hair` `skin` `cap` `tie` `scarf` `belts` | colours as `#rrggbb` |
+
+Words: `headset`, `glasses`, `hood` (close cap of leather or cloth), `goggles` (over the eyes, with `up` on the forehead), `helmet` (hard, with a dark visor), `mask` (oxygen, with its hose), `gloves`, `shortsleeves`, `tie` (with epaulettes), `scarf`, `harness`.
 
 ## Movement (`[move]`)
 

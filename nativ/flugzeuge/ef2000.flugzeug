@@ -252,6 +252,9 @@ panelcolour .070 .072 .040 1        # inside of the cockpit: covers of the seat 
 plasticcolour .165 .178 .192 1
 cabin -7.05 -3.5
 
+[pilots]                # seen from outside only: seat point (pan meets back rest) x y z; lean of the back, height of the eyes above the pan, hands and heel from there
+pilot 0 .155 -4.965 helmet mask gloves harness lean=18 eye=.80 left=-.31,.28,-.56 right=.01,.21,-.68 feet=.15,-.20,-.95 shirt=#4c5440 trousers=#4c5440
+
 [crash]                 # part, hangs on, centre, half size, mass, speed in m/s at which it breaks off
 radius .9
 shatter 27

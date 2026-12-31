@@ -28,6 +28,7 @@ The game's interface is in German.
 - **Real weather and time**, on servers that switch it on: clouds, rain, thunderstorms and wind of this moment where they really are; also only one of the two, for example real weather at a time you choose. See [server/README.md](server/README.md#real-weather)
 - **The real world**, on servers that have a map: terrain, forests, roads, buildings and airfields of Germany at their true places, streamed while flying. See [server/README.md](server/README.md#the-real-world)
 - **World** with towns, moving traffic, bridges, airports, mountains and sea, by day and night and in different weather
+- **Pilots** in the seats, seen from outside
 - **Air:** clouds shake the plane and bend its wings, wakes curl clouds and contrails
 - **Guns** in the Eurofighter (Mauser BK 27) and the Me 262 (four MK 108): every shell flies its own path with drag and drop, with recoil, muzzle flash, powder smoke, tracers, spent cases, dust and water where it hits, sound with delay and echo, a computing gunsight and a reflector sight. Planes of the computer can be shot down, and other players if both have agreed to it (*Luftkampf mit anderen Spielern* in the menu under *Online*)
 - **Crashes** with break-up, fire and debris, contrails, exhaust shimmer, Doppler sound

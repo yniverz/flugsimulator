@@ -153,6 +153,9 @@ rearpane 1.30 2.12 .40              # rear window: z from, to, half width
 wingband 4.55 4.95 4.97 5.02
 cabin -1.03 2.3                     # hull hidden between these when sitting inside
 
+[pilots]                # seen from outside only: seat point (pan meets back rest) x y z; lean of the back, height of the eyes above the pan, hands and heel from there
+pilot -.26 -.13 .335 headset glasses shortsleeves lean=11 eye=.74 left=-.135,.13,-.80 right=.135,.13,-.80 feet=.10,-.33,-.93 shirt=#5f86b8 trousers=#34435e hair=#4a3322
+
 [crash]                 # part, hangs on, centre, half size, mass, speed in m/s at which it breaks off
 radius .6
 shatter 24

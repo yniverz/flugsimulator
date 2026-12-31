@@ -25,6 +25,6 @@ module.exports.start = function traffic({ world, now, log }) {
     settings: run(settings), leave: run(id => x.leave(id)), hit: run(id => x.hit(id)),
     player: run((id, info, state) => { new Uint8Array(x.memory.buffer, x.memory_io(), state.length).set(state); x.player(id, typeOf(info), state.length, now()); }),
     step: run(() => { const t = now(), dt = Math.min((t - last) / 1000, 2); last = t; if (dt > 0) x.step(dt, t); }), // after a longer sleep of the machine the planes simply go on
-    message: run(() => Buffer.from(new Uint8Array(x.memory.buffer, x.memory_io(), x.message(now())))), // message A; copied, because the memory is used again
+    message: run(() => Buffer.from(new Uint8Array(x.memory.buffer, x.memory_io(), x.message(last)))), // message A; copied, because the memory is used again. With the time of the last step: that is when the planes were where the message says, and up to 33 ms later would be 8 m in fast flight, another number each time
   };
 };

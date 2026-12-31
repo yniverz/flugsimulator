@@ -240,6 +240,9 @@ panelcolour .072 .077 .085 1        # inside of the cockpit
 plasticcolour .020 .042 .032 1      # glass of the gunsight, seen from inside
 cabin -2 9
 
+[pilots]                # seen from outside only: seat point (pan meets back rest) x y z; lean of the back, height of the eyes above the pan, hands and heel from there
+pilot 0 -.035 -.215 hood goggles up mask gloves harness lean=17 eye=.79 left=-.33,.21,-.38 right=.01,.18,-.49 feet=.14,-.18,-.86 shirt=#6b6a55 trousers=#5a5c60 cap=#3f2a1c
+
 [crash]                 # part, hangs on, centre, half size, mass, speed in m/s at which it breaks off
 radius .8
 shatter 25

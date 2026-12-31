@@ -260,10 +260,14 @@ Learned: never index past a struct member (`(&v.x)[i]`), the optimiser breaks it
 - Crash of version 20 when reconnecting: another amount of traffic recreates the planes, and the trails in the sky still pointed to the deleted ones. `AirTraffic::gone` now tells the trails before a plane is deleted. Test: `--net ... cycle=4 draw=20` connects and disconnects again and again, best under AddressSanitizer.
 - Found by flying for days: planes in a queue of three at the runway drove through each other (now only when they wait in a circle), and an airliner could catch up with a Cessna on final (now it goes around).
 - Collisions: each computer judges its own plane; who notices one tells the other. Counts only after both have been apart since the start.
+- Start beside somebody else (`startFlight`): the first flight with a plane builds its meshes, 0.7 s and more in which nothing is read from the network. That comes first now, then `netCatchUp` reads what has arrived and puts everybody where they are at this moment, then the place is chosen, in the air with 150 m to all sides and 300 m along the course. An answer to the clock question that waited meanwhile is thrown away (it made the clock wrong by half of the time, 90 m at 174 m/s). When two begin before one knows of the other (same moment, or the browser, where nothing arrives while the game is busy), `netMakeRoom` lets the one with the higher number begin again beside the other. Before, two 747 half a second apart started 80 m behind each other and collided in 1 of 3 runs.
 - The flight goes on behind the menu (autopilot when in the air); no holding, no slow motion for others.
 - Foreign plane files go through the same checks as imported ones, are marked `Plane::old` and never appear in the own menu or folder.
 - Connection: NSURLSessionWebSocketTask, WinHTTP, own client on Linux (OpenSSL loaded at run time only for wss). An address without `wss://` means wss, except for localhost, numbers and .local: ws with port 8747 (`netUrl`).
 - Tests: `node tests/net.js build/linux/flugsimulator 36 [delay ms] [server restart after s]` starts the server and four players without a window. Result: others are drawn within 0.2 m of the truth (median), also with 80 ms uneven delay. `--net <address> name=.. type=.. scen=.. secs=..` is one such player, `shot=<bmp>` stores a picture. `--ai 23 12`: traffic changes hands every five minutes. Tested with 2,200 damaged messages under AddressSanitizer and 21,000 against the server.
+- Time (`Net::tick`): the others are placed at the time of the picture, which goes on by the same `dt` as the own plane; differences from the clock of the server fade in. Before, the clock was read anew in the middle of each picture, cut to whole milliseconds, and corrected in jumps: at 174 m/s the others trembled by 9 cm (95 %) with single jumps of 1.1 m, now 0.2 cm and about 1 cm. What is sent is the plane as the own picture shows it (`prevPos` to `pos`), not after the last whole step. Test: `node tests/smooth.js build/linux/flugsimulator 22 [delay ms]` (`--net` with `trace=1`).
+- Planes of the computer: the server stamps its messages with the time of the last step, not of sending. The two timers (33 and 100 ms) drifted against each other, every 4.5 s the planes hopped by up to 6 m.
+- Blur of fast flight in the cockpit (`uMB` in `FS_COMP`): `moveU` gives the shader the movement of the nearest eight other planes. Before, they were taken for things that stand on the ground, and a plane flying alongside was smeared by the whole own speed.
 - macOS part: written and syntax-checked against stand-in headers on Linux only.
 
 **Updates (2026-12-25), `core/update.*`, `.github/workflows/release.yml`:** the version is the number of commits (`build/gen/version.h`). Every push builds all three systems on GitHub; on main the result becomes the release `v<number>` with `version.txt` (version, then name, size and SHA-256 of each file). In the game, menu *Version*: nothing is contacted before the button is pressed; loads, checks size and hash, puts the file in the place of the running program, offers the restart. macOS app: as a whole through `ditto` and `replaceItemAtURL`; Windows: the running file is renamed to `.alt` and deleted at the next start; Linux: `curl`, path of the file in `FLUGSIMULATOR_EXE`, because the program runs from a copy in memory. Trust: HTTPS and the GitHub account, no signature of its own. Test: `--update <address of a folder/>`.
@@ -416,7 +420,7 @@ The user asked for a Eurofighter of the current generation and for what was miss
 
 Sources: Wikipedia (Eurofighter Typhoon after Jane's, Brassey's and others; Eurojet EJ200 after the Rolls-Royce data sheet): 15.96 x 10.95 x 5.28 m, 51.2 m2, 53 degrees, 11,000 / 16,000 / 23,500 kg, 4,500 kg of fuel, 2 x 60 / 90 kN, 21 to 23 and 47 to 49 g/kNs, Mach 2.0 (design; the Austrian army names 2,495 km/h), 1,530 km/h at sea level, Mach 1.5 without reheat, 315 m/s, +9/-3 g, less than 8 s from brakes off to lift-off; skybrary: 300 m take-off run, 700 m for landing. `build/perf ef2000` compares 10 of them.
 Estimates: outline (drawings were not reachable from here), inertia, drag polar, stall and approach speeds (140 kt at 13.5 t), roll rate, gear limit 290 kt, size of the parachute, autobrake (a help of the game). The flight without reheat is fitted to the maker's Mach 1.5; an evaluation in Singapore measured 1.21 with weapons.
-Not modelled: missiles (dummies; the gun came later, section 28), radar, helmet display, arrester hook, refuelling, low speed recovery on its own, fuel tanks outside.
+Not modelled: missiles (dummies; the gun came later, section 29), radar, helmet display, arrester hook, refuelling, low speed recovery on its own, fuel tanks outside.
 Tests: `--regplane 5`, `--shot x.bmp jet=5 ab=1 n1=100 alpha= sb= rev=1`.
 
 ## 17. The real world (user's wish, 2026-12-26)
@@ -666,7 +670,23 @@ The strengths are estimates, no measured tables were reachable. Result, 100 s ea
 
 Tests: `--fly` with `flexlog=1` (also air and roughness), `burst=<s>` (break-up), `cross=<s>` with `crossd=`, `crossy=` (across the own trail), `ice=1.1` (trails that stay); `--shot` with `ac=6000 fov=.6 agl=30` and `other=1` for the hull far away.
 
-## 28. Guns (user's wish, 2026-12-31)
+## 28. Pilots, seen from outside (user's wish, 2026-12-31)
+
+Simple figures sit in all seven planes: one in the Cessna, the Bü 131 (rear seat, as its weight says), the Me 262 and the Eurofighter, two in the A320 and the 747-8, two and the flight engineer in the Concorde.
+
+| Where | What |
+|---|---|
+| `[pilots]` in the plane files | seat, posture, hands, clothes; format in `flugzeuge/FORMAT.md`. For the planes that a script writes it stands in `tools/head_*.txt` too |
+| `core/pilots.cpp` | builds the figures, about 7,000 triangles each. One material, 90: colour packed into u (5 bits per channel), how dark it is down in the cockpit into v (+2: glossy) |
+| `Renderer::type` | keeps them apart from the parts of the plane, so own view, light grid, shading, crash and server do not know them |
+| `Renderer::drawAc` | draws them under a canopy or in the open (`TypeGfx::menM`), also into the shadow maps |
+| `Renderer::deckOf` | behind painted windows they are a body of the flight deck (section 24) and come and go with it: not in the lowest quality, not from far away |
+
+The places were measured from the meshes: section through each seat beside the eye. In the airliners the pilots sit about 10 to 20 cm in front of the back rest, because the seats stand further back than the eye of the pilot's view.
+
+*Not modelled:* they do not move (stick, head, breathing). Parked airliners have a crew as well, because a type has one flight deck for all.
+
+## 29. Guns (user's wish, 2026-12-31)
 
 The user wants to shoot as in real fighters, as realistic as possible in look, smoke and sound, and so that later planes only need numbers. Armed are the planes that really are: Eurofighter and Me 262.
 
