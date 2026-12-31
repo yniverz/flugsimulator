@@ -27,6 +27,7 @@ The game's interface is in German.
 - **Watching without a plane:** *Zuschauen* in the menu puts you into the world as an invisible spectator. A list shows the other players and the planes of the computer, with a filter for one or the other; choose somebody there or on the map of the menu before you start, and change at any time in flight with the list, Tab or a click
 - **The real world**, on servers that have a map: terrain, forests, roads, buildings and airfields of Germany at their true places, streamed while flying. See [server/README.md](server/README.md#the-real-world)
 - **World** with towns, moving traffic, bridges, airports, mountains and sea, by day and night and in different weather
+- **Air:** clouds shake the plane and bend its wings, wakes curl clouds and contrails
 - **Crashes** with break-up, fire and debris, contrails, exhaust shimmer, Doppler sound
 - **Cameras:** cockpit, chase, orbit, a spectator with a telephoto lens and a free camera
 

@@ -616,3 +616,23 @@ Tests: `--shot` with `cx=` ... and `decklog=1` writes pixels, triangles and ligh
 **Free camera:** up to 30,480 m instead of 14,000 (`Game::fcCam`). Sky table and light were worked out for at most 12 km, now 31: the sky gets darker further up, also for the Concorde. *Open:* low clouds are only drawn up to about 60 km away, from that high one sees where they end.
 
 Test pictures: `--shot x list=<file>` with `alt=5000`, `8000`, `9500`, `11000`, `17000`, `30480`; for jumps a row of pictures every 100 m, differences from one to the next.
+
+## 26. Air in clouds, wakes in contrails, wrecks in the air and other findings (user's list, 2026-12-31)
+
+| Wish | What was wrong, what changed |
+|---|---|
+| Zoom further in the cockpit | wheel up to 7 degrees instead of 28 (`Game::camera`, `z > 1`); from 28 degrees on `zoomK` rises, so distant land gets its detail |
+| Screens covered by the panel | A320: the lower edge of the main panel hid the top 12 mm of both MCDUs, title line included. 747-8: the same for CDUs, by the board, the plates of brake pressure and GPWS, of the standby instrument and of the gear lever. The edges end higher up now, the plates moved (`tools/cockpit_a320.py`, `tools/panels_b748.py`). Check from the eye by sending rays to each `quaduv ... 22`. Still partly hidden from the left seat, as from the real one: the right ND of the A320 behind the middle panel |
+| Hull glitches far away | the depth buffer of the whole picture cannot tell skin and cabin apart from some kilometres away when the near plane is close. `drawHi` has a depth range of its own now, and up to four other planes get the same treatment (`pickFar`, `drawFar`, `blurZ`). Windows are only cut open where the depth allows it. Views with more than 1.8 times zoom use `nearTele` |
+| Plane in a cloud | `nearC`: the number of steps changed with the distance, so part of the plane had another brightness, with a hard edge. Steps are continuous now, and the more cloud there is in front, the more it takes the colour of the cloud around, so the plane vanishes completely |
+| Matt patches on the hull | the dark area in the user's picture was not dirt but wing and engine, mirrored in the paint after sunset. `finishmore` of the A320 mirrors them softly now, like the 747-8. Dirt takes less of the reflection away as well |
+
+**Air in clouds** (`Game::cloudAir`, `Weather::cl`, `Weather::step`). The game asks `Renderer::cloudAt` where the clouds are; physics, server and tests know nothing of it and get the same numbers as before. Cumulus: rising in the core, sinking in a shell around it, rough, thermals below the base. Overcast and rain: weak. Thunderstorm: strong, in cells of a few kilometres. The turbulence is averaged over the plane, so a 747 does not feel the small eddies, and it rolls the plane by the rule of MIL-F-8785C. The wings bend by themselves (`flex.cpp`). It does not depend on the slider for turbulence.
+The strengths are estimates, no measured tables were reachable. Result, 100 s each: Cessna in *Wolkig* 0.6 to 1.3 g, A320 in *Gewitter* 0.3 to 1.8 g with 2 m of movement at the wing tips, 747-8 up to 4 m, Eurofighter -0.4 to 2.3 g. The storm landings of `--regplane 1` and `2` still work; a steady updraft below the whole deck, as first tried, let the A320 fly into the ground.
+*Not modelled:* planes of the computer do not shake in clouds, icing, lightning strikes, sound of the turbulence.
+
+**Contrails and wakes** (`WakeFlow` and `Trails::crossed` in `wake.cpp`). The exhaust follows the same rolled-up vortices that dig through the clouds: three threads per engine that wind up and sink; later or from far away they are one trail as before. A plane that flies past a trail (its own after 6 s, those of others at once, smoke too) takes hold of it: the trail gets more points there, narrows, winds up and is carried down, 44 m by an A320.
+
+**Break-up in the air** (`Wreck::airOn`). Before, each piece was braked as if it flew broadside at sea level: the hull of an A320 from cruise with about 5 g. Now the air acts on each part along its three axes, with the density at that height. The A320 from 34,000 ft: after 5 s the hull is 33 m behind the place where the whole plane would be and 131 m below, in the end it gets about 4 km along the course; outer wing and tail stay far behind. (Lockerbie: nose 4 km from the town.) So the pieces do leave the path of the flight, but not at once.
+
+Tests: `--fly` with `flexlog=1` (also air and roughness), `burst=<s>` (break-up), `cross=<s>` with `crossd=`, `crossy=` (across the own trail), `ice=1.1` (trails that stay); `--shot` with `ac=6000 fov=.6 agl=30` and `other=1` for the hull far away.
