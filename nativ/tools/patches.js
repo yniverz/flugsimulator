@@ -301,6 +301,13 @@ const FS_SKY = L =>`],
   ['  if(uHaze.z>.01){ vec2 cs=vec2(textureSize(uCloud,0)); vec2 p=U*cs-.5;', `  vec4 ci=vec4(0,0,0,1); { float z=textureLod(uDepth,U,0.).r; vec4 q=uInvVP*vec4(U*2.-1.,z<1.?z*2.-1.:.5,1.); vec3 r=q.xyz/q.w, d=normalize(r); float px=length(fwidth(normalize((uInvVP*vec4(vUV*2.-1.,.5,1.)).xyz))); if((z<1.||!ciUp(d))&&(uAc<.5||a.a<.99)) ci=cirrus(d,z<1.?length(r):1e6,px); if(uCam.y<CB) c=c*ci.a+ci.rgb; }
   if(uHaze.z>.01){ vec2 cs=vec2(textureSize(uCloud,0)); vec2 p=U*cs-.5;`],
   ['  if(uTrOn>.5){', '  if(uCam.y>=CB) c=c*ci.a+ci.rgb;\n  if(uTrOn>.5){']);
+// Blur of fast flight in the cockpit: the original takes everything in the picture for a thing that stands on the ground. Another plane flying alongside was smeared by the whole own speed. Now its own movement counts too, and the ground behind it no longer picks up its colours
+R['shaders.js'].push(['float lz(float z){ return uRes.z*uRes.w/(uRes.w-z*(uRes.w-uRes.z)); }\n// the cloud between', `float lz(float z){ return uRes.z*uRes.w/(uRes.w-z*(uRes.w-uRes.z)); }
+uniform vec4 uMv[8],uMp[8]; uniform int uMn; // other planes nearby: way since the last picture, height of the ground below; place, radius
+int mvPl(vec3 r){ for(int i=0;i<uMn;i++){ vec3 d=r-uMp[i].xyz; if(dot(d,d)<uMp[i].w*uMp[i].w&&r.y>uMv[i].w) return i; } return -1; }
+// the cloud between`],
+  ['vec4 p1=uVP*vec4(rl+uDelta.xyz,1.);', 'int mi=mvPl(rl); vec4 p1=uVP*vec4(rl+uDelta.xyz-(mi<0?vec3(0):uMv[mi].xyz),1.);'],
+  ['c=vec3(0); for(int i=0;i<8;i++) c+=texture(uWorld,U+v*((float(i)+.5)/8.-.5)).rgb; c/=8.;', 'vec3 cs=vec3(0); float cn=0.; for(int i=0;i<8;i++){ vec2 u=U+v*((float(i)+.5)/8.-.5); if(mi<0&&uMn>0){ float z=textureLod(uDepth,u,0.).r; if(z<1.&&mvPl(relAt(u,z))>=0) continue; } cs+=texture(uWorld,u).rgb; cn+=1.; } if(cn>0.) c=cs/cn;']);
 require('./patches_cabin.js')(R, module.exports.programs);
 require('./patches_deck.js')(R, module.exports.programs); // after the cabin: it counts on its cov and uWin
 require('./patches_surface.js')(R);
