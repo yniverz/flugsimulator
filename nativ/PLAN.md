@@ -660,3 +660,19 @@ The strengths are estimates, no measured tables were reachable. Result, 100 s ea
 **Break-up in the air** (`Wreck::airOn`). Before, each piece was braked as if it flew broadside at sea level: the hull of an A320 from cruise with about 5 g. Now the air acts on each part along its three axes, with the density at that height. The A320 from 34,000 ft: after 5 s the hull is 33 m behind the place where the whole plane would be and 131 m below, in the end it gets about 4 km along the course; outer wing and tail stay far behind. (Lockerbie: nose 4 km from the town.) So the pieces do leave the path of the flight, but not at once.
 
 Tests: `--fly` with `flexlog=1` (also air and roughness), `burst=<s>` (break-up), `cross=<s>` with `crossd=`, `crossy=` (across the own trail), `ice=1.1` (trails that stay); `--shot` with `ac=6000 fov=.6 agl=30` and `other=1` for the hull far away.
+
+## 28. Pilots, seen from outside (user's wish, 2026-12-31)
+
+Simple figures sit in all seven planes: one in the Cessna, the Bü 131 (rear seat, as its weight says), the Me 262 and the Eurofighter, two in the A320 and the 747-8, two and the flight engineer in the Concorde.
+
+| Where | What |
+|---|---|
+| `[pilots]` in the plane files | seat, posture, hands, clothes; format in `flugzeuge/FORMAT.md`. For the planes that a script writes it stands in `tools/head_*.txt` too |
+| `core/pilots.cpp` | builds the figures, about 7,000 triangles each. One material, 90: colour packed into u (5 bits per channel), how dark it is down in the cockpit into v (+2: glossy) |
+| `Renderer::type` | keeps them apart from the parts of the plane, so own view, light grid, shading, crash and server do not know them |
+| `Renderer::drawAc` | draws them under a canopy or in the open (`TypeGfx::menM`), also into the shadow maps |
+| `Renderer::deckOf` | behind painted windows they are a body of the flight deck (section 24) and come and go with it: not in the lowest quality, not from far away |
+
+The places were measured from the meshes: section through each seat beside the eye. In the airliners the pilots sit about 10 to 20 cm in front of the back rest, because the seats stand further back than the eye of the pilot's view.
+
+*Not modelled:* they do not move (stick, head, breathing). Parked airliners have a crew as well, because a type has one flight deck for all.
