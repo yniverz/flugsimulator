@@ -634,6 +634,7 @@ The user's decision: only servers have it, switched on with an option, and not o
 - **Without a map nothing changes:** `uWm.z` is 0. Pictures of clear, cloudy, overcast and thunderstorm before and after: not one pixel differs.
 - **Cover** in the presets is a value for the noise, not a share of the sky: 0.5 covers 6 %. `coverOf()` in `wxmap.cpp` turns a real share into that value (counted over 100 x 100 km).
 - **Protocol:** no new version. A game says `wetter1` as the fifth field of `H`; only then it gets `V`. `V` from a game: where it is going to start.
+- **Weather and time separately** (user's wish, 2026-12-31): `--live-weather`, `--live-time`, `--live` is both. The clock is in `server/server.js`. Fields 15 to 18 of `I`, only on such servers: 1 when the time is real, otherwise 0; with 1 also latitude, declination and time of the highest sun, because without a map nothing else tells the game the date. Without field 15 (older server) real weather means real time: `Game::realTime()`.
 - **Empty air** between the lowest base and the highest top is skipped (`wxGap`), but not exactly to the edge of the layer: that drew lines like on a map of heights.
 - The satellite picture of cloud tops (`satellite/clouds/CTH`) was tried and left out: hardly any tops below 3 km on a day full of low clouds, and 20 minutes old. The model uses satellite and radar itself.
 - Visibility from humidity: medians of 213 stations of one single hour (31 December 2026, 12 UTC). Worth checking again in summer.
