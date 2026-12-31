@@ -162,6 +162,9 @@ panelcolour .50 .43 .29 1           # inside of the hull: doped cloth
 plasticcolour .29 .31 .265 1        # light grey-green paint of the steel tubes and the sheet metal inside
 cabin -9 -8
 
+[pilots]                # seen from outside only: seat point (pan meets back rest) x y z; lean of the back, height of the eyes above the pan, hands and heel from there
+pilot 0 -.165 1.525 hood goggles scarf gloves harness lean=9 eye=.77 left=-.24,.31,-.42 right=.01,.36,-.41 feet=.14,-.20,-.82 shirt=#5b3a22 trousers=#6d6147 cap=#4a2c18
+
 [crash]                 # part, hangs on, centre, half size, mass, speed in m/s at which it breaks off
 radius .55
 shatter 22

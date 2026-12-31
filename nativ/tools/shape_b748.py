@@ -386,6 +386,10 @@ deck upper -28.1 -8.6 floor=2.695 ceil=4.78 wall=.12 bins=.42
 seats main -31.5 24.5 at=-2.33,3,0,4,2.33,3 every=1.5 shift=.25 back=.93 width=.47   # z from, to; blocks: middle x, seats; one row per so many windows, place between two windows
 seats upper -25.5 -9.4 at=-1.28,2,1.28,2 every=2 shift=0 back=.93 width=.56
 
+[pilots]                # seen from outside only: seat point (pan meets back rest) x y z; lean of the back, height of the eyes above the pan, hands and heel from there
+pilot -.55 3.19 -29.90 headset tie shortsleeves lean=10 eye=.75 left=-.17,.20,-.76 feet=.12,-.40,-.98 hair=#6a665f
+pilot .55 3.19 -29.90 headset tie shortsleeves lean=10 eye=.75 look=16 left=-.17,.20,-.76 right=.17,.20,-.76 feet=.12,-.40,-.98 skin=#8d5a3c hair=#17120f
+
 [crash]                 # part, hangs on, centre, half size, mass, speed in m/s at which it breaks off
 radius 3.2
 shatter 26

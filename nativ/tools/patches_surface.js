@@ -88,7 +88,7 @@ void main(){ if(uMsk>15){ ivec2 q=ivec2(gl_FragCoord.xy)>>1&1; if(((q.x^q.y)*2|q
   P('bool in0=uAcP.x>.5;', 'bool in0=uAcP.x>.5; fin=uG[75].x>.5&&(!in0||m>=70||(m>=30&&m<=39)||((m==60||m==62)&&abs(vL.x)>1.)); if(!fin) O=vec4(0.,0.,0.,1.);');
   P('if(uG[73].x>.5&&m==60){', 'if(uG[73].x>.5&&m==60&&!fin){');
   P('f=smoothstep(-.10,.10,h-(n1-.5)*1.5', 'f=smoothstep(fin?-.34:-.10,fin?.34:.10,h-(n1-.5)*1.5'); // mottling: sprayed, not cut out
-  P('float ch=abs(uAcP.x)<.25?1.-uAcP.w:0.;', 'if(fin) skinM(m,N,vd,O.w,a,ro,me,coat,em,gN); float ch=abs(uAcP.x)<.25?1.-uAcP.w:0.;');
+  P('float ch=abs(uAcP.x)<.25?1.-uAcP.w:0.;', 'if(m==90){ float k=vUV.y>1.5?vUV.y-2.:vUV.y; if(fin) O.w*=k; else a*=k; } /* pilots: less light further down in the cockpit */ if(fin) skinM(m,N,vd,O.w,a,ro,me,coat,em,gN); float ch=abs(uAcP.x)<.25?1.-uAcP.w:0.;');
   P('vec3 er=cu&&!gloss?mirror(', 'vec3 er=cu&&!gloss&&!fin?mirror('); P('if(gloss){ vec2 wv=', 'if(gloss&&!fin){ vec2 wv=');
   P('if(cu){ vec3 od=vec3(0),os=vec3(0);', `if(fin){ if((m==74||m==75)&&uAcP.x>-.5) sh=uAcP.y*shA(vRel+N*.05,.0022); /* thin blades close to each other: further away from the surface, otherwise specks of sun */ vec3 d0=dif,s0=sp,r0=re; float g=clamp(coat,0.,1.), gls=step(1.5,coat), w=O.w, rs=me>.5?ro:mix(max(ro,.2),.075+gls*-.03,g), wet=uWx.x*(1.-me)*(in0?0.:1.)*smoothstep(.2,.8,w); rs=clamp(rs+gR*(me>.5?0.:.8),.04,.95); rs=mix(rs,min(rs,.14),wet*.6); dif*=1.-.18*wet*(1.-g);
     vec3 G=N; if(g>.3&&gls<.5){ vec2 wv=texture(uNoise,vec2(vL.z*.21+vL.x*.07,vL.y*.33+vL.x*.11)).ba-.5; G=normalize(N+vec3(wv.x,wv.y,-wv.x)*.020*g); if(uAcP.x<.5) G=fc(G,vd); }

@@ -69,6 +69,7 @@ vec3 paintF(vec3 p,out vec3 em){ em=vec3(0); vec3 a=vec3(.74,.75,.76); a=mix(a,v
   else if(m==66){ float t=min(texture(uPanel,vUV).g*1.35,1.),F=.02+.30*pow(1.-abs(dot(N,vd)),4.); o=vec4(vec3(.035,1.,.10)*t*mix(1.,t,uNight)*uAcP.z*mix(4.6,1.5,uNight)+uAmbUp.rgb*.05*F,max(F*.5,t*mix(.97,.3,uNight))); return; } // combiner glass of the head-up display: one colour of light; by day it has to stand out against bright haze, so hardly any of the world shows through a line
   else if(m==63){ float g=texture(uNoise,vec2(vL.x*9.+vL.y*.8,vL.y*.8-vL.x*9.)*1.3).r; a=mix(vec3(.17,.065,.020),vec3(.36,.17,.06),g); ro=.32; coat=.8; } // varnished wood
   else if(m==64){ float g=texture(uNoise,vL.xz*5.+vL.y*4.).r, h=texture(uNoise,vL.zy*17.+vL.x*13.).g; a=vec3(.105,.045,.020)*(.55+.9*g)*(.85+.3*h); ro=.50; } // leather
+  else if(m==90){ int k=int(vUV.x+.5); a=pow(vec3(k>>10&31,k>>5&31,k&31)/31.,vec3(2.2)); ro=vUV.y>1.5?.15:.8; } // pilots: colour packed by core/pilots.cpp
   else if(m==20){ // Propellerscheibe`);
   P('void main(){ vec3 N=normalize(vN); vec3 vd=normalize(vRel); vec3 fn=', `
 #ifdef GL_ES // WebGL cannot choose the samples of a pixel: the alpha value does it there, see Renderer::glass
