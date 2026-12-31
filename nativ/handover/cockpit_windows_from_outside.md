@@ -23,6 +23,8 @@ One line outside `[paint]` had to change as well: `hull H` got `seg=144 ... step
 
 ## How it works
 
+- Since 2026-12-31 pilots (`core/pilots.cpp`, `PLAN.md` section 28) are one more part of that cockpit, called `pilots`; the pilot's view does not have them.
+
 - `core/deck.cpp`, `buildDeck`: once per plane, from the triangles that are there already. Result: the cockpit in one piece without glass and wipers, bodies sorted by size (so a prefix of the mesh is a coarser version); the hull around it as a dark shell with a cap behind the rear wall; the hull triangles that contain windows. `windowAt` is the rule where a window is. **The same rule is in `deckD` (`tools/patches_deck.js`), as paint in the hull shader (`tools/patches_planes.js` for panes as angles, `tools/patches_surface.js` for `pane1` to `pane3`), and with a margin in `glazed()` (`core/cabinlight.cpp`) and `OPEN()` (`tools/patches_planes.js`): change all of them together.**
 - Moving parts painted like the hull (doors of the nose gear) are left out: `deckOf` compares the places of the parts with the gear up and down. The dark shell and the missing inside of the hull only count above the floor (`uDk.w`), so gear bays and the lower deck of the 747 look as before.
 - The controls stand in their middle position; the cockpit is one mesh and does not follow stick and levers.

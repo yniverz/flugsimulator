@@ -28,6 +28,7 @@ If something is wrong in a file, the game names the line. A name that exists alr
 | `[gauges]` | the instrument panel for `displays dials`, see below |
 | `[paint]` | colours, lettering, windows, doors, stripes; `hull1..6`, `wing1..4`, `cowlz`... are simplified bodies for the reflections (leave them out: no reflections of the plane in itself) |
 | `[cabin]` | the cabin behind the windows of `[paint]`, see below; optional: without it the windows are only painted |
+| `[pilots]` | who sits in the seats, see below; optional: without it they are empty. Only seen from outside |
 | `[crash]` | pieces the plane breaks into (`part`), and which triangles belong to which piece (`take`, first match wins) |
 | `[shape]` | the outside, see below |
 | `[move]` | which part moves with what |
@@ -103,6 +104,23 @@ The cabin is only seen from outside. It is no part of the plane: it does not bre
 | `seats DECK from to` | rows of seats; `at=x,n,x,n,...` blocks across the cabin: middle and number of seats, `width=` of one seat, `every=` one row per so many windows, `shift=` where a row stands, counted in windows from the middle between two windows, `back=` height of the backs above the floor. Seats that would stand in the wall are left out |
 
 Real backs are about 1.1 m high and hide most of a window; a little lower ones let more light through. One can only see out on the other side while the eye is level with the windows, within 3 to 5 degrees.
+
+## Pilots (`[pilots]`)
+
+Simple figures in the seats, for the look from outside: under a canopy or in the open they are drawn as they are, behind painted cockpit windows as a part of the flight deck. The view from the seat, the light in it, reflections and the pieces after a crash know nothing of them. They do not move. Versions of the game that do not know the section ignore it.
+
+`pilot x y z WORDS option=value`, one line each, six at most. `x y z` is the point in the middle of the seat where the upper side of the pan meets the front of the back rest. All other places are counted from there: x to the right of the pilot, y up, z to the back.
+
+| Option | Meaning |
+|---|---|
+| `lean` | lean of the back in degrees (12) |
+| `eye` | height of the eyes above the pan in m (.77); the length of the back follows from it |
+| `left=x,y,z` `right=x,y,z` | the hands; without it they lie on the thighs. Elbows and knees find their place by themselves, what is out of reach is moved closer |
+| `feet=x,y,z` | the right heel (.12,-.30,-.70); the left foot stands beside it at -x |
+| `turn` `look` | the whole pilot, or only the head, turned to the right, in degrees |
+| `shirt` `trousers` `hair` `skin` `cap` `tie` `scarf` `belts` | colours as `#rrggbb` |
+
+Words: `headset`, `glasses`, `hood` (close cap of leather or cloth), `goggles` (over the eyes, with `up` on the forehead), `helmet` (hard, with a dark visor), `mask` (oxygen, with its hose), `gloves`, `shortsleeves`, `tie` (with epaulettes), `scarf`, `harness`.
 
 ## Movement (`[move]`)
 
