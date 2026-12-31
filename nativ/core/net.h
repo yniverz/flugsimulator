@@ -5,7 +5,7 @@
 #include "flightplan.h"
 #include <algorithm>
 struct PeerPlan { std::string from, to, rwy; double cruise = 0; size_t leg = 1; std::vector<RoutePt> p; bool on() const { return p.size() > 1; } double left(const Aircraft &a) const { if (!on()) return 0; const size_t k = std::min(leg, p.size() - 1); return hyp(p[k].p.x - a.pos.x, p[k].p.y - a.pos.z) + p.back().run - p[k].run; } }; // what a player wants to fly
-struct Peer { PeerPlan plan; int id = 0; std::string name, plane, pname, hash; bool jet = false; double size = 10; const Plane *pl = nullptr; bool real = false; std::unique_ptr<Aircraft> a; CockpitState cp; bool ll = false; Track tr; double sun = 1, sunT = 0, seeT = 0; bool see = true, apart = false; Ask ask; double until = 0; /* the cameras stay at its crash until then */ bool hidden() const { return !tr.on || tr.s.gone || !a; } };
+struct Peer { PeerPlan plan; int id = 0; std::string name, plane, pname, hash; bool jet = false; double size = 10; const Plane *pl = nullptr; bool real = false; std::unique_ptr<Aircraft> a; CockpitState cp; bool ll = false; Track tr; double sun = 1, sunT = 0, seeT = 0; bool see = true, apart = false, fresh = false /* has begun a flight that was not known when the own one began */; Ask ask; double until = 0; /* the cameras stay at its crash until then */ bool hidden() const { return !tr.on || tr.s.gone || !a; } };
 struct Shared { int wx = 1; double hour = 10, wind = 6, wdir = 100, turb = .15; int ai = 2; bool operator==(const Shared &) const = default; };
 struct Net {
   enum St { Off, Wait, On } st = Off; std::string url, name, pass, own, err; int id = 0; std::vector<std::unique_ptr<Peer>> peers; Shared w; bool changed = false; double chT = 0;
