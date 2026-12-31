@@ -289,6 +289,10 @@ colour .045 .060 .105   # seats
 deck main -12.1 13.1 floor=0 ceil=2.12 wall=.10 bins=.50        # z from, to; floor, ceiling, lining this far inside the hull, depth of the lockers
 seats main -10.7 11.5 at=-1.16,3,1.16,3 every=1.5 shift=.25 back=1.03 width=.455  # z from, to; blocks: middle x, seats; one row per so many windows, place between two windows
 
+[pilots]                # seen from outside only: seat point (pan meets back rest) x y z; lean of the back, height of the eyes above the pan, hands and heel from there
+pilot -.53 .46 -13.77 headset tie shortsleeves lean=9 eye=.71 left=-.345,.23,-.60 feet=.11,-.36,-.95
+pilot .53 .46 -13.77 headset tie shortsleeves lean=9 eye=.71 look=-14 right=.345,.23,-.60 feet=.11,-.36,-.95 hair=#8a6a3c skin=#e6b896
+
 [crash]                 # part, hangs on, centre, half size, mass, speed in m/s at which it breaks off
 radius 1.9
 shatter 26

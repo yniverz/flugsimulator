@@ -260,10 +260,14 @@ Learned: never index past a struct member (`(&v.x)[i]`), the optimiser breaks it
 - Crash of version 20 when reconnecting: another amount of traffic recreates the planes, and the trails in the sky still pointed to the deleted ones. `AirTraffic::gone` now tells the trails before a plane is deleted. Test: `--net ... cycle=4 draw=20` connects and disconnects again and again, best under AddressSanitizer.
 - Found by flying for days: planes in a queue of three at the runway drove through each other (now only when they wait in a circle), and an airliner could catch up with a Cessna on final (now it goes around).
 - Collisions: each computer judges its own plane; who notices one tells the other. Counts only after both have been apart since the start.
+- Start beside somebody else (`startFlight`): the first flight with a plane builds its meshes, 0.7 s and more in which nothing is read from the network. That comes first now, then `netCatchUp` reads what has arrived and puts everybody where they are at this moment, then the place is chosen, in the air with 150 m to all sides and 300 m along the course. An answer to the clock question that waited meanwhile is thrown away (it made the clock wrong by half of the time, 90 m at 174 m/s). When two begin before one knows of the other (same moment, or the browser, where nothing arrives while the game is busy), `netMakeRoom` lets the one with the higher number begin again beside the other. Before, two 747 half a second apart started 80 m behind each other and collided in 1 of 3 runs.
 - The flight goes on behind the menu (autopilot when in the air); no holding, no slow motion for others.
 - Foreign plane files go through the same checks as imported ones, are marked `Plane::old` and never appear in the own menu or folder.
 - Connection: NSURLSessionWebSocketTask, WinHTTP, own client on Linux (OpenSSL loaded at run time only for wss). An address without `wss://` means wss, except for localhost, numbers and .local: ws with port 8747 (`netUrl`).
 - Tests: `node tests/net.js build/linux/flugsimulator 36 [delay ms] [server restart after s]` starts the server and four players without a window. Result: others are drawn within 0.2 m of the truth (median), also with 80 ms uneven delay. `--net <address> name=.. type=.. scen=.. secs=..` is one such player, `shot=<bmp>` stores a picture. `--ai 23 12`: traffic changes hands every five minutes. Tested with 2,200 damaged messages under AddressSanitizer and 21,000 against the server.
+- Time (`Net::tick`): the others are placed at the time of the picture, which goes on by the same `dt` as the own plane; differences from the clock of the server fade in. Before, the clock was read anew in the middle of each picture, cut to whole milliseconds, and corrected in jumps: at 174 m/s the others trembled by 9 cm (95 %) with single jumps of 1.1 m, now 0.2 cm and about 1 cm. What is sent is the plane as the own picture shows it (`prevPos` to `pos`), not after the last whole step. Test: `node tests/smooth.js build/linux/flugsimulator 22 [delay ms]` (`--net` with `trace=1`).
+- Planes of the computer: the server stamps its messages with the time of the last step, not of sending. The two timers (33 and 100 ms) drifted against each other, every 4.5 s the planes hopped by up to 6 m.
+- Blur of fast flight in the cockpit (`uMB` in `FS_COMP`): `moveU` gives the shader the movement of the nearest eight other planes. Before, they were taken for things that stand on the ground, and a plane flying alongside was smeared by the whole own speed.
 - macOS part: written and syntax-checked against stand-in headers on Linux only.
 
 **Updates (2026-12-25), `core/update.*`, `.github/workflows/release.yml`:** the version is the number of commits (`build/gen/version.h`). Every push builds all three systems on GitHub; on main the result becomes the release `v<number>` with `version.txt` (version, then name, size and SHA-256 of each file). In the game, menu *Version*: nothing is contacted before the button is pressed; loads, checks size and hash, puts the file in the place of the running program, offers the restart. macOS app: as a whole through `ditto` and `replaceItemAtURL`; Windows: the running file is renamed to `.alt` and deleted at the next start; Linux: `curl`, path of the file in `FLUGSIMULATOR_EXE`, because the program runs from a copy in memory. Trust: HTTPS and the GitHub account, no signature of its own. Test: `--update <address of a folder/>`.
@@ -440,7 +444,7 @@ Offline and on servers without a map nothing changes: the invented world, made b
 
 **Protocol:** no new version. The game adds `karte1` to its greeting, the server adds id, name, credits and "can search places" to message `I`. `T`: planes of the computer nearby. `O`: search for a place and its answer. Older games are refused by servers with a map, with an explanation.
 
-**Planes of the computer:** `server/flights.js`, not `airtraffic.cpp`: that one knows only three airports and their fixed taxiways. Stand, push-back, taxi, take-off, route, approach, back to a stand; one plane at a time on a runway, 85 s or more between two landings. Nobody stays for ever here either (`job`): jets leave the map after one or two landings, light planes go into the hangar after a few flights or leave the map when its edge is closer than 60 km, flying schools fly circuits at the smaller airfields, one school at each. After the start of the server new jets come from outside, light planes from a stand with no player within 3 km. Times on the runways, for players too: `server/tower.js`, see section 28.
+**Planes of the computer:** `server/flights.js`, not `airtraffic.cpp`: that one knows only three airports and their fixed taxiways. Stand, push-back, taxi, take-off, route, approach, back to a stand; one plane at a time on a runway, 85 s or more between two landings. Nobody stays for ever here either (`job`): jets leave the map after one or two landings, light planes go into the hangar after a few flights or leave the map when its edge is closer than 60 km, flying schools fly circuits at the smaller airfields, one school at each. After the start of the server new jets come from outside, light planes from a stand with no player within 3 km. Times on the runways, for players too: `server/tower.js`, see section 29.
 
 **Who gets how much traffic (user's wish, 2026-12-26):** `server/busy.js`, real movements by ICAO code; `pull` and `choose` in `flights.js` share the planes out by it. Before, only small, medium and large counted: Frankfurt had 1 jet movement in 1.5 hours, Ramstein 7. Now about 20 an hour at Frankfurt with traffic 2 or 3 (in reality 52 on average), a fifth to a quarter of all. The 747 goes by the square of the number, so mostly to the hubs. Military airfields get no airliners. Within 25 km of a player four times as much and a little extra, within 70 km twice. Nobody flies to an airfield without a free stand of the right size; before, such planes vanished on the runway. Jets stay 20 to 70 minutes and are not counted while they are parked, so there are more planes in all (about 210 instead of 155 with traffic 3). `RULES`: Frankfurt never lands on 18/36 and only starts on 18. Runways are not used from both ends at once. In a queue only those who wait for each other in a circle may pass, as in `airtraffic.cpp`.
 
@@ -666,7 +670,23 @@ The strengths are estimates, no measured tables were reachable. Result, 100 s ea
 
 Tests: `--fly` with `flexlog=1` (also air and roughness), `burst=<s>` (break-up), `cross=<s>` with `crossd=`, `crossy=` (across the own trail), `ice=1.1` (trails that stay); `--shot` with `ac=6000 fov=.6 agl=30` and `other=1` for the hull far away.
 
-## 28. Tower over the real world (user's wish, 2026-12-31)
+## 28. Pilots, seen from outside (user's wish, 2026-12-31)
+
+Simple figures sit in all seven planes: one in the Cessna, the Bü 131 (rear seat, as its weight says), the Me 262 and the Eurofighter, two in the A320 and the 747-8, two and the flight engineer in the Concorde.
+
+| Where | What |
+|---|---|
+| `[pilots]` in the plane files | seat, posture, hands, clothes; format in `flugzeuge/FORMAT.md`. For the planes that a script writes it stands in `tools/head_*.txt` too |
+| `core/pilots.cpp` | builds the figures, about 7,000 triangles each. One material, 90: colour packed into u (5 bits per channel), how dark it is down in the cockpit into v (+2: glossy) |
+| `Renderer::type` | keeps them apart from the parts of the plane, so own view, light grid, shading, crash and server do not know them |
+| `Renderer::drawAc` | draws them under a canopy or in the open (`TypeGfx::menM`), also into the shadow maps |
+| `Renderer::deckOf` | behind painted windows they are a body of the flight deck (section 24) and come and go with it: not in the lowest quality, not from far away |
+
+The places were measured from the meshes: section through each seat beside the eye. In the airliners the pilots sit about 10 to 20 cm in front of the back rest, because the seats stand further back than the eye of the pilot's view.
+
+*Not modelled:* they do not move (stick, head, breathing). Parked airliners have a crew as well, because a type has one flight deck for all.
+
+## 29. Tower over the real world (user's wish, 2026-12-31)
 
 The invented world had it alone and on servers (`AirTraffic::tower`), the real one did not: its planes are flown by `server/flights.js`, which knew only distances between two landings.
 
