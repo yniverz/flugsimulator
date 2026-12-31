@@ -27,7 +27,7 @@ async function ground(run) {
 // ---------------------------------------------------------------- model
 let A = null, B = null; // the full hour before and after now: { t, run, c: clouds at the levels, f: everything else }
 async function hourOf(t) { // from the newest run that has it
-  const newest = Math.min(t, Math.floor((Date.now() - 20 * 6e4) / HOUR) * HOUR); let err = null; for (let run = newest; run > newest - 8 * HOUR; run -= HOUR) { const st = (t - run) / HOUR; if (st > 14) break; try { if (!hl) await ground(run); const c = [], f = {}; await load('LPI', run, st).then(v => { f.LPI = pick(v); });
+  const newest = Math.min(t - HOUR, Math.floor((Date.now() - 20 * 6e4) / HOUR) * HOUR); /* never the first hour of a run: the strongest gust since the hour before is still 0 there */ let err = null; for (let run = newest; run > newest - 8 * HOUR; run -= HOUR) { const st = (t - run) / HOUR; if (st > 14) break; try { if (!hl) await ground(run); const c = [], f = {}; await load('LPI', run, st).then(v => { f.LPI = pick(v); });
       await all([...LEV.map((l, i) => ['CLC', `lvt1/150/lv1/${l[0]}/`, v => { c[i] = v; }]), ...PRES.flatMap(p => ['U', 'V'].map(k => [k, `lvt1/100/lv1/${p}/`, v => { f[k + p] = v; }])), ...['U_10M', 'V_10M', 'VMAX_10M', 'T_2M', 'TD_2M', 'TOT_PR'].map(k => [k, '', v => { f[k] = v; }])], async ([k, l, put]) => put(pick(await load(k, run, st, l)))); return { t, run, c, f }; } catch (e) { err = e; if (e.status !== 404) throw e; } } throw err || new Error('no run of the model found');
 }
 
