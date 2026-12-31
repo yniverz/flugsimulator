@@ -28,6 +28,7 @@ The game's interface is in German.
 - **Real weather and time**, on servers that switch it on: clouds, rain, thunderstorms and wind of this moment where they really are. See [server/README.md](server/README.md#real-weather)
 - **The real world**, on servers that have a map: terrain, forests, roads, buildings and airfields of Germany at their true places, streamed while flying. See [server/README.md](server/README.md#the-real-world)
 - **World** with towns, moving traffic, bridges, airports, mountains and sea, by day and night and in different weather
+- **Air:** clouds shake the plane and bend its wings, wakes curl clouds and contrails
 - **Crashes** with break-up, fire and debris, contrails, exhaust shimmer, Doppler sound
 - **Cameras:** cockpit, chase, orbit, a spectator with a telephoto lens and a free camera
 

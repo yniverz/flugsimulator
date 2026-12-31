@@ -23,7 +23,12 @@ V3 Weather::step(double dt, double agl, double tas, double slopeLift) {
   double L = clamp(agl, 20, 500), tau = L / jsMax(tas, 15), sig = (turb * 1.9 + speed * KT * 0.09) * (0.55 + 0.45 * smooth(1800, 300, agl)) * smooth(0, 8, agl + 2), k = std::exp(-dt / tau), s = std::sqrt(1 - k * k);
   for (int i = 0; i < 3; i++) g[i] = g[i] * k + gauss() * s * sig * (i == 1 ? 0.75 : 1);
   double kr = std::exp(-dt / (tau * 0.25 + 0.05)); rg = rg * kr + gauss() * std::sqrt(1 - kr * kr) * sig * 0.035;
-  V3 m = mean(agl); return {m.x + g.x, m.y + g.y + slopeLift, m.z + g.z};
+  V3 m = mean(agl); if (cl.sig > 0 || cl.w || wc || gc.y) { // clouds. gc: the turbulence at the nose, gd: averaged over the plane, a large one does not feel the small eddies. Random numbers of its own, so that a flight without clouds stays the same
+    const double V = jsMax(tas, 15), ts = cl.L / V, kc = std::exp(-dt / ts), sc = std::sqrt(1 - kc * kc), ka = 1 - std::exp(-dt * V / (cl.b * .6)); auto G = [&] { const double a = std::sqrt(-2 * std::log(rcl() + 1e-9)); return a * std::cos(6.2832 * rcl()); };
+    for (int i = 0; i < 3; i++) { gc[i] = gc[i] * kc + G() * sc * cl.sig; gd[i] += (gc[i] - gd[i]) * ka; } wc += (cl.w - wc) * ka; if (std::fabs(wc) < 1e-4 && !cl.w) wc = 0;
+    const double kq = std::exp(-dt * V / (cl.b * 1.3)); rc = rc * kq + G() * std::sqrt(1 - kq * kq) * cl.sig * .013 * std::pow(34 / cl.b, .67); /* rolling: MIL-F-8785C, its share for the span at eddies of 300 m */ m = m + gd; m.y += wc;
+  }
+  return {m.x + g.x, m.y + g.y + slopeLift, m.z + g.z};
 }
 
 void Aircraft::reset(const StartState &o) {
@@ -52,7 +57,7 @@ void Aircraft::step(double dt) {
   // atmosphere and wind (with slope lift)
   double rho = isa(pos.y).rho; V2 sl; if (gh > 0) sl = env->slope(pos.x, pos.z); V3 mw = env->weather.mean(jsMax(agl, 0));
   double lift = clamp((mw.x * sl.x + mw.z * sl.y) * std::exp(-jsMax(agl, 0) / 350), -6, 6) * smooth(5, 60, agl); wind = env->weather.step(dt, jsMax(agl, 0), tas, lift);
-  V3 va = R3::tmul(R, vel - wind); double u = -va.z, v = va.x, w = -va.y, p = om.x + env->weather.rg * (agl > 3 ? 1 : 0), q = om.y, r = om.z;
+  V3 va = R3::tmul(R, vel - wind); double u = -va.z, v = va.x, w = -va.y, p = om.x + (env->weather.rg + env->weather.rc) * (agl > 3 ? 1 : 0), q = om.y, r = om.z;
   double Vt = hyp(u, v, w), qb = 0.5 * rho * Vt * Vt; tas = Vt; ias = casOf(jsMax(u, 0), pos.y); alpha = Vt > 3 ? std::atan2(w, jsMax(u, 0.1)) : 0; beta = Vt > 3 ? std::asin(clamp(v / Vt, -1, 1)) : 0;
   Load ld = forces(dt, {u, v, w, p, q, r, rho, Vt, qb, agl}); buffet = std::pow(clamp(torn() / .5, 0, 1), .8) * smooth(8, 22, ias) * (onGround ? 0 : 1);
   V3 F = R3::mul(R, {ld.Y, -ld.Z, -ld.X}), Mo{ld.M, -ld.N, -ld.L}; F.y -= m * 9.80665;

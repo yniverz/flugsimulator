@@ -24,6 +24,7 @@ struct Plane;
 struct Isa { double T, p, rho; }; Isa isa(double h); double sound(double h); /* speed of sound */ double casOf(double tas, double h), tasFrom(double cas, double h); /* true speed <-> what the airspeed indicator shows, all in m/s */
 struct Weather {
   double dir = 250, speed = 0, turb = 0; V3 g; double rg = 0, gust = 0; Rng r{7}; int nl = 0; double lh[6] = {}; V3 lv[6]; /* real weather: the wind at some heights above the ground instead of speed and direction (wxmap.h) */
+  struct InCloud { double w = 0, sig = 0, L = 200, b = 11; } cl; /* where the plane is: rising or sinking air in and around clouds (m/s), strength of the turbulence in them (m/s), size of its eddies and span of the plane (m); set by the game (Game::cloudAir), nobody else knows clouds */ V3 gc, gd; double wc = 0, rc = 0; Rng rcl{11}; void still() { cl = {}; gc = gd = {}; wc = rc = 0; }
   double gauss(); V3 mean(double agl) const; V3 step(double dt, double agl, double tas, double slopeLift);
 };
 struct Aircraft; struct Runway; struct NavFix { double sc, d, along, loc, gs; const Runway *r = nullptr; };

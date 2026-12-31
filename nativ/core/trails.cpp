@@ -4,7 +4,9 @@
 #include <algorithm>
 const Smoke SMOKE[NSMOKE] = {{"Weiß", {.82, .83, .85}}, {"Rot", {.78, .025, .03}}, {"Orange", {.90, .24, .015}}, {"Gelb", {.88, .62, .03}}, {"Grün", {.03, .42, .08}}, {"Blau", {.02, .10, .62}}, {"Violett", {.28, .04, .52}}, {"Pink", {.88, .12, .38}}};
 static double esW(double T) { return 611.2 * std::exp(17.62 * (T - 273.15) / (T - 30.03)); } static double esI(double T) { return 611.2 * std::exp(22.46 * (T - 273.15) / (T - .53)); } // saturation pressure over water and ice
-static const double CTR = 2.5; static double stretch(double a) { return a < .3 ? a : .3 + (a - .3) / CTR; } // contrails last CTR times as long
+static const double CTR = 2.5; static double way0(int i) { return WakeFlow::at(i, 0).x; }
+static int way3(double x, double y, double r) { const int i = WakeFlow::way(x, y + r); if (i < 0) return -1; const int j = WakeFlow::way(x - r * .87, y - r * .5), k = WakeFlow::way(x + r * .87, y - r * .5); return j == i + 1 && k == i + 2 ? i : -1; } // three ways next to each other in the list
+static double stretch(double a) { return a < .3 ? a : .3 + (a - .3) / CTR; } // contrails last CTR times as long
 void Trails::clear() { t = 0; ch.clear(); own = {}; oth.clear(); }
 double Trails::humid(const V3 &p, const SkyEnv &e) const {
   const double h = p.y, T = isa(h).T, rs = e.rain ? .95 : e.haze > 2e-4 ? .92 : lerp(.45, .86, e.cover), inn = .84 + .15 * e.cover; auto nz = [&](double u, double v) { return W.nzR(u, v); };
@@ -12,7 +14,7 @@ double Trails::humid(const V3 &p, const SkyEnv &e) const {
   if (h < e.base) return lerp(rs, jsMax(rs, lerp(rs, inn, .7)), h / e.base); if (h < e.top) return e.cover > .05 ? inn : lerp(rs, hi, .5); return lerp(e.cover > .05 ? inn * .8 : .5, hi, smooth(e.top, e.top + 2500, h));
 }
 Trails::Con Trails::contrail(const V3 &p, double M, const SkyEnv &e) const { // Schmidt-Appleman criterion
-  const Isa a = isa(p.y); const double U = humid(p, e), eta = clamp(.33 * M / .70, .06, .36), G = 1.25 * 1004 * a.p / (.622 * 43.2e6 * (1 - eta)), l = std::log(jsMax(G - .053, .01)), Tm = 273.15 - 46.46 + 9.43 * l + .72 * l * l, x = (U * esW(a.T) + G * (Tm - a.T) - esW(Tm)) / esW(Tm), rhi = U * esW(a.T) / esI(a.T); return {a.T < 233 ? clamp(x * 5, 0, 1) : 0, rhi, a.T, U};
+  const Isa a = isa(p.y); const double U = humid(p, e), eta = clamp(.33 * M / .70, .06, .36), G = 1.25 * 1004 * a.p / (.622 * 43.2e6 * (1 - eta)), l = std::log(jsMax(G - .053, .01)), Tm = 273.15 - 46.46 + 9.43 * l + .72 * l * l, x = (U * esW(a.T) + G * (Tm - a.T) - esW(Tm)) / esW(Tm), rhi = nil(ice) ? U * esW(a.T) / esI(a.T) : ice; return {a.T < 233 ? clamp(x * 5, 0, 1) : 0, rhi, a.T, U};
 }
 void Trails::put(int key, double dt, double step, const TNode *p, const Aircraft *ac) { Chain *&c = cur->on[key]; double *acc = cur->acc; if (c) c->s = cur->s; if (!p || p->r <= 0) { if (c) { c->on = false; c = nullptr; } return; } if (!c) { auto n = std::make_unique<Chain>(); n->key = key; n->ac = ac; n->s = cur->s; TNode q = *p; q.r = 0; q.i = 0; n->N.push_back(q); c = n.get(); ch.push_back(std::move(n)); acc[key] = 0; return; } acc[key] += dt; if (acc[key] >= step) { acc[key] = 0; TNode q = *p; q.i = c->n++; c->N.push_back(q); } }
 // keys: 0-3 engines, 4-5 flap edge, 6-7 wing tip, 8 smoke, 9 wake, 10-13 tyres of the main wheels
@@ -20,11 +22,11 @@ static V3 outlet(const Aircraft &ac, const V3 &pos, const Quat &q, int key) { co
 void Trails::other(double dt, Aircraft &ac, const SkyEnv &e, const V3 *smoke) { cur = &oth[&ac]; emit(dt, ac, e, smoke, false); cur = &own; }
 void Trails::forget(const Aircraft *a) { oth.erase(a); for (auto &c : ch) if (c->ac == a) { c->on = false; c->ac = nullptr; } } // the plane is gone, its trails stay in the sky
 void Trails::emit(double dt, Aircraft &ac, const SkyEnv &e, const V3 *smoke, bool sky) {
-  wake(dt, ac, e);
+  wake(dt, ac, e); if ((cur->past += dt) > .1) { crossed(ac, cur->past); cur->past = 0; }
   double &s = cur->s; const bool alive = !ac.hidden && ac.crashed.empty(), jet = ac.jet(); const double Vt = jsMax(ac.tas, .1); const Mat3 R = Q::mat(ac.q); const V3 w = W.weather.mean(jsMax(ac.agl, 0)); double l = hyp(R[0], R[6]); if (!l) l = 1; s += Vt * dt; TNode b; b.t = t; b.w = w; b.rt = {R[0] / l, R[6] / l}; b.fw = {-R[2], -R[5], -R[8]}; b.s = s; b.v = Vt; auto node = [&](int key, int k, double sg) { TNode n = b; n.p = outlet(ac, ac.pos, ac.q, key); n.k = k; n.sg = sg; return n; };
   if (jet && alive) {
     const Isa a = isa(ac.pos.y); const bool run = ac.engineOn && ac.fuel > 0 && !ac.onGround; const Con c = contrail(ac.pos, Vt / std::sqrt(1.4 * 287 * a.T), e); const double k = run ? c.k * clamp((ac.n1[0] - 20) / 35, .25, 1) : 0, L = c.rhi >= 1 ? 620 : 5 + 62 * std::pow(c.rhi, 5), sup = clamp((c.rhi - .97) / .12, 0, 1);
-    for (int i = 0; i < std::min(int(ac.pl->look.con.size()), 4); i++) { TNode n = node(i, 0, sgn(ac.pl->look.con[i].x)); n.wd = ac.pl->look.conR; n.lx = ac.pl->look.vtxB / 2 - std::fabs(ac.pl->look.con[i].x); n.r = .42 * 228 * k; n.L0 = L; n.L = .3 + (L - .3) * CTR; n.sup = sup; put(i, dt, .05, k > .02 ? &n : nullptr, &ac); }
+    for (int i = 0; i < std::min(int(ac.pl->look.con.size()), 4); i++) { TNode n = node(i, 0, sgn(ac.pl->look.con[i].x)); n.wd = ac.pl->look.conR; n.lx = ac.pl->look.vtxB / 2 - std::fabs(ac.pl->look.con[i].x); n.r = .42 * 228 * k; { const double b0 = PI / 4 * ac.K().b; const V3 &q = ac.pl->look.con[size_t(i)]; n.pt = way3(std::fabs(q.x) / b0, (q.y - .4) / b0, 2.1 * n.wd / b0); n.c = {ac.mass() * 9.81 * clamp(ac.G, .2, 4) / (a.rho * Vt * b0) / (2 * PI * b0 * b0), b0, clamp(ac.roll, -80, 80) * DEG}; } n.L0 = L; n.L = .3 + (L - .3) * CTR; n.sup = sup; put(i, dt, .05, k > .02 ? &n : nullptr, &ac); }
     // vortex cores at the flap edge or wing tip: the pressure drop cools the air below its dew point
     const double U = humid(ac.pos, e), G = ac.mass() * 9.81 * jsMax(ac.G, 0) / (a.rho * jsMax(Vt, 50) * ac.pl->look.vtxB); const bool fl = ac.flapPos > 12; const double vq = (fl ? .45 : .34) * G / (2 * PI * .35), dT = a.T * .2857 * .87 * a.rho * vq * vq / a.p, m = !ac.onGround && a.T > 243 ? clamp((dT - (1 - jsMin(U, 1)) * 21) / 1.6, 0, 1) : 0;
     for (int i = 0; i < 4; i++) { TNode n = node(4 + i, 1, i & 1 ? 1 : -1); n.r = .11 * m * Vt; n.L = .7 + 1.9 * m; put(4 + i, dt, .05, int(ac.pl->look.vfl.size()) > 1 && (i < 2) == fl && m > .04 ? &n : nullptr, &ac); }
@@ -34,14 +36,17 @@ void Trails::emit(double dt, Aircraft &ac, const SkyEnv &e, const V3 *smoke, boo
     double &q = cur->spin[i]; if (ac.comp[i] <= 0) { if (ac.airTime > 1.5) q = 0; } else q += dt; const double k = alive && ac.comp[i] > 0 && q < .45 && Vt > 35 ? std::sin(PI * std::pow(q / .45, .45)) : 0; if (k <= 0 && !cur->on[9 + i]) continue; TNode n = node(9 + i, 2, 1); n.p.y += .25; n.fw = {}; n.sup = 1; n.wd = 2.7; n.r = 30 * k * (1 - .7 * e.rain); n.L = 2.6; n.c = {.70, .73, .78}; put(9 + i, dt, .03, k > 0 ? &n : nullptr, &ac); }
 }
 void Trails::step(double dt, Aircraft &ac, const SkyEnv &e, const V3 *smoke, bool sky) {
-  t += dt; emit(dt, ac, e, smoke, sky);
+  t += dt; emit(dt, ac, e, smoke, sky); stirred();
   // ageing: thin out distant nodes, delete dissolved ones
-  if ((gc += dt) > .5) { gc = 0; for (auto &c : ch) { std::vector<TNode> o; const int len = int(c->N.size()); for (int j = 0; j < len; j++) { const TNode &n = c->N[j]; const double a = t - n.t; if (a > n.L) continue; if (!j || j > len - 3 || (n.k == 0 ? a < 2.5 || n.i % (a < 24 ? 2 : a < 420 ? 6 : a < 800 ? 12 : 24) == 0 : a < 24 || n.i % (a < 90 ? 2 : 4) == 0)) o.push_back(n); } c->N.swap(o); } ch.erase(std::remove_if(ch.begin(), ch.end(), [](auto &c) { return !c->on && c->N.size() <= 1; }), ch.end()); }
+  if ((gc += dt) > .5) { gc = 0; for (auto &c : ch) { std::vector<TNode> o; const int len = int(c->N.size()); for (int j = 0; j < len; j++) { const TNode &n = c->N[j]; const double a = t - n.t; if (a > n.L) continue; if (n.keep || !j || j > len - 3 || (n.k == 0 ? a < 2.5 || n.i % (a < 24 ? 2 : a < 420 ? 6 : a < 800 ? 12 : 24) == 0 : a < 24 || n.i % (a < 90 ? 2 : 4) == 0)) o.push_back(n); } c->N.swap(o); } ch.erase(std::remove_if(ch.begin(), ch.end(), [](auto &c) { return !c->on && c->N.size() <= 1; }), ch.end()); }
 }
-void Trails::at(const TNode &n, double *o) const { // state of a node: x, y, z, width, strength
-  const double a = jsMax(t - n.t, 0); double x = n.p.x + n.w.x * a, y = n.p.y, z = n.p.z + n.w.z * a, lat = 0, sg, k; auto S = [](double v) { return std::sin(v); };
+void Trails::at(const TNode &n, double *o, int m, double px) const { // state of a node: x, y, z, width, strength
+  const double a = jsMax(t - n.t, 0); double x = n.p.x + n.w.x * a, y = n.p.y, z = n.p.z + n.w.z * a, lat = 0, sg, k, sp = 0; /* how far the three threads are apart, 0: they are one trail */ auto S = [](double v) { return std::sin(v); };
   if (n.k == 0) { // the jet is drawn into the two wing vortices, sinks with them, breaks up after two minutes (Crow instability)
-    const double fade = smooth(240, 420, a), cr = 11 * sq(smooth(25, 130, a)) * (1 - .8 * fade), ph = n.s * 6.2832 / 232, q = S(ph) * .75 + S(ph * .37 + 1.3) * .5; lat = n.lx * (1 - std::exp(-a / 9)); y -= 1.55 * 130 * (1 - std::exp(-a / 130)); lat += q * cr; y += q * cr * .8; const double f = jsMin(a * .10, 40), g = n.s / 900; x += S(g * 5.1 + n.sg) * f; z += std::cos(g * 4.3) * f; y += S(g * 7.7 + 2) * f * .35;
+    const double fade = smooth(240, 420, a), cr = 11 * sq(smooth(25, 130, a)) * (1 - .8 * fade), ph = n.s * 6.2832 / 232, q = S(ph) * .75 + S(ph * .37 + 1.3) * .5; if (n.pt >= 0) { // round the vortices, with the flow that also digs through the clouds: the exhaust is drawn to the side, wound up and carried down. Three threads show the winding; later, or from far away, they are one
+      const double T = WakeFlow::tau(a * n.c.x), b = n.c.y; const V2 c0 = WakeFlow::at(n.pt, T), c1 = WakeFlow::at(n.pt + 1, T), c2 = WakeFlow::at(n.pt + 2, T); const double mx = (c0.x + c1.x + c2.x) / 3, my = (c0.y + c1.y + c2.y) / 3; const V2 &c = m == 1 ? c1 : m == 2 ? c2 : c0; sp = smooth(.12, .75, T) * (1 - smooth(1.9, 3, T)) * (px > 0 ? smooth(1.5, 5, .12 * b / px) : 0);
+      const double X = lerp(mx, c.x, sp) * b, Y = lerp(my, c.y, sp) * b, cb = std::cos(n.c.z), sb = std::sin(n.c.z) * n.sg, k0 = (WakeFlow::at(n.pt, 0).y + WakeFlow::at(n.pt + 1, 0).y * 2) / 3 * b; lat = X * cb + Y * sb - (n.c.y * way0(n.pt)); y += Y * cb - X * sb - k0; }
+    else { lat = n.lx * (1 - std::exp(-a / 9)); y -= 1.55 * 130 * (1 - std::exp(-a / 130)); } lat += q * cr; y += q * cr * .8; const double f = jsMin(a * .10, 40), g = n.s / 900; x += S(g * 5.1 + n.sg) * f; z += std::cos(g * 4.3) * f; y += S(g * 7.7 + 2) * f * .35;
     const double cw = 1 - .8 * fade, b = stretch(a); auto Wd = [&](double t) { const double d = t * n.v; return n.wd * 1.05 + n.wd * 2.9 * (1 - std::exp(-d / 85)) + 1.25 * std::pow(t, .70) + .055 * std::pow(jsMax(t - 60, 0), 1.13); }; /* as wide as the engine at once, wide within 200 m, slowly afterwards */ sg = Wd(a);
     k = sg / Wd(b) * std::pow(smooth(2, 75, a * n.v), 1.5) * (n.sup > 0 ? 1 + 6 * n.sup * smooth(8, 240, b) : 1) * (1 - smooth(n.L0 * (n.L0 > 300 ? .72 : .30), n.L0, b)) * (1 - .55 * cw * smooth(60, 150, a) * (.5 + .5 * S(ph * 1 + 2.2)));
   } else if (n.k == 1) { lat = -.9 * a; y -= 1.4 * a; sg = .09 + .10 * std::sqrt(a); k = smooth(0, .05, a) * (1 - smooth(n.L * .35, n.L, a)); }
@@ -49,19 +54,21 @@ void Trails::at(const TNode &n, double *o) const { // state of a node: x, y, z, 
     const double j = .55 * 14 * (1 - std::exp(-a / .55)), f = 1 - std::exp(-a / 6), T = .25 + W.weather.turb * 1.3, s = n.s, h = .45 * (1 - std::exp(-a * 1.6)), A = jsMin(a * .16, 9) * T * f, B = jsMin(a * .05, 30) * T; x -= n.fw.x * j; y -= n.fw.y * j; z -= n.fw.z * j; y += n.sup > 0 ? .8 * (1 - std::exp(-a / 1.1)) /* tyre smoke rises a little */ : -2.6 * (1 - std::exp(-a / 5)) + a * .012; x += S(s * .19) * h; y += std::cos(s * .19) * h * .8;
     x += (S(s * .041 + 1) + .6 * S(s * .103 + 4)) * A; z += (std::cos(s * .047 + 2) + .6 * S(s * .091)) * A; y += (S(s * .053 + 5) + .5 * S(s * .117 + 2)) * A * .7; sg = .13 + .43 * std::pow(a, .60) * (1 + .5 * T * smooth(5, 60, a)) * n.wd; x += S(s * .013 + 3) * B; z += std::cos(s * .011 + 1) * B; k = smooth(0, .06, a) * (1 - smooth(n.L * .45, n.L, a));
   }
+  if (n.h.k > 0) { const TNode::Hit &h = n.h; const double e = h.k, s = jsMax(sp, px > 0 ? e * smooth(1.5, 5, .12 * h.b / px) : 0), dx = lerp(h.x[0], h.x[m], s) - h.x0, dy = lerp(h.y[0], h.y[m], s) - h.y0, c = std::cos(h.bank), q = std::sin(h.bank), u = (dx * c + dy * q) * h.b * e, v = (dy * c - dx * q) * h.b * e; sp = s; sg = lerp(sg, jsMin(sg, .30 * h.b), e); x += h.rt.x * u; z += h.rt.y * u; y += v; k *= 1 - .35 * e * smooth(0, 2, h.T); }
+  if (px > 0) { k *= m ? sp / 3 : 1 - sp * 2 / 3; sg *= 1 - .30 * sp; }
   o[0] = x + n.rt.x * lat * n.sg; o[1] = y; o[2] = z + n.rt.y * lat * n.sg; o[3] = sg; o[4] = k;
 }
 int Trails::build(float *D, int max, const V3 &cam, const Scene &S, double pix, const Renderer &r) { // pieces for the graphics card, relative to the camera
   int c = 0; struct Pt { double v[6]; }; static std::vector<Pt> A; static std::vector<TNode> tmp;
   for (auto &cp : ch) {
-    const std::vector<TNode> *N = &cp->N; if (N->empty() || cp->key == 9) continue; if (const Aircraft *a = cp->ac; cp->on && a && !a->hidden) { V3 p = a->pos; Quat q = a->q; if (a == S.ac) { p = S.pos; q = S.q; } else for (auto &o : S.others) if (o.ac == a) { p = o.pos; q = o.q; } tmp = *N; TNode l = tmp.back(); l.t = t; l.p = outlet(*a, p, q, cp->key); l.s = cp->s; tmp.push_back(l); N = &tmp; } const auto &Q = *N; const int n = std::min(int(Q.size()), 4000); if (n < 2) continue; A.resize(n);
-    for (int i = 0; i < n; i++) { double *o = A[i].v; at(Q[i], o); o[0] -= cam.x; o[1] -= cam.y; o[2] -= cam.z; o[1] -= (o[0] * o[0] + o[2] * o[2]) / 12742e3; }
+    const std::vector<TNode> *N = &cp->N; if (N->empty() || cp->key == 9) continue; if (const Aircraft *a = cp->ac; cp->on && a && !a->hidden) { V3 p = a->pos; Quat q = a->q; if (a == S.ac) { p = S.pos; q = S.q; } else for (auto &o : S.others) if (o.ac == a) { p = o.pos; q = o.q; } tmp = *N; TNode l = tmp.back(); l.t = t; l.p = outlet(*a, p, q, cp->key); l.s = cp->s; l.h = {}; tmp.push_back(l); N = &tmp; } const auto &Q = *N; const int n = std::min(int(Q.size()), 4000); if (n < 2) continue; A.resize(n); for (int m = 0; m < (Q[0].k == 1 ? 1 : 3); m++) {
+    for (int i = 0; i < n; i++) { double *o = A[i].v; { const TNode &g = Q[i]; const double a = t - g.t; at(g, o, m, jsMax(hyp(g.p.x + g.w.x * a - cam.x, g.p.y - cam.y, g.p.z + g.w.z * a - cam.z), .5) * pix / .6); } o[0] -= cam.x; o[1] -= cam.y; o[2] -= cam.z; o[1] -= (o[0] * o[0] + o[2] * o[2]) / 12742e3; }
     double lp = 0; for (int i = 0; i < n; i++) { double *o = A[i].v; const double ln = i < n - 1 ? jsMax(hyp(A[i + 1].v[0] - o[0], A[i + 1].v[1] - o[1], A[i + 1].v[2] - o[2]), .02) : 0, dt = (i < n - 1 ? Q[i + 1].t : Q[i].t) - (i ? Q[i - 1].t : Q[i].t); o[5] = Q[i].r * o[4] * dt / (lp + ln); lp = ln; o[3] = jsMax(o[3], hyp(o[0], o[1], o[2]) * pix); }
     for (int i = 0; i < n - 1 && c < max; i++) {
       const double *a = A[i].v, *b = A[i + 1].v; if (a[5] + b[5] < 1e-4) continue; const double R = 2.4 * jsMax(a[3], b[3]); if (!r.vis(jsMin(a[0], b[0]) - R, jsMin(a[1], b[1]) - R, jsMin(a[2], b[2]) - R, jsMax(a[0], b[0]) + R, jsMax(a[1], b[1]) + R, jsMax(a[2], b[2]) + R)) continue;
       const int k = Q[i].k; const V3 col = k == 2 ? Q[i + 1].c : V3{smooth(0, 85, (t - Q[i].t) * Q[i].v), smooth(0, 85, (t - Q[i + 1].t) * Q[i + 1].v), 1}; const double s0 = std::fmod(Q[i].s, 9000) + Q[i].sg * 40; const double *p = A[std::max(i - 1, 0)].v, *e = A[std::min(i + 2, n - 1)].v; auto dir = [](const double *a, const double *b) { V3 d{b[0] - a[0], b[1] - a[1], b[2] - a[2]}; double l = V::len(d); return d * (1 / (l ? l : 1)); }; const V3 m0 = dir(p, b), m1 = dir(a, e); // mitre: common cutting plane with the neighbour
-      float *q = D + c++ * 24; for (double x : {a[0], a[1], a[2], a[3], b[0], b[1], b[2], b[3], a[5], b[5], s0, s0 + Q[i + 1].s - Q[i].s, col.x, col.y, col.z, double(k), m0.x, m0.y, m0.z, 0., m1.x, m1.y, m1.z, 0.}) *q++ = float(x);
-    }
+      float *q = D + c++ * 24; for (double x : {a[0], a[1], a[2], a[3], b[0], b[1], b[2], b[3], a[5], b[5], s0, s0 + Q[i + 1].s - Q[i].s, col.x, col.y, col.z, k + .45 * smooth(0, .35, jsMax(Q[i].h.k, Q[i + 1].h.k)), m0.x, m0.y, m0.z, 0., m1.x, m1.y, m1.z, 0.}) *q++ = float(x);
+    } }
   }
   return c;
 }

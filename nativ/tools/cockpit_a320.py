@@ -484,9 +484,10 @@ def brow(p, x0, x1, t, d=15, w=16):  # visor over the displays
     r = [(0, 0), (d-3, 0), (d-1, .8), (d, 2.6), (d-1.4, 5), (3, w-1), (0, w)]; loft([[p.at(x, t+b, a) for a, b in r] for x in (x0, x1)], BLUE, 3, .75)
 def panel():
     note('main panel: middle panel, side panels 45 mm further forward')
-    H = 268; sheet(CEN, (-H, -79.5, 79.5, H), (-34, 0, 159, 186, 345, 372), [(-79.5, 79.5, 0, 159), (-79.5, 79.5, 186, 345)], BLUE)
-    for e in (-1, 1): quad(CEN.at(e*H, -34), CEN.at(e*H, 372), CEN.at(e*H, 372, -75), CEN.at(e*H, -34, -75), BLUE)
-    quad(CEN.at(-H, 372), CEN.at(H, 372), CEN.at(H, 372, -60), CEN.at(-H, 372, -60), DARK)
+    H, B = 268, 357  # B: lower edge. Further down it hides the top of the screens of the flight computers from the pilot
+    sheet(CEN, (-H, -79.5, 79.5, H), (-34, 0, 159, 186, 345, B), [(-79.5, 79.5, 0, 159), (-79.5, 79.5, 186, 345)], BLUE)
+    for e in (-1, 1): quad(CEN.at(e*H, -34), CEN.at(e*H, B), CEN.at(e*H, B, -75), CEN.at(e*H, -34, -75), BLUE)
+    quad(CEN.at(-H, B), CEN.at(H, B), CEN.at(H, B, -60), CEN.at(-H, B, -60), DARK)
     display(CEN, 0, 0, .5); display(CEN, 0, 186, .75); brow(CEN, -96, 96, -28); brow(CEN, -96, 96, 164.5, 11, 13)
     XN, XP, E0, E1 = 353, 550, 262, 786
     for e in (-1, 1):
@@ -548,7 +549,7 @@ def panel():
     g0 = CEN.at(128.2, 202.2, 3); put('pivot gear', pts([CEN.d], 6)); hot('gear', g0+CEN.n*.026, .032)
     put('mesh grLev'); put('block 12.4 38 5.2 10 -6 26 3 3'); c = g0+CEN.n*.030; tube([c-CEN.u*.0085, c+CEN.u*.0085], .0125, SEAL, 28); tube([c-CEN.u*.0095, c+CEN.u*.0095], .0062, PLASTIC, 16); put('mesh cabin')
     rise(CEN, 168, 196, 60, 60, 12, 3); plate(CEN, 169.2, 197.2, 57.6, 57.6, 3.1); put('circle 28.8 28.8 25 #0d0f11 #4d5a64 1'); screws((5.5, 14), (52, 14), (5.5, 44), (52, 44)); put('screen 5.6 5.6 46.4 46.4 640 768 768 896 .3')
-    screws_ = [(-258, 8), (-258, 245), (258, 245), (-258, 364), (258, 364)]
+    screws_ = [(-258, 8), (-258, 245), (258, 245), (-258, 349), (258, 349)]
     for x, t in screws_: lathe(CEN.at(x, t, -.5), CEN.n, [(0, .006), (.002, .006), (.0028, .0046)], METAL, 14)
     # brightness panels outside the displays: the left one and its mirror image
     for e in (-1, 1):

@@ -106,12 +106,14 @@ def bezel(cx, cy, w=.2085, h=.2085, u0=0, plane=None, sw=.190, uv=(0, 512, 0, 51
 def board():
     # the board itself: its upper corners follow the cover, the middle ends above the forward stand
     top = lambda x: .918 if x < .44 else lerp(.905, .762, (x - .44) / (XE - .44)); xs = [0, .2, .275, .44, .55, .70, XE]
+    F.quad(main(-.275, .62), main(.275, .62), add(main(.275, .60), MN, -.024), add(main(-.275, .60), MN, -.024), BLACK)  # closes the gap to the forward stand. The board ends here so that the pilot sees the top of the screens there
     for e in (-1, 1):
         for a, b in zip(xs, xs[1:]):
-            lo = .585 if b <= .276 else .540; F.quad(main(e * a, lo), main(e * b, lo), main(e * b, top(b)), main(e * a, top(a)), BROWN)
+            lo = .620 if b <= .276 else .540; F.quad(main(e * a, lo), main(e * b, lo), main(e * b, top(b)), main(e * a, top(a)), BROWN)
+        F.quad(main(e * .262, .585), main(e * .275, .585), main(e * .275, .62), main(e * .262, .62), BROWN)  # beside the forward stand
         F.quad(main(e * XE, .54), add(main(e * XE, .54), MN, -.09), add(main(e * XE, top(XE)), MN, -.09), main(e * XE, top(XE)), BROWN)
         # joints between the sheets
-        for p in ([(.440, .905), (.440, .858)], [(.440, .858), (.655, .858)], [(.665, .82), (.665, .62)], [(.212, .60), (.212, .585)]): F.sweep([add(main(e * x, y), MN, .0002) for x, y in p], F.flat4(.0016, .0009), 44, up=MN, crease=.8)
+        for p in ([(.440, .905), (.440, .858)], [(.440, .858), (.655, .858)], [(.665, .82), (.665, .62)]): F.sweep([add(main(e * x, y), MN, .0002) for x, y in p], F.flat4(.0016, .0009), 44, up=MN, crease=.8)
         for x, y in ((.462, .885), (.690, .800), (.715, .800), (.845, .735), (.845, .56), (.62, .605), (.455, .605)): F.disc(main(e * x, y), MN, .0052, .0022, 44, 20); F.screw(add(main(e * x, y), MN, .0022), MN, .0030)
     for cx, u in ((-PFD, 0), (-ND, 512), (ND, 512), (PFD, 0), (0, 1024)): bezel(cx, CY, u0=u)
     # INBOARD DSPL selector with the plate of the call sign, source selectors
@@ -122,12 +124,12 @@ def board():
         for i, (l, m) in enumerate((('FLT DIR', 'LCR'), ('NAV', ('FMC L', 'FMC R', 'CDU L', 'CDU C')), ('EIU', ('AUTO', 'L', 'C', 'R')), ('IRS', 'LCR'), ('AIR DATA', 'LCR'))):
             y = 28 + i * 46.5; A = [-70, 0, 70] if len(m) == 3 else [-100, -35, 35, 100]; p.sel_(31, y + 2, l, [(a, d * (1 if q < 0 else -1)) for a, d in zip(m, A)], A[0] * (1 if q < 0 else -1) if i > 1 else 0, 7.6, 13, ty=y - 17)
     # left strip: brake source, brake pressure. Right strip: ground proximity
-    p = sub_(-458, -112, 240, 78, 3.4); p.fill(0, 0, 240, 78, BR); p.plate(0, 0, 240, 78, 2.2)
+    p = sub_(-512, -112, 240, 78, 3.4); p.fill(0, 0, 240, 78, BR); p.plate(0, 0, 240, 78, 2.2)
     p.shade(51, 25, 23, 13).pb(62, 31, '', '', 22, 11.5, z=2.6, lamp='xBRAKE_SOURCE'); p.circ(117, 31, 20.5, '#0b0b0c', '#4d463c', 1.2); p.t('X1000', 117, 22, 2.3).t('PSI', 117, 26, 2.3).t('BRAKE PRESS', 117, 43, 1.9)
     for i in range(9): a = -130 + i * 32.5; p.ln(117 + sin(R_(a)) * 15.5, 31 - cos(R_(a)) * 15.5, 117 + sin(R_(a)) * 19, 31 - cos(R_(a)) * 19, c=WH, w=.6)
     p.arc(117, 31, 18.6, -130, -98, '#d8231c', 1.5); p.arc(117, 31, 18.6, 65, 130, '#58b35a', 1.3); p.ln(117 - 8, 31 + 2.5, 117 + 14, 31 - 4.4, c=WH, w=1.3); p.circ(117, 31, 3, '#1a1a1a', '#5a5a58', .4); p.e('cylinder', 117, 31, 22, 21, 0, 3.6, 44, 40, 0, 117, 31)
     p.t('NORMAL BRAKE', 182, 13, 2.3).t('ACCUMULATOR', 182, 17, 2.3).t('PRECHARGE 750 PSI', 182, 21, 2.0)
-    p = sub_(230, -112, 240, 78, 3.4); p.fill(0, 0, 240, 78, BR); p.plate(0, 0, 240, 78, 2.2); p.ln(66, 13, 66, 10, 106, 10); p.ln(140, 10, 180, 10, 180, 13); p.t('GND PROX', 123, 10, 2.6)
+    p = sub_(272, -112, 240, 78, 3.4); p.fill(0, 0, 240, 78, BR); p.plate(0, 0, 240, 78, 2.2); p.ln(66, 13, 66, 10, 106, 10); p.ln(140, 10, 180, 10, 180, 13); p.t('GND PROX', 123, 10, 2.6)
     for x, a, b, lm in ((82, 'G/S', 'INHB', 'gpws'), (124, 'FLAP', 'OVRD', ''), (150, 'GEAR', 'OVRD', ''), (190, 'TERR', 'OVRD', ''), (218, 'RWY', 'OVRD', '')):
         p.t(a, x, 18, 2.3).t(b, x, 21.8, 2.3)
         if a == 'G/S': p.pb(x, 33, '', '', 15, 16, lamp=lm, z=3.4)
@@ -135,14 +137,14 @@ def board():
     # below the strips the board ends in a rounded rail
     for e in (-1, 1): F.sweep([add(main(e * x, .5385), MN, -.004) for x in (.205, .52, XE - .002)], F.rrect(.024, .016, .006, 4), BROWN); F.tube([add(main(e * (.30 + i * .045), .5385), MN, .0125) for i in range(6)], .0016, 41, 10)
     # middle: standby instrument, engine display controls, landing gear
-    L = sub_(-213, 134, 105, 274, 3.8, BIG['isfd']); L.fill(0, 0, 105, 274, BR); L.plate(0, 0, 105, 274); [L.screw(x, y, 2) for x in (4.5, 100.5) for y in (92, 182)]; L.notice(('ISFD HEADING FROM', 'LEFT IRS ONLY'), 52, 65, 60, 12, 3.5)
+    L = sub_(-213, 134, 105, 240, 3.8, BIG['isfd']); L.fill(0, 0, 105, 240, BR); L.plate(0, 0, 105, 240); [L.screw(x, y, 2) for x in (4.5, 100.5) for y in (92, 182)]; L.notice(('ISFD HEADING FROM', 'LEFT IRS ONLY'), 52, 65, 60, 12, 3.5)
     L.shade(9.5, 97, 86, 88); L.block(10, 98, 85, 86, 2.2, 14, 44, 44); L.block(13, 101, 79, 80, 14, 15.2, 52, 44); L.screen(22, 109, 62, 62, 4, 772, 252, 1020, 15.5)
     for x, y, l in ((38, 104, 'APP'), (68, 104, 'HP/IN'), (16.6, 124, '+'), (16.6, 143, '-'), (34, 177, 'ATT RST')): L.block(x - 5, y - 1.7, 10, 3.4, 15.2, 16.4, 41) if y in (104, 177) else L.block(x - 1.8, y - 5, 3.6, 10, 15.2, 16.4, 41)
     L.rot(83, 175, 5.2, 21)
     E = sub_(-105, 164, 210, 56, 4.4); E.fill(0, 0, 210, 56, BR); E.plate(0, 0, 210, 56); E.ln(14, 13, 14, 10, 22, 10); E.ln(47, 10, 55, 10, 55, 13); E.t('BRT', 34.5, 10, 2.5).t('EICAS', 64, 6, 2.5); E.rot(20.5, 28, 5.4, 11, 20).t('UPR', 20.5, 18, 2.3).rot(49.5, 28, 5.4, 11, 20).t('LWR', 49.5, 18, 2.3)
     E.circ(72, 43, 4.2, '#0b0b0b', LINE, .5).t('EVENT', 58, 50, 2.3).t('RCD', 82, 50, 2.3); E.cyl(72, 43, 3, 2.6, 0, 3, BLACK, 16); E.sel_(101, 32, 'EIU SEL', deg(('AUTO', 0), ('L', -55), ('C', 55), ('R', 100)), 0, 8, ty=8); E.ln(126, 5, 126, 51, w=.7)
     E.t('HDG REF', 144, 8, 2.4).t('TRUE', 144, 20, 2.3).tog(144, 35, -.8, 12, 5).t('NORM', 144, 51, 2.3); E.sel_(184, 32, 'FMC', deg(('L', -45), ('R', 45)), -45, 8, ty=8)
-    R = sub_(108, 140, 103, 278, 3.8, BIG['gear']); R.fill(0, 0, 103, 278, BR); R.plate(0, 0, 103, 278, 2.2, 0); [R.cyl(x, y, 5, 4.4, 2.2, 5.5, BLACK, 18) for x, y in ((6, 9), (96, 9), (6, 270), (96, 270))]
+    R = sub_(108, 171, 103, 278, 3.8, BIG['gear']); R.fill(0, 0, 103, 278, BR); R.plate(0, 0, 103, 278, 2.2, 0); [R.cyl(x, y, 5, 4.4, 2.2, 5.5, BLACK, 18) for x, y in ((6, 9), (96, 9), (6, 270), (96, 270))]
     R.box(4, 24, 36, 48); R.t('FLAP LIMIT', 22, 29, 2.4); [R.t(a, 22, 35.5 + i * 5.6, 2.3) for i, a in enumerate(('1 - 285K', '5 - 265K', '10 - 245K', '20 - 235K', '25 - 210K', '30 - 185K'))]; R.t('RETRACT', 22, 79, 2.3).t('270K-.82M', 22, 83.5, 2.3).t('UP', 22, 93, 2.6)
     R.sel_(74, 54, 'ALTN FLAPS', deg(('RET', -50), ('OFF', 0), ('EXT', 50)), 0, 8.4, ty=32); R.ln(76, 63, 81, 76, 81, 86); R.t('ARM', 81, 89, 2.4).pb(81, 99, '', '', 14, 15)
     R.t('LOCK', 47, 92, 2.3).t('OVRD', 47, 96, 2.3).circ(47, 107, 4.6, '#111', LINE, .5).cyl(47, 107, 3.4, 3, 0, 4, BLACK, 18)
