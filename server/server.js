@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Multiplayer server of the Flugsimulator: one shared world for everybody who knows the address.
-// Usage: node server.js [--port 8747] [--host 0.0.0.0] [--max 64] [--password ...] [--fixed] [--wx 1] [--hour 10] [--wind 6] [--wdir 100] [--turb 0.15] [--ai 2] [--no-radar] [--no-game] [--web-join] [--app-join] [--map germany.karte] [--live] [--live-place 48.354,11.786] [--live-zone Europe/Berlin]      Node 18 or later, no packages needed.
+// Usage: node server.js [--port 8747] [--host 0.0.0.0] [--max 64] [--password ...] [--fixed] [--wx 1] [--hour 10] [--wind 6] [--wdir 100] [--turb 0.15] [--ai 2] [--no-radar] [--no-game] [--web-join] [--app-join] [--map germany.karte] [--live] [--live-weather] [--live-time] [--live-place 48.354,11.786] [--live-zone Europe/Berlin]      Node 18 or later, no packages needed.
 // Players fly their own planes, the server passes on where they are. It flies the planes of the computer itself (traffic.js), always, also when nobody is connected, and keeps the time of day, the weather and the plane files.
 // Messages are binary, the first byte is the kind; texts are fields separated by line breaks. The other side is nativ/core/net.cpp.
 'use strict';
@@ -15,7 +15,8 @@ const WEBJOIN = on('web-join', 'WEB_JOIN'); // the game in the browser connects 
 const APPJOIN = on('app-join', 'APP_JOIN'); // the same for all other games: the programs for Mac, Windows and Linux need no password
 const TEST = process.env.FLUG_TEST === 'radar';
 const MAP = process.env.MAP || arg('map', ''); // --map: the real world from this file instead of the invented one, see map.js
-const LIVE = on('live', 'LIVE'); // real weather and real time instead of --wx, --hour, --wind, --wdir and --turb, see live.js. Players can only change the traffic
+const LIVE = on('live', 'LIVE'), LIVEWX = LIVE || on('live-weather', 'LIVE_WEATHER'), LIVETIME = LIVE || on('live-time', 'LIVE_TIME'); // real weather instead of --wx, --wind, --wdir and --turb, see live.js; real time instead of --hour. --live is both. Players can only change the rest
+const ZONE = process.env.LIVE_ZONE || arg('live-zone', 'Europe/Berlin'), PLACE = (q => q.length === 2 && q.every(Number.isFinite) ? q : [48.354, 11.786])((process.env.LIVE_PLACE || arg('live-place', '')).split(',').map(Number));
 const MAXMSG = 64 * 1024, MAXFILE = 4 * 1024 * 1024, MAXSTORE = 64 * 1024 * 1024, CHUNK = 16 * 1024, TICK = 50;
 const t0 = Date.now(), now = () => Date.now() - t0, log = (...a) => console.log(new Date().toISOString().slice(0, 19).replace('T', ' '), ...a);
 const world = { wx: +arg('wx', 1), hour: +arg('hour', 10), at: now(), wind: +arg('wind', 6), wdir: +arg('wdir', 100), turb: +arg('turb', .15), ai: +arg('ai', 2) }, hour = () => (world.hour + (now() - world.at) / 3.6e6) % 24;
@@ -25,6 +26,10 @@ let places = null; const PHOTON = process.env.PHOTON || arg('photon', ''); if (P
 const PLAN = require('./plan.js'); let aids = ''; if (map) try { // radio beacons for the map: ident, name, kind, kHz and metres on this map
   const { fwd } = require('./place.js'), [x0, z0, x1, z1] = map.info.box, m = 60000; aids = require('fs').readFileSync(require('path').join(__dirname, 'navaids.txt'), 'utf8').split('\n').map(l => l.split('\t')).filter(q => q.length === 6).map(q => [...q.slice(0, 4), ...fwd(+q[4], +q[5]).map(Math.round)]).filter(q => q[4] > x0 - m && q[4] < x1 + m && q[5] > z0 - m && q[5] < z1 + m).map(q => q.join('\t')).join('\n');
 } catch (e) { log('no radio beacons:', e.message); }
+let realTime = null; if (LIVETIME) try { // the clock of the zone, set again every second. The result of realTime() is the sun of today in the middle of the map, for games without a weather map
+  const W = require('./wxgrid.js'), off = W.clock(ZONE), b = map && map.info.box, [lon, lat] = b ? require('./place.js').inv((b[0] + b[2]) / 2, (b[1] + b[3]) / 2) : [PLACE[1], PLACE[0]], set = () => { const t = Date.now(); world.hour = (((t / 3.6e6 + off(t)) % 24) + 24) % 24; world.at = now(); };
+  set(); setInterval(set, 1000); realTime = () => { const t = Date.now(), s = W.sun(t, lat, lon, off(t)); return [s.lat, s.dec, s.noon].map(v => v.toFixed(3)); };
+} catch (e) { log('no real time:', e.message); }
 const clients = new Map(), files = new Map(); let nextId = 1; // files: hash -> { data, used }
 const clean = (s, n) => String(s).replace(/[\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069]/g, '').trim().slice(0, n), num = (s, a, b, d) => { const v = parseFloat(s); return v >= a && v <= b ? v : d; }, isHash = s => /^[0-9a-f]{64}$/.test(s);
 
@@ -52,7 +57,7 @@ const others = c => [...clients.values()].filter(o => o !== c), infoOf = c => ['
 function giveFile(c, hash) { if (!c.want.some(w => w.hash === hash) && c.want.length < 64) c.want.push({ hash, o: 0 }); }
 function join(c, name) {
   let n = clean(name, 20) || 'Pilot', i = 2; c.joined(); const used = new Set([...clients.values()].map(o => o.name)); const base = n; while (used.has(n)) n = base + ' ' + i++; c.name = n; while (clients.has(nextId) || !nextId) nextId = nextId % 65000 + 1; c.id = nextId++; clients.set(c.id, c); log(c.name, 'joined,', clients.size, 'online');
-    c.text('I', PROTO, c.id, 0, now(), n, ...worldText(c), ...(map ? [map.info.id, map.info.name, map.info.credits, places ? 1 : 0] : [])); if (live) live.join(c); if (aids) c.text('N', aids); for (const o of others(c)) if (o.info) { c.text(...infoOf(o)); if (o.state) c.send(states([o])); if (o.plan) c.text('D', o.id, ...PLAN.write(o.plan)); }
+    c.text('I', PROTO, c.id, 0, now(), n, ...worldText(c), ...(map ? [map.info.id, map.info.name, map.info.credits, places ? 1 : 0] : live || realTime ? ['', '', '', ''] : []), ...(realTime ? [1, ...realTime()] : live ? [0] : [])); /* the last ones: can the time be changed, sun */ if (live) live.join(c); if (aids) c.text('N', aids); for (const o of others(c)) if (o.info) { c.text(...infoOf(o)); if (o.state) c.send(states([o])); if (o.plan) c.text('D', o.id, ...PLAN.write(o.plan)); }
 }
 function message(c, m) {
   const k = String.fromCharCode(m[0]), F = () => m.toString('utf8', 1).split('\n');
@@ -71,8 +76,9 @@ function message(c, m) {
     case 'V': { const f = F(); if (live) live.moved(c, parseFloat(f[0]), parseFloat(f[1])); break; } // real weather: where the flight is going to start
     case 'O': { const q = clean(m.toString('utf8', 1, 300), 60), t = Date.now(); if (!places || t - (c.asked || 0) < 250) return; c.asked = t; places.find(q).then(l => { if (clients.get(c.id) === c) c.text('O', q, l ? 1 : 0, ...(l || []).map(p => p.join('\t'))); }); break; } // where is ...?
     case 'Q': { if (m.length !== 9) return; const b = Buffer.alloc(25); m.copy(b, 0, 0, 9); b[0] = 82; b.writeDoubleLE(now(), 9); b.writeDoubleLE(hour(), 17); c.send(b); break; }
-    case 'W': { if (FIXED) return c.text('M', 'Wetter, Uhrzeit und Verkehr sind auf diesem Server fest eingestellt'); const f = F(); if (live) { const ai = Math.round(num(f[5], 0, 3, world.ai)); if (ai === world.ai) return c.text('M', 'Auf diesem Server gelten das echte Wetter und die echte Uhrzeit'); world.ai = ai; if (traffic) traffic.settings(); for (const o of clients.values()) o.text('W', c.id, c.name, ...worldText(o)); return; }
-      world.wx = Math.round(num(f[0], 0, 6, world.wx)); world.hour = num(f[1], 0, 24, hour()); world.at = now(); world.wind = num(f[2], 0, 30, world.wind); world.wdir = num(f[3], 0, 360, world.wdir); world.turb = num(f[4], 0, 1, world.turb); world.ai = Math.round(num(f[5], 0, 3, world.ai)); if (traffic) traffic.settings(); for (const o of clients.values()) o.text('W', c.id, c.name, ...worldText()); break; }
+    case 'W': { if (FIXED) return c.text('M', 'Wetter, Uhrzeit und Verkehr sind auf diesem Server fest eingestellt'); const f = F(), h = num(f[1], 0, 24, hour()), is = () => [world.wx, world.wind.toFixed(2), world.wdir.toFixed(1), world.turb.toFixed(2), world.ai].join(), was = is(), turned = !realTime && Math.abs((h - hour() + 36) % 24 - 12) > .005; /* games send the time along with every change, a few seconds old */
+      if (!live) { world.wx = Math.round(num(f[0], 0, 6, world.wx)); world.wind = num(f[2], 0, 30, world.wind); world.wdir = num(f[3], 0, 360, world.wdir); world.turb = num(f[4], 0, 1, world.turb); } world.ai = Math.round(num(f[5], 0, 3, world.ai)); if (turned) { world.hour = h; world.at = now(); }
+      if ((live || realTime) && !turned && is() === was) return c.text('M', live && realTime ? 'Auf diesem Server gelten das echte Wetter und die echte Uhrzeit' : live ? 'Auf diesem Server gilt das echte Wetter' : 'Auf diesem Server gilt die echte Uhrzeit'); if (traffic) traffic.settings(); for (const o of clients.values()) o.text('W', c.id, c.name, ...worldText(o)); break; }
     case 'K': { if (m.length !== 4) return; const id = m.readUInt16LE(2); if (m[1] === 1) { if (traffic) traffic.hit(id); if (flights) flights.hit(id); return; } const o = clients.get(id); if (!o || o === c) return; const b = Buffer.from(m); b.writeUInt16LE(c.id, 2); o.send(b); break; } // collision: with a plane of the computer or with a player
     case 'G': { const h = m.toString('latin1', 1); if (isHash(h)) giveFile(c, h); break; }
     case 'F': { // a piece of a plane file, only accepted from the one who flies it
@@ -87,7 +93,7 @@ setInterval(() => { // twenty times a second: all new positions in one message e
 setInterval(() => { const t = Date.now(); for (const c of clients.values()) if (t - c.alive > 45000) c.sock.destroy(); else if (t - c.alive > 15000) c.sock.write(frame(9, Buffer.alloc(0))); }, 1000);
 // ---------------------------------------------------------------- planes of the computer
 let traffic = null, radar = null; if (!TEST && !map) try { traffic = require('./traffic.js').start({ world, now, log }); } catch (e) { log('no planes of the computer:', e.message); }
-let live = null; if (LIVE) try { const q = (process.env.LIVE_PLACE || arg('live-place', '')).split(',').map(Number); live = require('./live.js').start({ world, now, log, map, clients, changed: () => { if (traffic) traffic.settings(); }, ...(q.length === 2 && q.every(Number.isFinite) ? { place: q } : {}), zone: process.env.LIVE_ZONE || arg('live-zone', 'Europe/Berlin'), ...(process.env.FLUG_LIVE_WORKER ? { worker: process.env.FLUG_LIVE_WORKER } : {}) }); setInterval(() => live.step(), 1000); } catch (e) { log('no real weather:', e.message); }
+let live = null; if (LIVEWX) try { live = require('./live.js').start({ world, now, log, map, clients, hour, changed: () => { if (traffic) traffic.settings(); }, place: PLACE, zone: ZONE, ...(process.env.FLUG_LIVE_WORKER ? { worker: process.env.FLUG_LIVE_WORKER } : {}) }); setInterval(() => live.step(), 1000); } catch (e) { log('no real weather:', e.message); }
 let flights = null; if (map && !TEST) try { flights = require('./flights.js').start({ map, world, now, log, clients, live, readState: require('./radar.js').readState }); setInterval(() => flights.step(), 100); setInterval(() => flights.messages(), 200); } catch (e) { log('no planes of the computer:', e.stack); }
 if (traffic) { setInterval(() => traffic.step(), 33); setInterval(() => { const m = traffic.message(); if (!m) return; for (const c of clients.values()) c.send(m, true); if (radar) radar.traffic(m); }, 100); }
 
