@@ -195,6 +195,21 @@ volume .9
 low 1.25
 horn 0                  # no stall warning, the pilot feels it
 
+[guns]
+cannon "MK 108"         # Rheinmetall-Borsig MK 108, four in the nose
+round 30 .330 500 .085 1    # mine shell: mm, kg, m/s (L.Dv. 4000/10, June 1944), kg of explosive
+rate 650 .02
+powder .030 .9 1.25     # kg (estimate), size of the flash, amount of smoke
+spread 2.2              # estimate, short barrels
+tracer 2 2.4 1 .58 .16  # shells with and without tracer in turn: estimate
+cases .30 -.45 -2.70 2.2 -5 0     # out of the openings below the nose
+barrel -.125 .218 -4.42 100 .02 .35 out=-.10,.13 phase=.1    # upper guns: 100 rounds each
+barrel .125 .218 -4.42 100 -.02 .35 out=.10,.13 phase=.6
+barrel -.264 .076 -4.42 80 .04 .37 out=-.20,.05 phase=.35      # lower guns: 80 rounds each
+barrel .264 .076 -4.42 80 -.04 .37 out=.20,.05 phase=.85
+aim 400
+sight 0 .65 -1.085 .034 .050 36.87 50 1 .52 .10      # Revi 16 B: middle of its glass, half width and height, tilt, ring of 50 mils radius (a wing of 10 m fills it at 100 m), colour
+
 [view]
 shadow 10
 near .03

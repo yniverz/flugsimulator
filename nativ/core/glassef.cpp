@@ -2,6 +2,7 @@
 #include "plate.h"
 #include "plane.h"
 #include "fms.h"
+#include "guns.h"
 #include <algorithm>
 #include <cstring>
 // Displays of a modern fighter ("displays fighter"): head-up display and three screens. All four are squares of 512 pixels side by side in the panel texture: HUD, attitude, map, engines.
@@ -42,10 +43,19 @@ struct FighterPanel::Impl {
     g->save(); g->beginPath(); g->rect(136, 8, 240, 44); g->clip(); for (double d = std::ceil((ac.hdg - 16) / 5) * 5; d < ac.hdg + 16; d += 5) { const int q = int(jsRound(wrap360(d))) % 360; const double x = HX + (d - ac.hdg) * 8; l(G, 2.7, {x, 40, x, q % 10 ? 35. : 31.}); if (q % 10 == 0 && std::fabs(x - HX) < 108) t(fmt("%02d", q / 10), x, 21, 11); } const double hb = clamp(wrapPi((ap.hdg - ac.hdg) * DEG) / DEG * 8, -112, 112); l(G, 2.7, {HX + hb - 6, 50, HX + hb, 42, HX + hb + 6, 50}); g->restore(); l(G, 2.7, {HX, 41, HX, 50});
     frame(22, 196, 66, 24, G, 2.4); t(N(jsMax(kt, 0)), 82, 208, 14, G, A_RIGHT); t(fmt("M %.2f", mach()), 24, 234, 11, G, A_LEFT); t(fmt("G %.1f", ac.gSm), 24, 252, 11, G, A_LEFT); t(fmt("A %.0f", ac.alpha / DEG), 24, 270, 11, G, A_LEFT); if (ap.ath) t(ap.mach ? fmt("M %.2f", machOf(ac, ap.target(ac))) : N(ap.target(ac)), 82, 183, 11, G, A_RIGHT);
     frame(418, 196, 78, 24, G, 2.4); const double A = jsRound(jsMax(alt, 0) / 10) * 10; t(N(A), 491, 208, 13, G, A_RIGHT); if (ac.agl < 1500) t("R " + N(jsMax(ac.agl / FT, 0)), 491, 234, 11, G, A_RIGHT); const double vz = jsRound(vsi / FT * .6) * 100; t((vz < 0 ? "-" : vz > 0 ? "+" : "") + N(std::fabs(vz)), 491, 252, 11, G, A_RIGHT); if (ap.on) t(N(ap.alt), 491, 183, 11, G, A_RIGHT);
+    gunsight(low);
     // power, modes, warnings
     t(ac.ab > .02 ? fmt("REHEAT %d", int(ac.ab * 100 + .5)) : n1 > 99 ? "MAX DRY" : fmt("NL %d", int(n1 + .5)), 24, 288, 11, G, A_LEFT); if (ac.sbPos > .05) t("AIRBRAKE", 24, 165, 11, G, A_LEFT); if (ac.chuteOn) t("CHUTE", 24, 165, 11, G, A_LEFT); if (gear() && !ac.onGround) t("GEAR DOWN", 491, 270, 11, G, A_RIGHT);
     if (const Fms *F = S->fms; F && F->ready() && F->flown) { const RoutePt &q = F->next(); t(pointName(q) + fmt(" %.1f", hyp(q.p.x - ac.pos.x, q.p.y - ac.pos.z) / 1852), 491, 288, 11, G, A_RIGHT); const double b = wrapPi(courseTo({ac.pos.x, ac.pos.z}, q.p) * DEG - ac.hdg * DEG) / DEG * 8; if (std::fabs(b) < 112) arc(G, 2.4, HX + b, 58, 4, 0, 360); } if (ap.on) t(std::string("AP ") + ap.lat + " " + ap.ver, HX, 72, 11); else if (!ap.appr.empty()) t("ILS " + ap.appr, HX, 72, 11); if (auto w = warn(); !w.empty() && blink < .65) { const std::string &s = w[0].first; t(s, HX, 300, 19, G, A_CENTER, .15); if (s == "PULL UP") l(G, 4, {HX - 62, 140, HX + 62, 264, X_, X_, HX + 62, 140, HX - 62, 264}); }
     g->restore();
+  }
+  // gun: cross straight ahead, line through the places where shells fired a moment ago are now, on it the ring for the distance of the target (its open arc shrinks with the distance, 1 km a full circle) or the place on the ground
+  void gunsight(double low) {
+    const GunState &q = a->gun; if (!S->gun || !a->pl->guns || a->onGround) return; const std::string n = N(q.total); t(q.armed ? "GUN " + n : "GUN SAFE", 24, 306, 11, G, A_LEFT); const GunSight &s = *S->gun; if (!q.armed || !s.on || gear()) return;
+    double x, y; if (!spot(s.line[0], x, y)) return; l(G, 2.7, {x - 14, y, x - 4, y, X_, X_, x + 4, y, x + 14, y, X_, X_, x, y - 14, x, y - 4, X_, X_, x, y + 4, x, y + 14}); g->save(); g->beginPath(); g->rect(96, 64, 316, low - 74); g->clip();
+    if (s.n > 2 && !s.ground) for (int side : {-1, 1}) { g->strokeStyle(G); g->lineWidth(2.2); g->beginPath(); bool mv = true; for (int i = 1; i < s.n; i++) { if (s.range[i] < 180) continue; double X, Y, X2, Y2; const int j = i + 1 < s.n ? i + 1 : i - 1; if (!spot(s.line[i], X, Y) || !spot(s.line[j], X2, Y2)) { mv = true; continue; } double dx = (X2 - X) * (j > i ? 1 : -1), dy = (Y2 - Y) * (j > i ? 1 : -1); const double L = hyp(dx, dy); if (L < .4) dx = 0, dy = 1; else dx /= L, dy /= L; const double w = clamp((s.hasTarget ? s.span : 11) / s.range[i] * fs / 2, 2, 46); const double px = X - dy * w * side, py = Y + dx * w * side; mv ? g->moveTo(px, py) : g->lineTo(px, py); mv = false; } g->stroke(); } // funnel: as wide as the wings of the target at that distance
+    if (s.hasTarget || s.ground) { if (spot(s.pip, x, y)) { arc(G, 2.7, x, y, 22, -90, -90 + 360 * clamp(s.dist / 1000, .02, 1)); arc(G, 2.7, x, y, 1.6, 0, 360); if (s.inRange) { l(G, 2.7, {x - 34, y, x - 26, y, X_, X_, x + 26, y, x + 34, y}); if (blink < .5 || s.ground) t("SHOOT", x, y - 34, 12); } } if (s.hasTarget && spot(s.target, x, y)) frame(x - 13, y - 13, 26, 26, G, 2.2); }
+    g->restore(); if (s.hasTarget || s.ground) { t(fmt("%.0f M", jsRound(s.dist / 10) * 10), 491, 306, 11, G, A_RIGHT); if (s.hasTarget) t(fmt("%+.0f", s.closing / KT), 491, 322, 11, G, A_RIGHT); }
   }
   void readouts() {
     const Aircraft &ac = *a; const Autopilot &ap = *S->ap; const double tg = ap.target(ac); const std::string s[4] = {ap.mach ? fmt("%.2f", machOf(ac, tg)) : N(tg), HD(ap.hdg), N(ap.alt), N(ap.rate(ac, ap.alt * FT >= ac.pos.y) / 100)}; for (int i = 0; i < 4; i++) { box(i * 128, 444, 128, 36, BLK); t(s[i], i * 128 + 64, 462, 22, CG); }

@@ -210,6 +210,16 @@ volume 1.25
 low .85
 horn 0
 
+[guns]
+cannon "BK 27"          # Mauser BK 27, revolver cannon in the starboard wing root
+round 27 .260 1025 .018 .85   # mm, kg, m/s (Rheinmetall), kg of explosive and drag: estimates
+rate 1700 .03           # rounds a minute, seconds until it runs at full speed
+powder .090             # kg: gives a mean recoil of 11 kN
+spread .8               # estimate
+tracer 5 1.6 1 .30 .06  # every fifth round: how the belts are filled today is not known, this is a choice for the eye
+barrel 1.03 -.527 -2.98 150 0 .35 out=.10,.42
+aim 600
+
 [view]
 shadow 13
 near .03

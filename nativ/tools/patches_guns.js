@@ -1,0 +1,35 @@
+// Guns: muzzle flash, powder smoke, tracers, sparks, spent cases, dust and water where shells hit (gun), and the picture in a reflector sight (revi). Drawn over the finished picture like fire and smoke of a crash. Data and uniforms: core/guns_gl.cpp
+module.exports = (R, programs) => {
+  // aA: place from the camera, half width; aB: half of the length as a vector (lines: the way during the exposure), seed; aC: opacity, heat, brightness of the smoke, kind; aD: turn, age, tint or colour. Kinds: 0 smoke, 1 spark, 2 spray, 3 burst, 4 solid, 5 muzzle flash, 6 tracer
+  R['shaders.js'].push([t => {
+    const m = /float clearTo\(vec3 rel,float j\)\{[\s\S]*?smoothstep\(62000\.,38000\.,L\)\); \}/.exec(t), k = 'const FS_LENS = GL_HEAD', i = t.indexOf(k); if (!m || i < 0) throw new Error('particles not found');
+    return t.slice(0, i) + `const VS_GUN = GL_HEAD + GL_FRAME + GL_ATMO + GL_CLD + \`layout(location=0) in vec4 aA; layout(location=1) in vec4 aB; layout(location=2) in vec4 aC; layout(location=3) in vec4 aD; uniform vec3 uR,uU; uniform float uPx; out vec2 vUV; out vec3 vRel; out float vZ,vT; flat out vec4 vB,vC,vD; flat out vec3 vS; // uPx: size of a pixel at the distance 1
+${m[0]}
+void main(){ vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.; vec3 p=aA.xyz,f=normalize(p+1e-4); float w=aA.w,k=aC.w,l=length(p); vec3 e=aB.xyz-f*dot(aB.xyz,f); float L=length(e); vec3 d=L>1e-4?e/L:uR; vS=vec3(w,0.,1.); // vS: half width, half length of the straight part in widths, how much of the light is left when a point is drawn wider than it is
+  if(k>.5&&k<1.5||k>5.5){ float m=l*uPx*(k>5.5?1.1:.7); if(w<m){ vS.z=k>5.5?pow(w/m,.75):w/m; w=m; } } else if(k>3.5&&k<4.5) w=max(w,l*uPx*.6);
+  if(k>4.5&&k<5.5){ float a=abs(dot(normalize(aB.xyz),f)); vS.y=a; float h=mix(L,w*1.25,smoothstep(.75,.97,a)); w=mix(w,w*1.35,smoothstep(.6,.95,a)); p+=d*L*.92*(1.-smoothstep(.75,.97,a))+aB.xyz*smoothstep(.75,.97,a)*.5; p+=d*c.x*h+normalize(cross(f,d))*c.y*w; vUV=c; }
+  else { vS.y=L/w; vec3 s=normalize(cross(f,d)); if(L<w*.02){ d=uR; s=uU; } p+=d*c.x*(w+L)+s*c.y*w; vUV=vec2(c.x*(1.+vS.y),c.y); }
+  vB=aB; vC=aC; vD=aD; vRel=p; vT=k>5.5?clearTo(aA.xyz,.5):clearTo(aA.xyz,fract(aB.w*7.31)); vec3 r=p; r.y-=dot(r.xz,r.xz)/12742e3; gl_Position=uVP*vec4(r,1.); vZ=gl_Position.w; }\`;
+const FS_GUN = GL_HEAD + GL_FRAME + GL_ATMO + GL_LIT + \`in vec2 vUV; in vec3 vRel; in float vZ,vT; flat in vec4 vB,vC,vD; flat in vec3 vS; layout(location=0) out vec4 o; uniform sampler2D uDepth,uAcT; uniform sampler3D uN3; uniform vec3 uR,uU; uniform float uSunV,uAc;
+float lz(float z){ return uRes.z*uRes.w/(uRes.w-z*(uRes.w-uRes.z)); }
+vec3 hot(float h){ return mix(mix(vec3(1.,.16,.02),vec3(1.,.46,.09),smoothstep(.2,.65,h)),vec3(1.,.86,.55),smoothstep(.65,1.25,h)); }
+void main(){ if(vT<.004) discard; vec2 U=gl_FragCoord.xy/uRes.xy; if(uAc>.5&&textureLod(uAcT,U,0.).a>.5) discard; float sd=lz(textureLod(uDepth,U,0.).r),ex=max(uLightCol.w,.01),k=vC.w,x=max(abs(vUV.x)-vS.y,0.),r=length(vec2(x,vUV.y));
+  if(k>.5&&k<1.5){ if(vZ>sd+.3||r>=1.) discard; float g=exp(-r*r*3.5)*(1.-r*r); o=vec4(hot(vC.y*.7)*g*vC.x*7./ex*vS.z*vT,0.); return; }
+  if(k>5.5){ if(vZ>sd+.5||r>=1.) discard; float g=1.-r*r; vec3 c=vD.yzw*(g*g*1.9)+vec3(1.,.85,.6)*pow(g,9.)*.5; o=vec4(aerialT(vRel)*c*vC.x*vS.z*3.4/ex*vT,0.); return; } // glowing base of the shell: white in the middle, its colour around it
+  if(k>4.5){ // flame at the muzzle: a tongue with ragged edges, from the front or behind a star
+    float sf=smoothstep(.62,.93,vS.y),sm=clamp((sd-vZ)/.25+.5,0.,1.),n=textureLod(uN3,vec3(vUV*.21+vB.w,vB.w*1.7),0.).r,n2=textureLod(uN3,vec3(vUV*.63-vB.w,vB.w*2.3),0.).g; float u=vUV.x*.5+.5,wd=pow(max(u,0.),.38)*pow(max(1.-u,0.),.62)*1.35*(.62+.75*n),t=1.-abs(vUV.y)/max(wd,.02); t+=(n2-.5)*.7; float a=clamp(t,0.,1.)*smoothstep(1.,.75,abs(vUV.y)),h=a*(1.25-.55*u);
+    float R=length(vUV),an=atan(vUV.y,vUV.x)+vB.w*6.; float sp=.42+.30*pow(abs(cos(an*2.5)),6.)+.35*(n-.5); float b=clamp(1.-R/max(sp+.25,.1),0.,1.)*smoothstep(1.,.8,R); a=mix(a,b,sf); h=mix(h,b*1.5,sf); if(a<.01) discard; o=vec4(hot(h*1.15)*a*(.5+2.4*h*h)*vC.x*sm*4.2/ex*vT,0.); return; }
+  if(r>=1.) discard; if(k>3.5){ if(vZ>sd+.12) discard; vec3 F=-normalize(vRel),N=normalize(uU*vUV.y+F*sqrt(max(1.-vUV.y*vUV.y,0.))+uR*sin(vD.x)*.8); vec3 a=vC.z*mix(vec3(1.),vec3(1.1,.84,.58),vD.z); vec3 c=a*(uLightCol.rgb*uSunV*max(dot(N,uLight.xyz),0.)/PI+amb(N))+uLightCol.rgb*uSunV*ggx(N,F,uLight.xyz,.3)*.25*step(.3,vC.z)+a*fireL(vRel,N); o=vec4(aerial(c,vRel),1.)*smoothstep(1.,.8,r)*vC.x*vT; return; }
+  if(k>2.5){ float n=textureLod(uN3,vec3(vUV*.24+vB.w,vB.w*1.3),0.).r,a=clamp((1.-r)*1.7-(1.-n)*.75,0.,1.); if(a<.01) discard; float sm=clamp((sd-vZ)/(vS.x*.5)+.6,0.,1.); o=vec4(hot(a*1.5)*a*(1.+4.*a)*vC.x*sm*3.2/ex*vT,0.); return; } // shell bursting
+  // powder smoke, dust, spray: soft and torn at the edges, lit by sun and sky, thin smoke lets the low sun shine through
+  float cs=cos(vD.x),sn=sin(vD.x); vec2 q=vS.y>.4?vUV:mat2(cs,sn,-sn,cs)*vUV; vec3 np=vec3(q*.16+vB.w,vB.w*1.7+vD.y*.05); float n=textureLod(uN3,np,0.).r,n2=textureLod(uN3,np*2.9+.3,0.).g; bool sp=k>1.5; float d=smoothstep(.0,sp?.75:.62,(1.-r)*1.35-(1.-(n*.6+n2*.4))*(sp?1.1:.85)); float soft=clamp((sd-vZ)/(vS.x*.5)+.1,0.,1.)*smoothstep(vS.x*.35+.15,vS.x*1.3+1.6,vZ),al=vC.x*d*soft; if(al<.003) discard;
+  vec3 F=-normalize(vRel),N=normalize(uR*(q.x-sign(vUV.x)*vS.y*0.+(n2-.5)*1.1)+uU*(vUV.y+(n-.5)*1.1)+F*(sqrt(max(1.-r*r,0.))+.3)),ti=mix(vec3(1.),vec3(1.10,.86,.62),vD.z); float wr=clamp(dot(N,uLight.xyz)*.5+.5,0.,1.),tr=pow(max(dot(-F,uLight.xyz),0.),5.)*(1.-d*.8)*1.1;
+  vec3 c=vC.z*ti*(uLightCol.rgb*uSunV*(wr*(.5+.5*n)+tr)/PI*1.3+amb(N)*(.6+.4*n)); c+=(vC.z+.05)*fireL(vRel,N)*1.6; float h=vC.y*(.35+1.0*n*d+.3*n2),f=smoothstep(.16,.6,h); c=c*(1.-f)+hot(h)*f*(.5+2.4*h*h)/ex; o=vec4(aerial(c,vRel)*al,al)*vT; }\`;
+// reflector sight: ring and cross stand at infinity, one sees as much of them as the glass lets the eye see. uGc: corners from the camera, uAx: axes of the sight (columns right, up, back), uQ: radius of the ring in mils, brightness, size of a pixel in mils
+const VS_REVI = GL_HEAD + GL_FRAME + \`uniform vec3 uGc[4]; out vec3 vRel; out vec2 vUV; void main(){ vec3 p=uGc[gl_VertexID]; vRel=p; vUV=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.; gl_Position=uVP*vec4(p,1.); }\`;
+const FS_REVI = GL_HEAD + GL_FRAME + \`in vec3 vRel; in vec2 vUV; layout(location=0) out vec4 o; uniform mat3 uAx; uniform vec4 uQ; uniform vec3 uCo; float ln(float d,float w){ float a=max(w,uQ.z*.7); return smoothstep(a+uQ.z*.8,a-uQ.z*.8,d)*min(1.,w/a+.25); }
+void main(){ vec3 d=vRel*uAx; vec2 m=d.xy/max(-d.z,.05)*1000.; float r=length(m),R=uQ.x,w=1.1; float g=ln(abs(r-R),w); if(abs(m.x)<R*1.35&&abs(m.x)>R*.10) g=max(g,ln(abs(m.y),w)*step(abs(m.x),R*1.3)); if(m.y>R*.10&&m.y<R*1.3||m.y<-R*.10&&m.y>-R*1.3) g=max(g,ln(abs(m.x),w)); g=max(g,ln(r,1.6)); float halo=exp(-abs(r-R)/6.)*.05+exp(-r/9.)*.05; vec2 e=smoothstep(vec2(1.),vec2(.93),abs(vUV)); o=vec4(uCo*(g+halo)*uQ.y*e.x*e.y,(.035+.10*g)*e.x*e.y); }\`;
+` + t.slice(i);
+  }, '']);
+  programs.push(['gun', 'VS_GUN', 'FS_GUN'], ['revi', 'VS_REVI', 'FS_REVI']);
+};

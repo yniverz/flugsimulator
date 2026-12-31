@@ -146,6 +146,7 @@ for s in (-1, 1):
 for s in (-1, 1): # strakes on the hull behind the foreplanes, trunnions of the flaperons
     w(loft([[(x * s, y + a, z) for x, z, y in ((.62, z0, .175), (xo, z0 + d0, .150), (xo, z1 + d1, .150), (.62, z1, .175))] for a, z0, d0, z1, d1, xo in ((-.017, -3.97, .24, -2.74, -.14, .985), (-.010, -4.02, .27, -2.72, -.13, 1.005), (.006, -4.03, .28, -2.715, -.13, 1.012), (.015, -4.0, .27, -2.73, -.14, 1.0), (.018, -3.96, .26, -2.75, -.15, .985))], 60, caps=3, crease=.5))
     ya = Y(1.05) + droop(1.05, LE(1.05)); w(loft([egg(1.03 * s, ya + .02 + b, r, r * .92, z, 20) for z, r, b in ((-2.96, .004, 0), (-2.94, .035, 0), (-2.86, .075, 0), (-2.70, .115, .004), (-2.45, .138, .01), (-2.1, .135, .02), (-1.7, .10, .04), (-1.3, .05, .07), (-1.05, .01, .09))], 60, crease=.3)) # rounded body in front of the wing root
+    if s > 0: gy = ya + .021; w(tube([(1.03, gy, -2.880), (1.03, gy, -2.948), (1.03, gy, -2.954)], [.0560, .0500, .0455], 4, 24), tube([(1.03, gy, -2.900), (1.03, gy, -2.9548)], [.0390, .0390], 86, 24)) # port of the gun, with its sooty mouth
     for i in range(10): # slots of the coolers above the wing root
         z = -2.46 + i * .062; ys = (.06, .02, -.03, -.09, -.13); e = [(hx(z + (.06 - y) * .16, y), y, z + (.06 - y) * .16) for y in ys]
         w(loft([[(x * s, y, z + d) for x, y, z in e] for d in (-.017, .017)], 3, closed=False))

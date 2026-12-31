@@ -29,6 +29,7 @@ The game's interface is in German.
 - **The real world**, on servers that have a map: terrain, forests, roads, buildings and airfields of Germany at their true places, streamed while flying. See [server/README.md](server/README.md#the-real-world)
 - **World** with towns, moving traffic, bridges, airports, mountains and sea, by day and night and in different weather
 - **Air:** clouds shake the plane and bend its wings, wakes curl clouds and contrails
+- **Guns** in the Eurofighter (Mauser BK 27) and the Me 262 (four MK 108): every shell flies its own path with drag and drop, with recoil, muzzle flash, powder smoke, tracers, spent cases, dust and water where it hits, sound with delay and echo, a computing gunsight and a reflector sight. Planes of the computer can be shot down, and other players if both have agreed to it (*Luftkampf mit anderen Spielern* in the menu under *Online*)
 - **Crashes** with break-up, fire and debris, contrails, exhaust shimmer, Doppler sound
 - **Cameras:** cockpit, chase, orbit, a spectator with a telephoto lens and a free camera
 
@@ -112,6 +113,7 @@ Every plane is a readable text file, see [`nativ/flugzeuge/`](nativ/flugzeuge/) 
 | G | landing gear (jets) |
 | Q / E | trim (Cessna), spoilers (jets) |
 | Space, B | brakes |
+| Shift + Space, Space in the air | Eurofighter and Me 262: guns ready or safe; fire as long as it is held. Only with the gear up. Loaded again on the ground with the parking brake set |
 | K, 6 | autopilot, ILS approach with autoland (jets) |
 | Shift + N | the autopilot follows the planned route, or no longer. Changing it on the way: Esc, *Flugplan*, or the computer in the cockpit |
 | C, 1 to 4, 0 | cameras, free camera |

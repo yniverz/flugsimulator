@@ -15,7 +15,7 @@ OBJ     := $(CORE:core/%.cpp=build/mac/%.o) build/mac/main.o build/mac/platnet.o
 APP     := build/Flugsimulator.app
 BIN     := $(APP)/Contents/MacOS/Flugsimulator
 mac: $(BIN)
-build/gen/shaders_gen.h: tools/pack.js tools/pack_shaders.js tools/patches.js tools/patches_planes.js tools/patches_cabin.js tools/patches_deck.js tools/patches_surface.js tools/patches_flex.js tools/patches_real.js tools/patches_weather.js $(wildcard ../quellcode/js/*.js)
+build/gen/shaders_gen.h: tools/pack.js tools/pack_shaders.js tools/patches.js tools/patches_planes.js tools/patches_cabin.js tools/patches_deck.js tools/patches_surface.js tools/patches_flex.js tools/patches_real.js tools/patches_weather.js tools/patches_guns.js $(wildcard ../quellcode/js/*.js)
 	@mkdir -p build/gen; node tools/pack_shaders.js "$(CURDIR)/.." $@
 build/gen/planes_gen.h: tools/pack.js tools/pack_planes.js $(PLANES)
 	@mkdir -p build/gen; node tools/pack_planes.js $@ $(PLANES)
@@ -104,6 +104,12 @@ build/perf: $(PERFSRC) $(HDR)
 	@mkdir -p build; clang++ -std=c++20 -O2 -flto -ffp-contract=off -ffunction-sections -fdata-sections -w $(PERFSRC) $(if $(filter Darwin,$(shell uname)),-Wl$(comma)-dead_strip,-fuse-ld=lld -Wl$(comma)--gc-sections) -o $@
 .PHONY: perf
 .PHONY: server server-check FORCE mac linux win web single check tests clean
+# make guns  build/guns: rate of fire, recoil, ballistics, sight and hits in numbers, runs anywhere
+GUNSRC := tests/guns.cpp core/guns.cpp $(filter-out core/airtraffic.cpp core/wire.cpp,$(SRVSRC))
+guns: build/guns
+build/guns: $(GUNSRC) $(HDR)
+	@mkdir -p build; clang++ -std=c++20 -O2 -flto -ffp-contract=off -ffunction-sections -fdata-sections -w $(GUNSRC) $(if $(filter Darwin,$(shell uname)),-Wl$(comma)-dead_strip,-fuse-ld=lld -Wl$(comma)--gc-sections) -o $@
+.PHONY: guns
 # make route  build/route: whole flights along a route with the flight computer, runs anywhere
 ROUTESRC := tests/route.cpp $(filter-out core/airtraffic.cpp core/wire.cpp,$(SRVSRC)) core/flightplan.cpp core/fms.cpp
 route: build/route

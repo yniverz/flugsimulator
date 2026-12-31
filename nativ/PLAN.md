@@ -416,7 +416,7 @@ The user asked for a Eurofighter of the current generation and for what was miss
 
 Sources: Wikipedia (Eurofighter Typhoon after Jane's, Brassey's and others; Eurojet EJ200 after the Rolls-Royce data sheet): 15.96 x 10.95 x 5.28 m, 51.2 m2, 53 degrees, 11,000 / 16,000 / 23,500 kg, 4,500 kg of fuel, 2 x 60 / 90 kN, 21 to 23 and 47 to 49 g/kNs, Mach 2.0 (design; the Austrian army names 2,495 km/h), 1,530 km/h at sea level, Mach 1.5 without reheat, 315 m/s, +9/-3 g, less than 8 s from brakes off to lift-off; skybrary: 300 m take-off run, 700 m for landing. `build/perf ef2000` compares 10 of them.
 Estimates: outline (drawings were not reachable from here), inertia, drag polar, stall and approach speeds (140 kt at 13.5 t), roll rate, gear limit 290 kt, size of the parachute, autobrake (a help of the game). The flight without reheat is fitted to the maker's Mach 1.5; an evaluation in Singapore measured 1.21 with weapons.
-Not modelled: weapons (dummies), radar, helmet display, arrester hook, refuelling, low speed recovery on its own, fuel tanks outside.
+Not modelled: missiles (dummies; the gun came later, section 28), radar, helmet display, arrester hook, refuelling, low speed recovery on its own, fuel tanks outside.
 Tests: `--regplane 5`, `--shot x.bmp jet=5 ab=1 n1=100 alpha= sb= rev=1`.
 
 ## 17. The real world (user's wish, 2026-12-26)
@@ -665,3 +665,32 @@ The strengths are estimates, no measured tables were reachable. Result, 100 s ea
 **Break-up in the air** (`Wreck::airOn`). Before, each piece was braked as if it flew broadside at sea level: the hull of an A320 from cruise with about 5 g. Now the air acts on each part along its three axes, with the density at that height. The A320 from 34,000 ft: after 5 s the hull is 33 m behind the place where the whole plane would be and 131 m below, in the end it gets about 4 km along the course; outer wing and tail stay far behind. (Lockerbie: nose 4 km from the town.) So the pieces do leave the path of the flight, but not at once.
 
 Tests: `--fly` with `flexlog=1` (also air and roughness), `burst=<s>` (break-up), `cross=<s>` with `crossd=`, `crossy=` (across the own trail), `ice=1.1` (trails that stay); `--shot` with `ac=6000 fov=.6 agl=30` and `other=1` for the hull far away.
+
+## 28. Guns (user's wish, 2026-12-31)
+
+The user wants to shoot as in real fighters, as realistic as possible in look, smoke and sound, and so that later planes only need numbers. Armed are the planes that really are: Eurofighter and Me 262.
+
+| Where | What |
+|---|---|
+| `[guns]` in the plane files, `FORMAT.md` | everything about a gun; no code knows a plane by name |
+| `core/guns.*` | mechanism (rate, spool, rounds), recoil on the plane, flight and hits of every shell, smoke, sparks, dust, cases, computing sight. No OpenGL |
+| `core/guns_gl.cpp`, `tools/patches_guns.js` | drawing: one buffer of rectangles over the finished picture, program `gun`; light of the reflector sight, program `revi` |
+| `core/gunnery.cpp` | trigger and safety, targets, damage, shooting down, other players, shaking |
+| `core/sound.cpp` (`makeGun`, `Sound::guns`) | sound made once per type of gun from calibre, charge and speed, played shot by shot |
+
+- **Shells** are points with drag over the Mach number, wind and gravity, 120 steps a second or more. They start with the speed and rotation of the muzzle. Hits on planes: way of the shell against the boxes of `[crash]`, both moving.
+- **Smoke** stays in the air and the plane flies past it. Each shot leaves a cloud and a thin streak back to the shot before. `out` pushes it around the hull; without it the smoke of a nose gun went through the inside of the plane and came out at the tail.
+- **Flash**: lives about 10 ms, but every shot is in one picture at least, so it flickers with the rhythm of the gun. At night it lights the plane and the ground with the light of the fires (`uFire`). The shader of the own plane counts that light only when `ambIn` is below 1 (`lit` in `Renderer::render`). `uCrash.w` has to stay 0, otherwise trees near the camera vanish.
+- **Tracers** are as long as they fly during the exposure, against the moving camera, and never thinner than a pixel.
+- **Sound**: a shot is placed at its exact moment on a clock that follows the loudspeaker slowly. Placed from picture to picture the rhythm stumbled. Outside it goes through the delay line of the plane (Doppler, distance), in the cockpit a second sound comes through the airframe. Shells faster than sound crack when they go past the camera.
+- **Computing sight** (`GunFire::sight`): shells that were never fired fly along all the time; the line through them is where real ones would be now, whatever the plane has done meanwhile. At the distance of the target it is the point to lay on it. Diving at the ground: the place of impact. The line is as wide as the wings of the target at each distance.
+- **Reflector sight** of the Me 262 (Revi 16 B): ring and cross stand at infinity and are seen only as far as the glass allows. The eye of the plane file looks over it, so the head moves behind it while the guns are ready (`Game::lean`).
+- **Damage**: energy of the impact plus 5 MJ per kg of explosive, against 5 kJ times the mass to the power of 0.6. Fits what Wikipedia tells of the MK 108: one hit for a fighter (here 2 for a Me 262), four for a heavy bomber. The rest is an estimate, and it does not matter which part was hit. From a quarter on the plane trails smoke, at 1 it breaks up (`Wreck`).
+- **Planes of the computer**: the one who shoots counts the damage. On a server the fall is reported like a collision (`K` 1), so every server knows it already. The others see the break-up when a plane begins to fall within 5 km of a player who has just fired. Over the real world the server simply takes it away: there only the one who fired sees the wreck.
+- **Other players**: only when both have switched on *Luftkampf mit anderen Spielern* (`Opt::fight`, off at first: nobody is to be shot down on an open server without wanting it). The one who shoots sends the energy of the hits (`K` with 16 or more, in steps of 25 kJ), the game of the one who is hit works out the damage. No new version of the protocol: two bytes behind the wish for the tower in message `S` (trigger pulled, fight wanted; damage). Older games and servers pass over them; an old game that gets such a `K` takes it for a collision only when the planes nearly touch. The server does not check hits, a changed game could cheat.
+
+Sources: Rheinmetall, brochure BK 27 (260 g, 1,025 m/s, recoil 28 kN undamped); Wikipedia (Mauser BK-27: 1,700 rounds a minute, Eurofighter 150 rounds, starboard wing root; MK 108: 330 g with 85 g of explosive, 650 rounds a minute, 500 m/s after L.Dv. 4000/10 of June 1944, others say 540).
+Estimates: explosive and drag of the 27 mm shell, propellant, spread, tracers (whether today's belts have any is not known), 100 rounds for the upper and 80 for the lower guns of the Me 262 (from memory), strength of flash and smoke, all of the sound.
+Not modelled: jams, wear, heat of the barrels, engines that fail after hits, damage to single parts, cars and houses that break, marks on the ground.
+
+Tests: `make guns && build/guns` (rate, recoil, ballistics, sight, hits; 1 s), `node tests/duel.js <program>` (server and six players: shot down, not shot down, plane of the computer; a minute), `--sound <x>guns.raw` (loudness and rhythm), `--fly` with `fire=1` (`fire=-1`: only ready), `dive=<degrees>`, `prey=<m>` with `ai=3` (behind a plane of the computer, firing).
