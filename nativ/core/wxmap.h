@@ -9,7 +9,7 @@ struct WxMap {
   bool on = false; int n = 0; /* counts the maps that arrived */ double x0 = 0, z0 = 0, cell = 2000, lat = 47.5, dec = 16, noon = 13.2; /* place and day for the sun */ Weather drift; /* moves the noise of the clouds, the same for all players */ std::string info; double fade = 1; bool fresh = false; /* the picture has to be loaded into the graphics card again */
   bool read(const std::string &msg); /* message V, without its first byte; false: damaged, nothing is changed */ void off() { *this = {}; } void tick(double dt);
   WxCell at(double x, double z) const; void wind(double x, double z, double ground, Weather &w) const; // sets speed, direction, turbulence and the winds higher up
-  void picture(std::vector<float> &o) const; /* two times N x N x 4, side by side, see tools/patches_weather.js */ void range(double x, double z, double r, double &lo, double &hi, bool &any) const; /* lowest base and highest top within r */ V3 cellOf(double x, double z, double r, double pick, int &count) const; // one of the thunderstorms within r, pick 0 to 1
+  void picture(std::vector<float> &o) const; /* two times N x N x 4, side by side, above them the bounds of the clouds, see tools/patches_weather.js */ void range(double x, double z, double r, double &lo, double &hi, bool &any) const; /* lowest base and highest top within r */ V3 cellOf(double x, double z, double r, double pick, int &count) const; // one of the thunderstorms within r, pick 0 to 1
 private:
   std::vector<float> now, from, to; std::vector<float> w10; double lh[NL] = {}; int nl = 0; float v(int k, int i, int j) const { return now[size_t(k * N * N + j * N + i)]; } double bil(const std::vector<float> &d, int k, int n, double u, double w) const;
 };
