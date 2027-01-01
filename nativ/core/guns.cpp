@@ -12,20 +12,20 @@ const char *GunFire::lock(const Aircraft &a) { if (!a.pl->guns) return "Dieses F
 V3 GunFire::ball(double a) { V3 v; do v = {u(), u(), u()}; while (V::dot(v, v) > 1); return v * a; }
 void GunFire::add(Puff p) { if (puffs.size() >= most) puffs.erase(puffs.begin(), puffs.begin() + long(most / 12)); p.seed = r() * 10; if (!p.vr) p.vr = u(.4); p.rot = u(3.14); puffs.push_back(p); }
 // ---------------------------------------------------------------- mechanism
-void GunFire::run(Aircraft &a, double dt, int who, bool trigger, bool kick) {
+void GunFire::run(Aircraft &a, double dt, int who, bool trigger, bool kick, int tracers) {
   GunState &g = a.gun; const Guns &G = a.pl->guns; if (!G || dt <= 0) return; const bool own = !who; for (size_t i = shells.size(); i-- > 0 && !shells[i].t;) if (shells[i].who == who) shells[i].late += dt; for (auto &e : ev) if (e.k == GunEv::Shot && e.who == who) e.t += dt;
   const bool was = g.trig; g.trig = trigger; g.since += dt; g.heat = jsMax(0, g.heat - dt * .12); double turn = 0;
   for (size_t i = 0; i < G.barrel.size() && i < size_t(MAXGUN); i++) {
     const Barrel &b = G.barrel[i]; const GunType &T = G.type[size_t(b.type)]; double &sp = g.spin[i]; const bool on = trigger && g.left[i] > 0; const double s0 = sp; sp = T.spool > 0 ? clamp(sp + (on ? dt / T.spool : -dt / jsMax(T.spool * 1.5, .05)), 0, 1) : on; turn = jsMax(turn, sp * T.rpm / 60 / T.barrels);
     if (!on) { if (sp <= 0) g.next[i] = b.phase; continue; } const double f = T.rpm / 60 * (.25 + .75 * (s0 + sp) / 2) * (1 + .02 * std::sin(double(i) * 2.4 + 1)) /* no two guns run at quite the same speed */; double left = dt;
-    while (g.next[i] <= f * left && g.left[i] > 0) { left -= g.next[i] / f; g.next[i] = 1; g.left[i]--; g.total--; shot(a, b, int(i), left, who, own); g.fired++; g.since = left; g.heat = jsMin(1, g.heat + T.powder * .06);
+    while (g.next[i] <= f * left && g.left[i] > 0) { left -= g.next[i] / f; g.next[i] = 1; g.left[i]--; g.total--; shot(a, b, int(i), left, who, own, tracers); g.fired++; g.since = left; g.heat = jsMin(1, g.heat + T.powder * .06);
       if (kick) { const ACType &K = a.K(); const V3 J = b.d * -T.kick(), M = V::cross(b.p, J); a.vel += R3::mul(Q::mat(a.q), J) * (1 / a.mass()); a.om += V3{-M.z / K.Ixx, M.x / K.Iyy, -M.y / K.Izz}; } } g.next[i] -= f * left; }
   g.turn = std::fmod(g.turn + turn * 2 * PI * dt, 2 * PI); if (was && (!trigger || !g.total) && g.since < .3) { ev.push_back({GunEv::Stop, a.pos, &G.type[0], who, 0}); if (!g.total) g.trig = false; }
 }
-void GunFire::shot(Aircraft &a, const Barrel &b, int i, double ago, int who, bool own) {
+void GunFire::shot(Aircraft &a, const Barrel &b, int i, double ago, int who, bool own, int tracers) {
   const GunType &T = a.pl->guns.type[size_t(b.type)]; const Mat3 R = Q::mat(a.q); const V3 om{a.om.y, -a.om.z, -a.om.x}, vm = a.vel + R3::mul(R, V::cross(om, b.p)), P = a.pos + R3::mul(R, b.p) - a.vel * ago; // muzzle
   const double sg = T.spread / 1000 / 1.482, q0 = std::sqrt(-2 * std::log(jsMax(r(), 1e-9))) * sg, q1 = r() * 2 * PI; V3 x = V::norm(V::cross({0, 1, 0}, b.d)), y = V::cross(b.d, x); if (std::fabs(b.d.y) > .99) { x = {1, 0, 0}; y = {0, 0, 1}; } const V3 D = R3::mul(R, V::norm(b.d + x * (q0 * std::cos(q1)) + y * (q0 * std::sin(q1))));
-  Shell s; s.p = P; s.v = vm + D * T.v0; s.g = &T; s.who = who; s.own = own; s.late = ago; s.tracer = T.tracer && (a.gun.fired + i) % T.tracer == 0; if (shells.size() < 3000) shells.push_back(s); ev.push_back({GunEv::Shot, P, &T, who, ago});
+  Shell s; s.p = P; s.v = vm + D * T.v0; s.g = &T; s.who = who; s.own = own; s.late = ago; s.tracer = tracers == TR_ALL || (tracers == TR_BELT && T.tracer && (a.gun.fired + i) % T.tracer == 0); s.burn = T.burn > 0 ? T.burn : 2; /* planes without tracers in their file can have them too */ if (shells.size() < 3000) shells.push_back(s); ev.push_back({GunEv::Shot, P, &T, who, ago});
   const double c = std::pow(T.cal / .027, .8); flashes.push_back({&a, b.p, b.d, 1.15 * c * T.flash * u(.75, 1.2), 0, r() * 10}); if (flashes.size() > 64) flashes.erase(flashes.begin()); glare = jsMax(glare, c * T.flash * u(.7, 1.1)); lightA = &a; lightP = b.p + b.d * (.5 * c); lightR = 2.6 * c;
   // Smoke. The gas stops within a metre or two in front of the muzzle, then it stays in the air and the plane flies past it: it lies along the way of the muzzle, thick where the shot was, thinner up to the shot before
   if (far(P) > 9000 || !(T.smoke > 0)) return; const double f = T.rpm / 60, V = V::len(a.vel), gap = V / f, all = f * double(a.pl->guns.barrel.size()); int n = int(clamp(jsRound(130 / all), 1, 4)); if (all > 90 && r() > 90 / all) n = 0; const V3 back = V > 1 ? a.vel * (-1 / V) : V3{}, wd = W.weather.mean(jsMax(a.agl, 0)), sd = R3::mul(R, {b.out.x, b.out.y, 0}); const double thin = isa(clamp(P.y, 0, 20000)).rho / 1.225, k = c * std::cbrt(T.smoke);
