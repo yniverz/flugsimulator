@@ -129,7 +129,7 @@ aim 600
 | `rate RPM SPOOL BARRELS` | rounds a minute of one gun; seconds until the mechanism runs at full speed (.02; Gatling guns .3 to .5); barrels that turn (1: none) |
 | `powder KG FLASH SMOKE` | propellant of one round: with the shell it gives the recoil, alone the size of the sound. The other two are factors for flash and smoke (1) |
 | `spread MRAD` | two thirds of the shells fly within this angle around the aim |
-| `tracer N SECONDS r g b` | every Nth round glows, for so long, in this colour. Without the line: none |
+| `tracer N SECONDS r g b` | every Nth round glows, for so long, in this colour. Without the line: none. The player can have every shell glow instead, or none; a plane without the line then uses 2 s and orange |
 | `cases x y z vx vy vz` | spent cases leave the plane here (right side; for barrels on the left mirrored) with this speed in m/s. Without the line they stay inside |
 | `barrel x y z ROUNDS AZIMUTH ELEVATION out=dx,dy phase=` | one barrel of the type above it, eight at most: muzzle, rounds of this barrel, direction in degrees to the right and up. `out`: how far the hull pushes the smoke aside while the plane flies past it, in m: without it smoke of a gun in the nose drifts through the inside of the hull. `phase` 0 to 1: when its first shot comes, so that several guns do not fire at the same moment |
 | `aim M` | distance the sight is set for |
