@@ -867,7 +867,7 @@ Shorter, but firmer: a flare that waits for a soft touch is the same one that fl
 - `Renderer::cloudTick` (`core/cloudmap.cpp`) makes a new map after 3 km of flight, 400 m of wind or new weather, in 14 slices, one for each picture. All at once it takes 3 to 6 ms (M4 Max); `--shot ... regen=1 bench=30` measures it.
 - The program reads the middle 64 km back (`shapeAt`): turbulence, rain, sun on the plane and the view from the tower use the same clouds as the picture. `--shot ... covtest=1` prints them.
 - **Two cloud programs** (`cloud`, `cloudn`): with both formulas in one shader the cloud pass took 10 to 25 times as long, also where only one of them was used. `SHON` decides when the shader is compiled.
-- `shapes=0` with `--shot` shows the clouds of before. The thunderstorm of the menu still uses them.
+- `shapes=0` with `--shot` shows the clouds of before.
 
 **Compared with a picture of Landsat 8** (Madagascar, 20 January 2015, NASA Earth Observatory), areas of 23 x 18 km, counted by brightness, one scene only:
 
@@ -879,4 +879,18 @@ Shorter, but firmer: a flare that waits for a soft touch is the same one that fl
 **Speed** (M4 Max, 1600 x 1000, high, nine views, three runs each in turn with the version before, median): six views the same or up to 0.5 ms faster, rain +0.3 ms (6.6 -> 6.9), edge of a front from above +0.4 ms (3.7 -> 4.1), below a thick front +1.1 ms (6.8 -> 7.9). Not measured: other graphics cards, browsers.
 **Memory of the graphics card:** about 100 MB more.
 
-**Simplified:** one top and one base for each place and layer, so no anvils and no overhangs larger than what the noise makes. Thunderstorms of the real weather are a block with domes. Heaps do not grow and vanish, they travel with the wind. A gap or an edge can be some kilometres away from where it is in reality. The edge of a very thick sheet can still show faint vertical lines from below.
+**Simplified:** one top and one base for each place and layer, so no overhangs larger than what the noise makes. Heaps do not grow and vanish, they travel with the wind. A gap or an edge can be some kilometres away from where it is in reality. The edge of a very thick sheet can still show faint vertical lines from below.
+
+### Thunderstorms (2027-01-01)
+
+Model: the photo of a cumulonimbus over Africa from the space station (NASA Earth Observatory, 10 March 2008): a smooth, flat anvil, a bubbling dome where the rising air breaks through it, towers at the edge, darkness below.
+
+- **Where:** real weather: where radar and model see them (`storm` of the map). Menu: one in most fields of 34 km, 6.5 to 12 km in radius (`menuStorm`), between them a broken deck; before, the whole sky was one closed cloud.
+- **Body** (`FS_CFLD`, second output): one mountain with towers of different height, domes sit on its slopes. Domes that each fell down to the base on their own looked like pillars.
+- **Anvil** (`anvils`): what is carried up spreads at the top and drifts 15 to 50 km with the wind up there. It is part of the map for the upper clouds, so it can hang over the lower one.
+- **Large displacement** of the shape by the noise, up to 1.9 km, depends on the height only. Bound to the storm itself it began at its edge and made a wall there.
+- **Rain** below the base down to the ground, in streaks, seen from far away (`densN`). Only thunderstorms have it. Rays then begin at the ground.
+- **Menu:** lightning comes out of a tower, turbulence and heavy rain are where the storm is (`skyAt`, `rainAt`, `lightning`). Flight into one: up to 11 m/s rising, 6 m/s of turbulence.
+- **Speed** (M4 Max, 1600 x 1000, high, before -> now): menu from the ground 7.6 -> 8.2 ms, from 9 km 5.9 -> 5.7, invented summer storm 6.4 -> 7.4, below it in the rain 7.8 -> 10.1.
+
+**Not tested with real data:** there was no thunderstorm in Germany on this day; the pictures of the map come from an invented message `V`. **Simplified:** storms do not grow, rain away or split. Close to the ground the foot of a tower can look like a column. With the menu storm the sky keeps its grey light everywhere, also in gaps and above the clouds.
