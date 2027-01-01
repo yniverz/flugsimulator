@@ -24,7 +24,7 @@ If something is wrong in a file, the game names the line. A name that exists alr
 | `[physics]` | masses, wing, tail, engines, gear, flaps, limits. Every line in the built-in files is commented. Up to 5 `wheel`, 12 `touch`, 8 flap steps (`flaps 0` alone: a plane without flaps), 4 `engines`. A `wheel ... steer` behind the centre of gravity is a tailwheel, `ridePitch` is the attitude the plane then stands in. `brakelo` and `brakemed`: how hard the autobrake slows down in m/s2; planes with `displays airbus` or `boeing` are braked to a full stop and held, also when a take-off is broken off above 72 kt (then with all there is in the upper position), the others only down to 8 m/s after a landing. A jet with `revk 0`, `brakemed 0`, `sbl 0` and `sbd 0` has no reverser, autobrake or airbrakes; Q and E then trim. `yoke 1` flies conventionally, `yoke 0` with Airbus fly-by-wire |
 | `[start]` | speed, attitude and thrust for the flights of the menu |
 | `[lights]`, `[effects]` | landing light, wing tips, tail, up to two red `beacon` lines (without one the plane has none), `landingwing x y z`: landing lights in both wing roots (x of the right one), each with a beam of its own; `landing` on the nose leg is then only the taxi light, and the switch of the turn-off lights lets two broad beams shine from there to the left and right; `strobe none`: no white flashes at the wing tips (every plane has them otherwise; `displays boeing` flashes once, all others twice in quick succession; the beacons of `airbus` and `boeing` run on a clock of their own); exhausts, contrails, vortices, smoke. Airliners (`displays airbus` or `boeing`) smoke at the main wheels when they touch down |
-| `[view]`, `[sound]` | camera distance (`scale`), `size` in metres, size of the shadow map; pitch of the fan and its hum; `horn 0`: no stall warning |
+| `[view]`, `[sound]` | camera distance (`scale`), `size` in metres, size of the shadow map; pitch of the fan and its hum, real loudness in dBA; `horn 0`: no stall warning |
 | `[guns]` | guns: type, rounds, place of the barrels, reflector sight, see below; optional: without it the plane is unarmed |
 | `[gauges]` | the instrument panel for `displays dials`, see below |
 | `[paint]` | colours, lettering, windows, doors, stripes; `hull1..6`, `wing1..4`, `cowlz`... are simplified bodies for the reflections (leave them out: no reflections of the plane in itself) |
@@ -351,7 +351,10 @@ Everything `a320.flugzeug` and `b748.flugzeug` use and the text above does not e
 | `exhaust`, `nozzle` | middle of a hot jet (up to four), radius of its nozzle: heat haze |
 | `contrail`, `contrailwidth` | where a contrail begins, how wide |
 | `flapvortex`, `tipvortex`, `vortexspan` | where vortices become visible with flaps out and in, distance of the two big ones behind the plane |
-| `fan buzz volume low` | sound: blade frequency at full power in Hz, rotation in Hz, loudness, pitch of the jet against that of the A320 (1) |
+| `fan buzz low` | sound: blade frequency at full power in Hz, rotation in Hz, pitch of the jet against that of the A320 (1) |
+| `cockpit outside wind` | real loudness in dBA: engines at take-off power without reheat in the cockpit and outside (75 m from a jet, 18 m from a propeller), wind in the cockpit at 250 kt (propeller: 100 kt). Left out: 74, 100, 73 for jets, 93, 100, 80 for propellers. The game measures its own noise and sets it to these levels; 120 dB, the threshold of pain, is the loudest the loudspeaker can play, everything above is cut off |
+| `wall` | how many dB the cockpit keeps out (thunder, guns of others); 0 for an open one |
+| `volume` | older files: makes the engines louder or quieter by this factor |
 | `near far ambient debris` | nearest and furthest distance drawn of the plane seen from the pilot's seat, share of the sky's light in the cockpit, size of the pieces of the wreck and its smoke |
 | `shatter` | speed in m/s at an impact from which the plane breaks into all its pieces |
 

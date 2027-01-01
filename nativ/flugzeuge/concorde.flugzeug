@@ -218,8 +218,11 @@ vortexspan 20.1
 [sound]                 # four turbojets without a fan duct: loud, deep and crackling
 fan 2100
 buzz 95
-volume 1.5
 low .72
+cockpit 76              # dBA, engines at take-off power. whole flights: 74 to 78 dBA, at more than 450 kt (Lower and Bagshaw); outside from the noise certificate against the A320, without reheat
+outside 112             # dBA at 75 m
+wind 66                 # dBA in the cockpit at 250 kt
+wall 30                 # dB that the cockpit keeps out
 
 [view]
 shadow 38

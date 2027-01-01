@@ -191,9 +191,12 @@ contrailwidth .5
 [sound]
 fan 3600                # the Jumo screams higher than a big fan and has a rough roar
 buzz 145
-volume .9
 low 1.25
 horn 0                  # no stall warning, the pilot feels it
+cockpit 94              # dBA, engines at take-off power. estimates, nobody has measured it
+outside 112             # dBA at 75 m
+wind 88                 # dBA in the cockpit at 250 kt
+wall 18                 # dB that the cockpit keeps out
 
 [guns]
 cannon "MK 108"         # Rheinmetall-Borsig MK 108, four in the nose
