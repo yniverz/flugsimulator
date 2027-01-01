@@ -994,3 +994,21 @@ Speed: as before these changes, in the rain below a storm +0.6 ms.
   - The 747 was only compared with a landing 747 by eye, the Me 262, the Bücker and the Concorde with nothing of their own.
   - Wind in the cockpit is mostly low tones, as in the cabin of the 737. The squeal of the tyres is hardly heard through the floor.
 - **Test**: `--sound <x>levels` also prints six directions, four strengths of shaking, a landing, rolling and the gear, and fails when a plane sounds the same from everywhere.
+
+## 38. Contrails pushed out by the engines (user's wish, 2027-01-01)
+
+Before, a contrail appeared behind the plane and stood still in the air at once. Now the exhaust leaves the engine backwards, slows down quickly and comes to rest (`Trails::push`, used by `Trails::at`).
+
+- The jet keeps its momentum, thrust / speed for every metre of the way, and draws in air: its radius grows by a tenth of the way it runs. That gives the speed without choosing one: 102 m/s behind an A320 in cruise. Idle engines hardly push.
+- Planes of other players and of the computer do not know their thrust. They get what holds them in level flight, by weight and N1.
+- Estimated: how fast the jet widens (`SPREAD`) and after what time it has mixed with the air dragged along by the plane (`MIXED`, 3 s).
+
+| A320, 35,400 ft, 229 m/s, after | 0 | 0.3 s | 1 s | 3 s | 10 s |
+|---|---|---|---|---|---|
+| backwards through the air, m/s | 102 | 20 | 7.8 | 2.4 | 0.2 |
+| way, m | 0 | 11 | 20 | 29 | 34 |
+
+- **Wakes:** `crossed` and `stirred` take the place of a trail from `at`, so they know the push. Winding up, sinking, wind and the trench in clouds are the same as before. The engines point down a little in cruise, so the trail ends up some 1.5 m lower. Flying across the own trail therefore pulls an A320's trail down by 18.0 instead of 19.7 m; the old version flown 1.5 m higher gives 18.4 m.
+- **Seen from a fixed camera** the billows move backwards at 20 m/s after 0.2 s and 11 m/s after 1 s (followed from picture to picture), before 0 to 3.
+
+Test: `--fly` with `pushlog=1` and `ice=1.1` prints speed and way for every contrail.
