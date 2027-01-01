@@ -20,12 +20,16 @@ struct Begin { // how a flight begins; what is 0 follows the plane
   enum Kind { Rwy, Park, Final, Air }; int kind = Rwy; std::string field; int end = 0, stand = -1; /* -1: a free one */ double nm = 0 /* final: distance to the threshold */, x = 0, z = 0, alt = 0 /* ft above the sea */, hdg = 0, kt = 0 /* indicated */;
 };
 struct Fix { std::string n; double x = 0, z = 0, alt = NIL /* ft */, kt = NIL /* indicated */; std::string field; /* an airfield on the way */ int lim = 0; /* the height is meant: 0 exactly, 1 at least, -1 at most */ };
-struct FlightPlan { std::vector<Fix> via; std::string to; int end = -1; /* runway of the landing, -1: the one that suits the wind */ double cruise = 0 /* ft */, kt = 0; bool empty() const { return via.empty() && to.empty(); } };
+struct Pace { double kt = 0 /* indicated, climb and cruise; 0: automatic */, ci = NIL /* cost index, NIL: the usual speeds of the plane */, des = 0 /* indicated, on the way down; 0: automatic */; }; // how fast
+struct FlightPlan { std::vector<Fix> via; std::string to; int end = -1; /* runway of the landing, -1: the one that suits the wind */ double cruise = 0 /* ft */; Pace pace; bool empty() const { return via.empty() && to.empty(); } };
 struct Flight { std::string name; bool real = false; Begin from; FlightPlan plan; };
 std::string saveFlights(const std::vector<Flight> &l); std::vector<Flight> loadFlights(const std::string &text); // readable text, one flight after the other
 
 struct Perf { double ceil, cruiseAlt, cruiseKt, airAlt, lo, hi, nm, mach; }; Perf perfOf(const Plane &p); // ft, kt indicated; lo and hi: slowest and fastest sensible speed, nm: usual length of the final
 double fitSpeed(const Plane &p, double kt, double alt); // kept inside what the plane can fly at this height
+bool econPlane(const Plane &p); /* an airliner whose computer knows a cost index */ double ciMost(const Plane &p); /* from here on it changes nothing */
+struct Econ { double climb, mach, des; }; Econ econOf(const Plane &p, const Pace &q); // speeds of a plane with a cost index: kt indicated on the way up, Mach number, kt indicated on the way down
+double paceKt(const Plane &p, const Pace &q, double alt, bool down); /* kt indicated at this height */ double slowBand(const Plane &p, double des); // ft above 10,000 in which it slows down to 250 kt
 int bestEnd(const ApInfo &a, const Plane &p, double from, double kt, bool land = false); // against the wind, long and hard enough, for a landing better with an ILS
 struct StartPlace { V2 p; double alt = 0 /* ft */, hdg = 0; bool ground = true; }; StartPlace beginAt(const Begin &b, const NavData &nav, const Plane &p);
 struct RoutePt { std::string n; V2 p; double alt = 0 /* ft */, kt = 0, run = 0 /* m from the start */, hdg = 0 /* course to here */, t = 0 /* s from the start */; enum Kind { Start, Via, Final, Dest, Dep /* straight on after take-off */, Arr /* turns onto the final */ } kind = Via; int via = -1; /* number in the plan */ double want = NIL /* height that has to be kept here */, ktc = 0 /* speed to here chosen by the pilot */; int lim = 0; /* as in Fix */ bool miss = false; /* the plane cannot reach that height by then */ };
@@ -37,6 +41,6 @@ Route routeOf(const Flight &f, const NavData &nav, const Plane &p, const Ground 
 // the parts of it, for changes during the flight
 void addDeparture(std::vector<RoutePt> &p, const V2 &from, double hdg, double len, const std::string &name, const Plane &pl); // a point straight ahead behind the runway
 void addArrival(Route &r, const ApInfo &to, int end, const Plane &pl, const Ground &ground); // downwind and base as far as they are needed, the way in, the threshold
-void layRoute(Route &r); /* distances and courses */ void layHeights(Route &r, const Plane &pl, double cruise, double kt, const Ground &ground, double s0 = 0, double y0 = NIL); // heights, speeds and times from the place s0 at y0 ft on; cruise and kt as in FlightPlan
+void layRoute(Route &r); /* distances and courses */ void layHeights(Route &r, const Plane &pl, double cruise, const Pace &pace, const Ground &ground, double s0 = 0, double y0 = NIL); // heights, speeds and times from the place s0 at y0 ft on; cruise and pace as in FlightPlan
 size_t routeNext(const Route &r, size_t next, const V2 &pos, double gs, double bank = 25); // the point to fly to from here; moves on when one was reached or passed
 double courseTo(const V2 &a, const V2 &b);

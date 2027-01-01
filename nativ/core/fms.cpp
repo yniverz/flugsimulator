@@ -3,9 +3,9 @@
 #include <algorithm>
 constexpr double NM = 1852;
 static double far(const V2 &a, const V2 &b) { return hyp(a.x - b.x, a.y - b.y); } static V2 posOf(const Aircraft &ac) { return {ac.pos.x, ac.pos.z}; }
-Fms::Kind Fms::kindOf(const Plane &p) { return p.disp == "airbus" || p.disp == "boeing" ? Full : p.disp == "dials" ? None : Lateral; /* the Concorde had three inertial navigators that led the autopilot from point to point */ }
+Fms::Kind Fms::kindOf(const Plane &p) { return econPlane(p) ? Full : p.disp == "dials" ? None : Lateral; /* the Concorde had three inertial navigators that led the autopilot from point to point */ }
 void Fms::load(const Flight &f, const NavData &nav, const Plane &p, Ground ground, const Wind &w) {
-  const int v = version; clear(); version = v + 1; pl = &p; land = std::move(ground); wind = w; cruise = f.plan.cruise; kt = f.plan.kt; r = routeOf(f, nav, p, land, w); to = nav.find(f.plan.to); dest = to ? to->id : ""; from = f.from.kind == Begin::Air ? "" : f.from.field; keep = r.p.empty() ? 0 : r.p[0].alt;
+  const int v = version; clear(); version = v + 1; pl = &p; land = std::move(ground); wind = w; cruise = f.plan.cruise; pace = f.plan.pace; r = routeOf(f, nav, p, land, w); to = nav.find(f.plan.to); dest = to ? to->id : ""; from = f.from.kind == Begin::Air ? "" : f.from.field; keep = r.p.empty() ? 0 : r.p[0].alt;
 }
 size_t Fms::arrival() const { for (size_t i = 1; i < r.p.size(); i++) if (r.p[i].kind == RoutePt::Arr || r.p[i].kind == RoutePt::Final || r.p[i].kind == RoutePt::Dest) return i; return r.p.size(); }
 double Fms::slowAt() const { if (r.p.size() < 2 || r.p.back().kind != RoutePt::Dest) return NIL; return r.dist() - (pl && pl->jet ? heavyJet(*pl) ? 31 : 26 : 5) * NM; }
@@ -26,7 +26,7 @@ std::vector<size_t> Fms::lines() const { std::vector<size_t> o; if (r.p.size() <
 void Fms::here(const Aircraft &ac, double m) { // the place of the plane becomes a point of the route: from here on it flies to the next one
   RoutePt o; o.kind = RoutePt::Start; o.n = "PPOS"; const double h = ac.trk * DEG; o.p = {ac.pos.x + std::sin(h) * m, ac.pos.z - std::cos(h) * m}; o.alt = ac.pos.y / FT; r.p.insert(r.p.begin() + long(std::min(leg, r.p.size())), o); leg = std::min(leg + 1, r.p.size());
 }
-void Fms::lay(const Aircraft &ac) { layRoute(r); wait = 5; if (!flown) return layHeights(r, *pl, cruise, kt, land); layHeights(r, *pl, cruise, kt, land, at(ac), ac.pos.y / FT); }
+void Fms::lay(const Aircraft &ac) { layRoute(r); wait = 5; if (!flown) return layHeights(r, *pl, cruise, pace, land); layHeights(r, *pl, cruise, pace, land, at(ac), ac.pos.y / FT); }
 void Fms::update(const Aircraft &ac, double dt) {
   if (r.p.size() < 2 || !pl) return; const V2 me = posOf(ac);
   if (!flown) { if (ac.onGround || ac.agl < 5) return; flown = true; /* the runway that was really used, when nobody has chosen one or it was another */
@@ -58,7 +58,11 @@ bool Fms::height(const Aircraft &ac, double window, double &goal, double &vs, co
   const double e = s + ac.gs * 6, slope = (r.altAt(e) - r.altAt(s)) / jsMax(e - s, 1) * FT * ac.gs; keep = jsMax(window, r.altAt(s)); goal = fin ? r.p[leg].want : window; vs = slope - clamp(err * FT * .07, -7.5, 9); if (slope < -.5) vs = jsMin(vs, -2.5); else vs = jsMin(vs, 1.5); if (vs > 0 && y > goal) vs = jsMin(vs, 0);
   what = fin ? "FINAL" : slope > -.5 && std::fabs(err) < 80 ? "ALT CST" : "DES"; return true;
 }
-double Fms::speed(const Aircraft &ac, double k) const { if (!ready() || !flown || kind() != Full) return k; const double y = ac.pos.y / FT; if (const double c = r.p[leg].ktc; c > 0) return fitSpeed(*pl, c, y); if (kt > 0) return y > 10800 ? fitSpeed(*pl, kt, y) : jsMin(k, kt); return k; }
+double Fms::speed(const Aircraft &ac, double k) const { if (!ready() || !flown || kind() != Full) return k; const double y = ac.pos.y / FT; if (const double c = r.p[leg].ktc; c > 0) return fitSpeed(*pl, c, y);
+  if (!nil(pace.ci) || pace.des > 0) { // other speeds on the way down than before it
+    const double s = at(ac), h = jsMax(y, 10000), up = paceKt(*pl, pace, h, false), down = paceKt(*pl, pace, h, true); bool dn = now || (r.prof.size() > 1 && falls(piece(s))); if (!dn && !nil(r.td) && down < up) dn = s > r.td - (sq(tasFrom(up * KT, h * FT)) - sq(tasFrom(down * KT, h * FT))) / .95; /* slows down before it, in idle */
+    const double v = dn ? ask ? jsMin(down, up) : down : up; return jsMin(v, lerp(jsMin(k, 250), v, smooth(10000, 10200 + (dn ? slowBand(*pl, v) : 600), y))); }
+  const double kt = pace.kt; if (kt > 0) return y > 10800 ? fitSpeed(*pl, kt, y) : jsMin(k, kt); return k; }
 // ---------------------------------------------------------------- changes
 void Fms::direct(const Aircraft &ac, size_t i) { if (i < leg || i >= r.p.size() || ended) return; r.p.erase(r.p.begin() + long(leg), r.p.begin() + long(i)); if (flown) here(ac, ac.gs * 2); version++; now = false; lay(ac); }
 bool Fms::erase(const Aircraft &ac, size_t i) { if (i < leg || i >= r.p.size() || r.p[i].kind != RoutePt::Via || r.p.size() - leg < 2) return false; if (i == leg && flown) { direct(ac, i + 1); return true; } r.p.erase(r.p.begin() + long(i)); version++; lay(ac); return true; }
@@ -68,3 +72,4 @@ bool Fms::insert(const Aircraft &ac, size_t i, const Fix &f) { // in front of po
 void Fms::runway(const Aircraft &ac, int end) { if (!to || end < 0 || end >= to->ends()) return; const size_t a = arrival(); r.p.resize(std::max(a, size_t(1))); ended = false; if (leg > r.p.size()) leg = r.p.size(); if (flown && leg >= r.p.size()) { here(ac, ac.gs * 2); r.p.back().hdg = ac.trk; } addArrival(r, *to, end, *pl, land); rw = nullptr; version++; lay(ac); }
 void Fms::limit(const Aircraft &ac, size_t i, double alt, int lim) { if (i < leg || i >= r.p.size() || r.p[i].kind != RoutePt::Via) return; r.p[i].want = alt; r.p[i].lim = lim; version++; lay(ac); }
 void Fms::cruiseAt(const Aircraft &ac, double ft) { cruise = jsMin(ft, perfOf(*pl).ceil); version++; lay(ac); }
+void Fms::paceAt(const Aircraft &ac, const Pace &q) { pace = q; version++; if (ready()) lay(ac); }
