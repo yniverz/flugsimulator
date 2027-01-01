@@ -15,7 +15,7 @@ OBJ     := $(CORE:core/%.cpp=build/mac/%.o) build/mac/main.o build/mac/platnet.o
 APP     := build/Flugsimulator.app
 BIN     := $(APP)/Contents/MacOS/Flugsimulator
 mac: $(BIN)
-build/gen/shaders_gen.h: tools/pack.js tools/pack_shaders.js tools/patches.js tools/patches_planes.js tools/patches_cabin.js tools/patches_deck.js tools/patches_surface.js tools/patches_flex.js tools/patches_real.js tools/patches_weather.js tools/patches_clouds.js tools/patches_guns.js $(wildcard ../quellcode/js/*.js)
+build/gen/shaders_gen.h: tools/pack.js tools/pack_shaders.js tools/patches.js tools/patches_planes.js tools/patches_cabin.js tools/patches_deck.js tools/patches_surface.js tools/patches_flex.js tools/patches_real.js tools/patches_grass.js tools/patches_weather.js tools/patches_clouds.js tools/patches_guns.js $(wildcard ../quellcode/js/*.js)
 	@mkdir -p build/gen; node tools/pack_shaders.js "$(CURDIR)/.." $@
 build/gen/planes_gen.h: tools/pack.js tools/pack_planes.js $(PLANES)
 	@mkdir -p build/gen; node tools/pack_planes.js $@ $(PLANES)

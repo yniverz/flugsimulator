@@ -47,7 +47,7 @@ void Renderer::lineTick(const V3 &cam) { // the four tiles around the camera, a 
   for (int z = Z - 1; z <= Z; z++) for (int x = X - 1; x <= X; x++) { LineSlot &s = lineSlot[(x & 1) + 2 * (z & 1)]; if (s.x == x && s.z == z) continue; if (!W.vec.count({x, z})) { s = {}; continue; } const double d = hyp((x + .5) * 5120 - cam.x, (z + .5) * 5120 - cam.z); if (d < near) { near = d; bx = x; bz = z; } }
   if (near > 1e17) return; double t0 = platNow(); if (n.x != bx || n.z != bz || now) n.x = bx, n.z = bz, n.at = 0, up = false; const VecTile *t = W.vec.find({bx, bz})->second.get();
   while (!up) { up = n.step(W, t, LINE_ROWS); const double ms = (platNow() - t0) * 1000; W.cost[5] += ms; W.steps[5]++; W.worst[5] = jsMax(W.worst[5], ms); if (!now) return; t0 = platNow(); }
-  LineSlot &s = lineSlot[(bx & 1) + 2 * (bz & 1)]; s = {bx, bz, n.rows ? n.base : 0}; n.x = 1 << 30; up = false; W.mostRows = std::max(W.mostRows, n.rows); if (n.rows) { glPixelStorei(GL_UNPACK_ALIGNMENT, 4); glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, (bx & 1) + 2 * (bz & 1), LNW, n.rows, 1, GL_RGBA_INTEGER, GL_UNSIGNED_INT, n.d.data()); }
+  LineSlot &s = lineSlot[(bx & 1) + 2 * (bz & 1)]; s = {bx, bz, n.rows ? n.base : 0}; n.x = 1 << 30; up = false; lineN++; W.mostRows = std::max(W.mostRows, n.rows); if (n.rows) { glPixelStorei(GL_UNPACK_ALIGNMENT, 4); glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, (bx & 1) + 2 * (bz & 1), LNW, n.rows, 1, GL_RGBA_INTEGER, GL_UNSIGNED_INT, n.d.data()); }
   if (now) lineTick(cam); // the next one
 }
 void Renderer::paintRoads(const V3 &cam) {
