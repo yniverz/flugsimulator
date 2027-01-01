@@ -260,7 +260,7 @@ void Game::callouts() { // radio height calls as in the original
 void Game::crashTick(double dt) { // slow motion shortly after the impact; the result appears once the debris has settled
   Wreck &w = *wreck; crashT += dt; const double k = dt * lerp(.38, 1, smooth(.5, 1.7, crashT)); w.step(k); others(k, dt); R.trails->step(k, *ac, R.env, nullptr, false);
   if (opt.respawn && crashT > .35) { // not in the same moment: the server passes on only the newest state every 50 ms, the others would never learn of the crash
-    const std::string why = w.im.msg; const bool m = menuOn; if (cam < 3) { cam = before.cam; zoom = before.zoom; } map = before.map; startFlight(); if (state != Fly) return; /* waits for the land around the start */ if (m) pause(true); toast(why + " Du bist wieder am Start.", 5); return; }
+    const std::string why = w.im.msg; const bool m = menuOn; if (cam < 3) { cam = before.cam; zoom = before.zoom; } map = before.map; startFlight(); if (state != Fly) return; /* waits for the land around the start */ if (m) pause(true); toast(why + (why.empty() || why.back() == '.' ? "" : ".") + " Du bist wieder am Start.", 5); return; }
   if (crashT > (w.kind == Wreck::Air ? 9 : 5) && !endOn && !menuOn) { endOn = true; std::string d; w.result(endT, d); const int v = int(jsRound(w.speed / KT)), vs = int(jsRound(-w.im.vel.y / FT * 60 / 10)) * 10; endMsg = (d.empty() ? w.im.msg : d) + " Aufprall mit " + I(v) + " kt" + (vs > 50 ? " und " + I(vs) + " ft/min Sinkrate" : "") + ", " + (w.bodies.size() > 1 ? I(double(w.bodies.size())) + " große Bruchstücke" : "keine Teile abgerissen") + "."; }
 }
 void Game::landingCard(const LandEvt &e) {
