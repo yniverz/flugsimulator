@@ -30,7 +30,7 @@ The game's interface is in German.
 - **World** with towns, moving traffic, bridges, airports, mountains and sea, by day and night and in different weather
 - **Pilots** in the seats, seen from outside
 - **Air:** clouds shake the plane and bend its wings, wakes curl clouds and contrails
-- **Crashes** with break-up, fire and debris, contrails, exhaust shimmer, Doppler sound
+- **Crashes** with break-up, fire and debris, contrails, exhaust shimmer, Doppler sound. *Nach einem Absturz sofort neu starten* in the menu under *Optionen* puts you back at your start by itself, without a key
 - **Cameras:** cockpit, chase, orbit, a spectator with a telephoto lens and a free camera
 
 The original does not have everything: the 747, the Bü 131, the Me 262, the Eurofighter, the Concorde, planes as files, multiplayer, better clouds and edges and more came later.

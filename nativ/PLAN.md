@@ -685,3 +685,11 @@ Simple figures sit in all seven planes: one in the Cessna, the Bü 131 (rear sea
 The places were measured from the meshes: section through each seat beside the eye. In the airliners the pilots sit about 10 to 20 cm in front of the back rest, because the seats stand further back than the eye of the pilot's view.
 
 *Not modelled:* they do not move (stick, head, breathing). Parked airliners have a crew as well, because a type has one flight deck for all.
+
+## 29. Back to the start by itself after a crash (user's wish, 2027-01-01)
+
+Setting `Opt::respawn`, off by default: *Hilfen*, *Nach einem Absturz sofort neu starten*. `Game::crashTick` begins the flight again 0.35 s after the crash, whatever brought the plane down, with the camera, zoom and map from before. The reason stands in the message, because the page about the crash never appears. A menu that is open online stays open.
+
+Why not in the same moment: the server keeps only the newest state of each player and passes it on every 50 ms. A new flight right behind the crash would overwrite it, and the others would see neither wreck nor message.
+
+Test: `node tests/respawn.js <program>` (server, four players; about a minute). `--net` knows `respawn=1`.
