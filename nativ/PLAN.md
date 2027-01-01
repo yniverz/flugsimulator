@@ -892,5 +892,8 @@ The user noticed that warnings in the cockpit became quieter when the engines go
 
   - The fan (`Fan`) is no whistle but a bundle of tones one revolution apart around that of the blades ("buzz saw", the tips are faster than sound), with a flutter of some 7 Hz; real 43 to 60 % of the power are tones, here 52 %. They vanish the moment the plane has passed. With little power a wide hiss from 1 to 6 kHz remains. The recorded A320 has 22 blades (V2500, 2200 Hz), ours 35 (CFM56, 2600 Hz), therefore the difference at 4000 Hz.
   - The jet is higher and wider than before, quieter with less power, and the air swallows high tones with distance (`damp`).
+  - Propeller planes outside: a hum from 80 to 250 Hz with a trace of hiss, at 630 Hz 25 dB less ("opstijgen van een Cessna 150", "landen van een Cessna 172", Beeld en Geluid). Before they hissed up to 4 kHz.
+  - Loud jets (`sharp`, from 106 dBA outside): waves steepen on their way, so the roar stays bright up to 4 kHz also to the rear and with distance, and it tears ("EuroFighter Typhoon Take-Off, Paris Air Show 2009" by Ndecam, CC BY 2.0; "Saab J35D Draken passing two times" by Work With Sounds / Torsten Nilsson, CC BY 4.0). The Draken stands in for the Concorde and the Me 262, no free recordings of those were found.
+  - The 747 was only compared with a landing 747 by eye, the Me 262, the Bücker and the Concorde with nothing of their own.
   - Wind in the cockpit is mostly low tones, as in the cabin of the 737. The squeal of the tyres is hardly heard through the floor.
 - **Test**: `--sound <x>levels` also prints six directions, four strengths of shaking, a landing, rolling and the gear, and fails when a plane sounds the same from everywhere.
