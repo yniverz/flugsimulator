@@ -20,6 +20,8 @@ struct ACType {
 struct PropP { double PROP_NUM pad; double jt[14], ct[14], cp[14], dcl[8], dcd[8]; int nj; };
 struct JetP { double JET_NUM pad; double amax[8], cls[8], man[8], dcl[8], dcd[8], astall[8]; int nEng; double k[4]; double mach[12], wave[12], clm[12], acm[12]; int nMach; /* supersonic planes: by Mach number extra drag, lift slope, how far the lift moves back */ double tdry[12], twet[12], cg[12]; /* thrust over pressure, gain with reheat, where pumps shift the centre of gravity to */ double vmoh[8], vmov[8]; int nVmo; /* limit speed in kt over height in ft */ };
 #undef X
+constexpr int MAXGUN = 8; struct GunState { // guns of a plane (core/guns.h): master switch, trigger, rounds left and the mechanism of every barrel
+  bool armed = false, trig = false; /* pulled, and nothing locks the guns */ int left[MAXGUN] = {}, total = 0, fired = 0; /* rounds since the last loading */ double next[MAXGUN] = {}, spin[MAXGUN] = {}; /* share of a round until the next shot; how fast the mechanism runs, 0 to 1 */ double turn = 0, heat = 0, since = 99; /* angle of turning barrels; how hot they are, 0 to 1; seconds since the last shot */ double hurt = 0; V3 hurtP; /* damage by the fire of others, 1: lost; where, axes of the plane */ };
 struct Plane;
 struct Isa { double T, p, rho; }; Isa isa(double h); double sound(double h); /* speed of sound */ double casOf(double tas, double h), tasFrom(double cas, double h); /* true speed <-> what the airspeed indicator shows, all in m/s */
 struct Weather {
@@ -50,7 +52,7 @@ struct Aircraft { // propeller plane; Jet derives from it. All fields live here 
   double ab = 0; /* reheat, 0 to 1 */ bool chuteOn = false; double buffet = 0; /* shaking by the torn-off flow, 0 to 1 */ double cgx = NIL; /* fuel pumped aft: how far the centre of gravity has moved back, m */ double vmo() const; /* limit speed at this height in kt */
   // jets
   const Plane *pl; double n1[4] = {20, 20, 20, 20}, rev = 0, revT = 0, sb = 0, sbPos = 0, gsp = 0; int abrk = 1; bool abrkOn = false, gspArm = false; double trimI = 0, fbI = 0, gRef = NIL, phRef = NIL, thRef = NIL; Apc apc; bool floor = false, protA = false, flareLaw = false; double dIas = 0, ip = NIL, ff = 0, egt = 400, abP = 0, rI = 0, relT = 0, air = 0, tla = NIL, ndR = 20;
-  FlexS flex; // bent wings, only for the eye
+  GunState gun; FlexS flex; // bent wings, only for the eye
   explicit Aircraft(const Plane *p = nullptr); virtual ~Aircraft() {}
   void init(Env *e) { env = e; fuel = K().fuel0; gearPos = 1; reset({}); }
   const ACType &K() const; bool jet() const; virtual double rpm() const { return Om * 30 / PI; } double mass() const { return K().emptyMass + K().crew + fuel; }

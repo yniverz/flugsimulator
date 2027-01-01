@@ -128,6 +128,20 @@ Airports are as busy as in reality, compared with each other: `busy.js` has the 
 
 `node tools/test_flights.js <file>.karte` tries out the planes of the computer in fast motion.
 
+### The tower
+
+Every airfield of the map has one (Enter in the game, Shift + Enter asks for a slot). It works for players and planes of the computer alike, nothing has to be switched on.
+
+- **Runway** by the wind at that airfield, the same direction for everybody; in weak wind it stays as it is, and when the wind turns, those who are still far away get another one. A runway from the flight plan is given if the wind allows it. Parallel runways are used together.
+- **Order and distances:** one runway for two that cross; behind a heavier plane the distances of the ICAO for wake turbulence (2 minutes for medium behind heavy, 3 for light behind both when landing). They also count between parallel runways closer than 760 m.
+- **Clearances:** taxi to the holding point, line up and wait, cleared for take-off, continue approach, cleared to land with the wind, go around when the runway is not free. A take-off clearance is taken back when somebody is about to land.
+- **The slot is an estimate, not an appointment:** who is ready earlier goes earlier when there is a gap; who is late gets a new time, three times, then it lapses. Waiting at the runway for others costs nothing; not going for a minute after the clearance does.
+- **Small airfields have no controller,** only *Info*: it gives runway, wind and order, the pilot decides.
+- Players need not ask. Planes of the computer still keep away from them and go around when somebody is on the runway.
+- Not there: ground control with taxi routes, approach control with headings and heights, departure routes, closed airfields at night, spoken radio. Games older than this fly on the same server without a tower.
+
+`node tools/test_tower.js [hours] [<file>.karte]` tests it with made-up players, without a map file on airfields of its own.
+
 ## Behind a web server
 
 Caddy (fetches the certificate itself):

@@ -25,6 +25,7 @@ If something is wrong in a file, the game names the line. A name that exists alr
 | `[start]` | speed, attitude and thrust for the flights of the menu |
 | `[lights]`, `[effects]` | landing light, wing tips, tail, up to two red `beacon` lines (without one the plane has none), `landingwing x y z`: landing lights in both wing roots (x of the right one), each with a beam of its own; `landing` on the nose leg is then only the taxi light, and the switch of the turn-off lights lets two broad beams shine from there to the left and right; `strobe none`: no white flashes at the wing tips (every plane has them otherwise; `displays boeing` flashes once, all others twice in quick succession; the beacons of `airbus` and `boeing` run on a clock of their own); exhausts, contrails, vortices, smoke. Airliners (`displays airbus` or `boeing`) smoke at the main wheels when they touch down |
 | `[view]`, `[sound]` | camera distance (`scale`), `size` in metres, size of the shadow map; pitch of the fan and its hum; `horn 0`: no stall warning |
+| `[guns]` | guns: type, rounds, place of the barrels, reflector sight, see below; optional: without it the plane is unarmed |
 | `[gauges]` | the instrument panel for `displays dials`, see below |
 | `[paint]` | colours, lettering, windows, doors, stripes; `hull1..6`, `wing1..4`, `cowlz`... are simplified bodies for the reflections (leave them out: no reflections of the plane in itself) |
 | `[cabin]` | the cabin behind the windows of `[paint]`, see below; optional: without it the windows are only painted |
@@ -105,6 +106,38 @@ The cabin is only seen from outside. It is no part of the plane: it does not bre
 
 Real backs are about 1.1 m high and hide most of a window; a little lower ones let more light through. One can only see out on the other side while the eye is level with the windows, within 3 to 5 degrees.
 
+## Guns (`[guns]`)
+
+Everything about a gun follows from these numbers: rate and rhythm of fire, recoil, flight and drop of the shells, what a hit does, size of flash and smoke, pitch and loudness of the sound. Nothing has to be programmed for a new plane. Versions of the game that do not know the section ignore it.
+
+```
+[guns]
+cannon "M61A1"                    # a type of gun; the lines after it belong to it
+round 20 .100 1035 .010 1         # calibre mm, mass of the shell kg, muzzle velocity m/s, explosive kg, drag
+rate 6000 .4 6                    # rounds a minute, seconds until full speed, number of turning barrels
+powder .038                       # propellant kg
+spread 4                          # mrad
+tracer 6 1.5 1 .30 .06            # every sixth round, burns 1.5 s, colour
+barrel -.45 .55 -4.6 511 0 -1 out=-.25,.10
+aim 600
+```
+
+| Statement | Meaning |
+|---|---|
+| `cannon "NAME"` | begins a type of gun, four at most. Guns of the same name share their sound |
+| `round MM KG M/S EXPLOSIVE DRAG` | one shell. Explosive in kg (0: solid shot, which may bounce off at a flat angle), drag against that of a usual aircraft shell (1; slender ones .7 to .9) |
+| `rate RPM SPOOL BARRELS` | rounds a minute of one gun; seconds until the mechanism runs at full speed (.02; Gatling guns .3 to .5); barrels that turn (1: none) |
+| `powder KG FLASH SMOKE` | propellant of one round: with the shell it gives the recoil, alone the size of the sound. The other two are factors for flash and smoke (1) |
+| `spread MRAD` | two thirds of the shells fly within this angle around the aim |
+| `tracer N SECONDS r g b` | every Nth round glows, for so long, in this colour. Without the line: none |
+| `cases x y z vx vy vz` | spent cases leave the plane here (right side; for barrels on the left mirrored) with this speed in m/s. Without the line they stay inside |
+| `barrel x y z ROUNDS AZIMUTH ELEVATION out=dx,dy phase=` | one barrel of the type above it, eight at most: muzzle, rounds of this barrel, direction in degrees to the right and up. `out`: how far the hull pushes the smoke aside while the plane flies past it, in m: without it smoke of a gun in the nose drifts through the inside of the hull. `phase` 0 to 1: when its first shot comes, so that several guns do not fire at the same moment |
+| `aim M` | distance the sight is set for |
+| `sight x y z W H TILT RING r g b` | reflector sight in the cockpit: middle of its glass, half width and half height, how far its upper edge leans to the pilot in degrees, radius of the ring in mils (50: a wing of 10 m fills it at 100 m), colour. The game draws only the light, the housing and the glass belong into `[cockpit]`. While the guns are ready the head moves behind it |
+
+Planes with `displays fighter` have a computing sight in the head-up display by themselves: cross, line of fire, ring on the target with its distance, point of impact on the ground.
+Shift + space makes the guns ready, space fires. They are locked on the ground and, in jets, while the gear is out. On the ground with the parking brake set they are loaded again after 6 seconds. `make guns && build/guns` prints rate, recoil, flight and effect of all built-in guns.
+
 ## Pilots (`[pilots]`)
 
 Simple figures in the seats, for the look from outside: under a canopy or in the open they are drawn as they are, behind painted cockpit windows as a part of the flight deck. The view from the seat, the light in it, reflections and the pieces after a crash know nothing of them. They do not move. Versions of the game that do not know the section ignore it.
@@ -133,7 +166,7 @@ Words: `headset`, `glasses`, `hood` (close cap of leather or cloth), `goggles` (
 - `curve NAME CHANNEL x y x y ...` makes a new channel from a table (at most 32 of them)
 
 Channels: `one flap flapdeg flapstep ailL ailR ele rud brake ground rspL rspR rev` (surfaces, spoilers, reverser), `swing doors stay` (gear leg, bay doors, strut door),
-`pedal`, `comp0..4 wheel0..4 steer` (gear travel, wheels, nose wheel), `prop`, `ab abinv` (reheat, and 1 minus it), `alpha` (angle of attack in degrees), `canard elevonL elevonR`, `air airbody` (height above the ground in m of the lowest wheel of the outer main gear, lines 2 and 3 of `wheel`, and of the inner one, lines 4 and 5; 0 on the ground: bogies that hang tilted in the air), `level` (pitch of the plane in radians while the main wheels are at the ground: turned back by it a bogie stays level on the ground), `gearup` (1 when the gear is in and all its doors are shut: until then it can be seen in its well), `landout` (retractable landing lights: goes from 0 to 1 in six seconds after they are switched on), `rev revinv` (also the brake parachute), and for the cockpit `stickx sticky yokep yoker throttle lever trim trimi park gearlv key ndmode ndrange land nav beacon strobe wing nose dome belts smoke selspd selhdg selalt wipe tiller` and more (list `CN` in `core/models.cpp`).
+`pedal`, `comp0..4 wheel0..4 steer` (gear travel, wheels, nose wheel), `prop`, `ab abinv` (reheat, and 1 minus it), `alpha` (angle of attack in degrees), `canard elevonL elevonR`, `air airbody` (height above the ground in m of the lowest wheel of the outer main gear, lines 2 and 3 of `wheel`, and of the inner one, lines 4 and 5; 0 on the ground: bogies that hang tilted in the air), `level` (pitch of the plane in radians while the main wheels are at the ground: turned back by it a bogie stays level on the ground), `gearup` (1 when the gear is in and all its doors are shut: until then it can be seen in its well), `landout` (retractable landing lights: goes from 0 to 1 in six seconds after they are switched on), `trigger` (1 while the guns fire: a door in front of the muzzle), `gunspin` (angle of turning barrels in radians), `gunarm` (1: guns ready, for a switch in the cockpit; `hot gunarm x y z radius` makes it clickable), `rev revinv` (also the brake parachute), and for the cockpit `stickx sticky yokep yoker throttle lever trim trimi park gearlv key ndmode ndrange land nav beacon strobe wing nose dome belts smoke selspd selhdg selalt wipe tiller` and more (list `CN` in `core/models.cpp`).
 
 A part that has no `move` line is not drawn. A part whose name begins with `wipo` is not drawn for the pilot: wipers seen from outside, next to those of `wiper` in `[cockpit]` (channel `wipe`). A part whose name begins with `hole` throws no shade when the game works out how much sky each corner sees: for thin strips and lettering in front of the skin, which would otherwise leave dark smears on the skin around them. A part whose name begins with `lid` only throws shade on itself: for gear doors that hang open while the gear is out and lie flush in the skin when it is in.
 

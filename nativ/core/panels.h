@@ -3,7 +3,7 @@
 #include "cockpits.h"
 #include "world.h"
 struct Fms; struct NavData;
-struct PanelIn { const Fms *fms = nullptr; /* with a route, otherwise nullptr */ const NavData *nav = nullptr; double time = 0; const NavFix *navi = nullptr; Autopilot *ap = nullptr; bool stallWarn = false, ll = false, gpws = false; CockpitState *cp = nullptr; double now = 0, range = 12; V3 head; /* how far the head is from the eye point of the plane file, axes of the plane */ void (*chime)(const char *) = nullptr; };
+struct GunSight; struct PanelIn { const Fms *fms = nullptr; /* with a route, otherwise nullptr */ const NavData *nav = nullptr; double time = 0; const NavFix *navi = nullptr; Autopilot *ap = nullptr; bool stallWarn = false, ll = false, gpws = false; CockpitState *cp = nullptr; double now = 0, range = 12; const GunSight *gun = nullptr; /* guns armed */ V3 head; /* how far the head is from the eye point of the plane file, axes of the plane */ void (*chime)(const char *) = nullptr; };
 struct Plane; struct RoutePt; std::string hhmm(double hours), levelText(double ft), pointName(const RoutePt &q);
 struct NdStyle { Col line, active, point, next, limit, warn, top, aid; double lw = 2.4, size = 11.5, reach = 700; bool star = false, cstr = false, wpt = false, vor = false, ndb = false; }; void drawRoute(Ctx2D &g, const PanelIn &S, const Aircraft &ac, const std::function<V2(double, double)> &P, double heading, const NdStyle &st); // routemap.cpp
 struct Panel { // Cessna: 2048 x 1024, the board uses the upper 896 px

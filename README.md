@@ -30,6 +30,7 @@ The game's interface is in German.
 - **World** with towns, moving traffic, bridges, airports, mountains and sea, by day and night and in different weather
 - **Pilots** in the seats, seen from outside
 - **Air:** clouds shake the plane and bend its wings, wakes curl clouds and contrails
+- **Guns** in the Eurofighter (Mauser BK 27) and the Me 262 (four MK 108): every shell flies its own path with drag and drop, with recoil, muzzle flash, powder smoke, tracers, spent cases, dust and water where it hits, sound with delay and echo, a computing gunsight and a reflector sight. Planes of the computer can be shot down, and other players if both have agreed to it (*Luftkampf mit anderen Spielern* in the menu under *Online*)
 - **Crashes** with break-up, fire and debris, contrails, exhaust shimmer, Doppler sound. *Nach einem Absturz sofort neu starten* in the menu under *Optionen* puts you back at your start by itself, without a key
 - **Cameras:** cockpit, chase, orbit, a spectator with a telephoto lens and a free camera
 
@@ -113,13 +114,14 @@ Every plane is a readable text file, see [`nativ/flugzeuge/`](nativ/flugzeuge/) 
 | G | landing gear (jets) |
 | Q / E | trim (Cessna), spoilers (jets) |
 | Space, B | brakes |
+| Shift + Space, Space in the air | Eurofighter and Me 262: guns ready or safe; fire as long as it is held. Only with the gear up. Loaded again on the ground with the parking brake set |
 | K, 6 | autopilot, ILS approach with autoland (jets) |
 | Shift + N | the autopilot follows the planned route, or no longer. Changing it on the way: Esc, *Flugplan*, or the computer in the cockpit |
 | C, 1 to 4, 0 | cameras, free camera |
 | Shift + 4 | camera on the closest tower |
 | Click, Tab, X | from outside: look at another plane, next plane, back to your own |
 | L, Tab, C, 0 | while watching without a plane: list on and off, next plane, cameras, free camera |
-| Enter, Shift + Enter | tower: who lands and starts when; ask for your own slot or give it back |
+| Enter, Shift + Enter | tower: who lands and starts when; ask for your own slot or give it back. On servers with the real world also at every airfield there, see [server/README.md](server/README.md#the-tower) |
 | Y, Shift + Y | name tags; way of the computer's plane you are watching |
 | N | map: small and following the plane, large, off |
 | P, R, Esc | parking brake, restart, pause with settings (weather, time, traffic, graphics) and the way back to the menu |
