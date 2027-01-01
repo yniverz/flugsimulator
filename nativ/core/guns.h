@@ -19,6 +19,7 @@ struct GunFire {
   static void load(Aircraft &a); /* fills up, safe */ static const char *lock(const Aircraft &a); // why the guns do not fire at the moment, nullptr: they are free
   void run(Aircraft &a, double dt, int who, bool trigger, bool kick); // the mechanism for dt seconds: fires what is due. kick: recoil acts on the plane
   void step(double dt, const std::vector<GunTarget> &on); // shells, smoke and all the rest, once per picture, after run()
+  void only(const std::vector<GunTarget> &on); // forgets the fire of planes that are gone: it points to them. Also right before drawing, because a player can leave after step()
   void hurtSmoke(const Aircraft &a, double dt); // damaged planes trail smoke
   void sight(GunSight &o, const Aircraft &a, const std::vector<GunTarget> &on, double dt); // the computing sight of this plane
   static double worth(const Shell &s, double v); /* what a hit does, kJ */ static double tough(const Aircraft &a); /* what a plane can take, kJ */
