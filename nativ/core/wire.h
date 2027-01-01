@@ -10,7 +10,8 @@ struct NState { // state of a plane as it is sent, 56 bytes
 };
 struct Meter { bool on = false; double t = 0; V3 v, a, w; Quat q; void read(const Aircraft &a, double now); }; // acceleration and rotation between two messages
 struct Track { // where the plane of a message is now: carried on from its last state, corrections fade in smoothly
-  NState s; bool on = false; V3 dp; Quat dq{0, 0, 0, 1}; double got = 0; void feed(const NState &n, double now); void step(Aircraft &a, World &W, double now, double dt) const; void fade(double dt); void place(double now, V3 &p, Quat &q, V3 &v) const;
+  NState s; bool on = false; V3 dp; Quat dq{0, 0, 0, 1}; double got = 0; void feed(const NState &n, double now); void step(Aircraft &a, World &W, double now, double dt) const; /* without the wheels: they come when the plane stands where it is drawn */ void wheels(Aircraft &a, const World &W, double dt) const; void fade(double dt); void place(double now, V3 &p, Quat &q, V3 &v) const;
 };
+void settle(Bot &b, double ground, double dt); // a plane of the computer near or on the ground that is seen here: touches down with its main wheels and sinks into its springs
 NState stateOf(const Aircraft &a, const CockpitState &c, bool ll, const Meter &m, double now);
 struct TrafficOut { std::map<int, Meter> m; int turn = 0; void put(std::string &o, const AirTraffic &air, double now, double cx, double cz); }; // message A: all planes of the computer; then in turn the way ahead of one of them, and the list of the tower
