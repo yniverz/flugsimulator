@@ -133,6 +133,7 @@ cockpit 93              # dBA, engines at take-off power. take-off run 94, climb
 outside 100             # dBA at 18 m
 wind 80                 # dBA in the cockpit at 100 kt
 wall 18                 # dB that the cockpit keeps out
+rattle 6               # dB more or less loose parts than in an A320
 
 [view]
 shadow 7

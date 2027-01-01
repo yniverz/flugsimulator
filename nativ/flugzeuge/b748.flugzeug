@@ -209,6 +209,9 @@ cockpit 70              # dBA, engines at take-off power. 747-400, whole flights
 outside 105             # dBA at 75 m
 wind 75                 # dBA in the cockpit at 250 kt
 wall 32                 # dB that the cockpit keeps out
+front 4                # dB that the fan, loudest to the front, is below the jet, loudest to the rear (estimate)
+fans 58                 # dBA, air conditioning and cooling of the instruments (estimate)
+volume 1.35             # engines without "Realistische Lautstärke", A320: 1
 
 [view]
 shadow 46

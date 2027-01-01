@@ -223,6 +223,10 @@ cockpit 76              # dBA, engines at take-off power. whole flights: 74 to 7
 outside 112             # dBA at 75 m
 wind 66                 # dBA in the cockpit at 250 kt
 wall 30                 # dB that the cockpit keeps out
+front 15                # dB that the fan, loudest to the front, is below the jet, loudest to the rear (estimate)
+fans 61                 # dBA, air conditioning and cooling of the instruments (estimate)
+rattle 3               # dB more or less loose parts than in an A320
+volume 1.5             # engines without "Realistische Lautstärke", A320: 1
 
 [view]
 shadow 38

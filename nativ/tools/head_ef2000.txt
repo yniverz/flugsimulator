@@ -212,6 +212,10 @@ cockpit 97              # dBA, engines at take-off power. estimates: fast jets h
 outside 118             # dBA at 75 m
 wind 88                 # dBA in the cockpit at 250 kt
 wall 20                 # dB that the cockpit keeps out
+front 17                # dB that the fan, loudest to the front, is below the jet, loudest to the rear (estimate)
+fans 68                 # dBA, air conditioning and cooling of the instruments (estimate)
+rattle -8               # dB more or less loose parts than in an A320
+volume 1.25             # engines without "Realistische Lautstärke", A320: 1
 
 [guns]
 cannon "BK 27"          # Mauser BK 27, revolver cannon in the starboard wing root

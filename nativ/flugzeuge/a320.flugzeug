@@ -192,6 +192,8 @@ cockpit 72              # dBA, engines at take-off power. measured on the flight
 outside 100             # dBA at 75 m
 wind 73                 # dBA in the cockpit at 250 kt
 wall 30                 # dB that the cockpit keeps out
+front 2                # dB that the fan, loudest to the front, is below the jet, loudest to the rear (recording of a take-off)
+fans 57                 # dBA, air conditioning and cooling of the instruments (estimate)
 
 [view]
 shadow 24
