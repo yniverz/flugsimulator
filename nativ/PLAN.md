@@ -946,3 +946,15 @@ Model: the photo of a cumulonimbus over Africa from the space station (NASA Eart
 | storm of the menu, 9 km | 3.7 -> 4.2 | 5.0 -> 6.2 | 6.1 -> 7.5 |
 | storm of the weather map | 3.4 -> 4.6 | 5.0 -> 7.1 | 6.4 -> 8.2 |
 | in the rain below it | 4.5 -> 4.9 | 6.7 -> 7.3 | 7.1 -> 8.5 |
+
+### After the user's first flight (2027-01-01)
+
+| Seen | Cause | Now |
+|---|---|---|
+| The same place looks different some seconds later, at a coast | a group or a heap was either there or not, and what decides that changed all the time: the grid on which water and hills are looked up moved along with the camera | it comes and goes gradually (`pr`), the grid is fixed to the ground. `--shot ... steps=40 go=300 wd=12` flies on by 300 m from map to map and counts: at most 0.31 % of the sky changed in one step, now 0.11, as much as without flying |
+| (found on the way) | the streets followed the direction of the wind freely: a few degrees more sweep the pattern over the whole country | two fixed directions 30 degrees apart and a mixture of both (`na`, `uD`) |
+| Foot of the storm like a box | domes of full height right at its edge, a base as flat as a table, lit as if nothing was above | low domes at the edge, a base that hangs down unevenly and is ragged, darker towards the base, in the shadow of the anvil |
+| A step between tower and anvil | a gap between both, and the light from below (green) next to that from above (blue) | the anvil reaches down to the tower, with bulges; the shade of storms is nearly neutral |
+| A line over the clouds at the horizon | cirrus: above the horizon the sky shader draws it behind the clouds, below it the composition drew it in front of all of them | it ends at the nearest cloud (`uCd`) and gives way to clouds towards the horizon |
+
+Speed: as before these changes, in the rain below a storm +0.6 ms.
