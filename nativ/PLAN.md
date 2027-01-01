@@ -933,6 +933,7 @@ Model: the photo of a cumulonimbus over Africa from the space station (NASA Eart
 - **Water and hills over every map:** the program works out how well heaps grow on the grid of the weather, over the real world from the overview of the whole map (`RealWorld::coarse`). Lake Constance stays clear, heaps stand along its shores.
 - **Low quality** has a map of half the size in each direction (`shapeHalf`, `SHQ`): about 25 MB instead of 100.
 - **Rain** is an even grey and no longer lit like a cloud: below a storm 12.1 -> 8.5 ms.
+- **Anvils** are worked out on a grid of half the size: 10 ms in one picture every three seconds were a stutter, now 1.5 ms with the menu storm, 2.7 with a weather map.
 - A game that connected again could keep the regions of the weather before; fixed.
 
 **Speed** (M4 Max, 1600 x 1000, version before all of this -> now):
