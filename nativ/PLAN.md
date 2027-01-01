@@ -994,3 +994,20 @@ Speed: as before these changes, in the rain below a storm +0.6 ms.
   - The 747 was only compared with a landing 747 by eye, the Me 262, the Bücker and the Concorde with nothing of their own.
   - Wind in the cockpit is mostly low tones, as in the cabin of the 737. The squeal of the tyres is hardly heard through the floor.
 - **Test**: `--sound <x>levels` also prints six directions, four strengths of shaking, a landing, rolling and the gear, and fails when a plane sounds the same from everywhere.
+
+## 38. Planes far away can be heard again (user's report, 2027-01-01)
+
+**The user's finding:** from one end of the runway a plane taking off at the other end is not heard until it is half way along.
+
+**Why:** not the fading. Against spreading and the air of ISO 9613-1 (15 °C, 70 %) the game is too loud far away rather than too quiet: A320 from the front at 3 km 51 dBA here, 43 dBA calculated, over grass 34 dBA (ground effect of ECAC Doc 29, volume 2). But full scale is 120 dB and a usual loudspeaker reaches some 30 dB less (estimate), so 52 dBA come out as some 20 dBA, below the noise of a quiet room.
+
+**Now** (`lift`, `Sound::strength`, only with real loudness and only outside): below 90 dBA, counted from `outside` and the distance alone, every dB less counts .4 dB, at most 12 dB in all. It does not listen to the signal, so nothing pumps, and idle stays as far below take-off power as it was. More than 12 dB made a Cessna at 3 km as loud as an A320.
+
+| dBA during a take-off | 2800 m, in front | 2000 m | 1500 m | 900 m | 420 m | 110 m |
+|---|---|---|---|---|---|---|
+| A320 before | 52 | 55 | 58 | 66 | 79 | 89 |
+| A320 now | 64 | 67 | 69 | 74 | 84 | 89 |
+
+- Thunder, crashes and fire have their levels from the distance as before. Guns are raised together with the plane that fires them.
+- **Test**: `--sound <x>levels` prints every plane from the front at 300 m, 1 km and 3 km and fails when it is too quiet at 3 km, does not grow on its way, or idles as loud as it takes off.
+- **Not checked:** nobody has listened to it on loudspeakers yet. No measured table of levels by distance was found, the real values are calculated from the level of the game at 75 m.
