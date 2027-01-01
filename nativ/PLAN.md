@@ -894,10 +894,12 @@ The user noticed that warnings in the cockpit became quieter when the engines go
 
 | | Landsat | before | now |
 |---|---|---|---|
-| clouds | 150 to 160 | 32 to 54 | 70 to 124 |
-| share of the five largest | 51 to 57 % | 75 to 93 % | 60 to 66 % |
+| clouds | 150 to 160 | 32 to 54 | 133 to 199 |
+| share of the five largest | 51 to 57 % | 75 to 93 % | 53 to 87 % |
 
-**Speed** (M4 Max, 1600 x 1000, high, nine views, three runs each in turn with the version before, median): six views the same or up to 0.5 ms faster, rain +0.3 ms (6.6 -> 6.9), edge of a front from above +0.4 ms (3.7 -> 4.1), below a thick front +1.1 ms (6.8 -> 7.9). Not measured: other graphics cards, browsers.
+Now: four places at four times of the life of the clouds, counted again at the end.
+
+(First version; the numbers of today are further down, "From close up".) **Speed** (M4 Max, 1600 x 1000, high, nine views, three runs each in turn with the version before, median): six views the same or up to 0.5 ms faster, rain +0.3 ms (6.6 -> 6.9), edge of a front from above +0.4 ms (3.7 -> 4.1), below a thick front +1.1 ms (6.8 -> 7.9). Not measured: other graphics cards, browsers.
 **Memory of the graphics card:** about 100 MB more.
 
 **Simplified:** one top and one base for each place and layer, so no overhangs larger than what the noise makes.  A gap or an edge can be some kilometres away from where it is in reality. The edge of a very thick sheet can still show faint vertical lines from below.
