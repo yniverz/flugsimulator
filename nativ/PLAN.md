@@ -856,7 +856,7 @@ Shorter, but firmer: a flare that waits for a soft touch is the same one that fl
 
 The user noticed that warnings in the cockpit became quieter when the engines got loud. The whole mix ran through the compressor of the browser version. No exceptions for warnings were wanted, but one real scale: the loudest sound is where ears begin to hurt, everything else lies below it as in reality, and what is louder is cut off as by a real microphone.
 
-- **Scale** (`core/sound.cpp`): full scale is 120 dB SPL, the threshold of pain (100 dB since section 41). `amp(dB)` gives the amplitude. No compressor: nothing makes anything else quieter. The sum is cut off at full scale, then comes the volume of the menu. With the engines off the cockpit is therefore really quiet, the player turns up the computer once.
+- **Scale** (`core/sound.cpp`): full scale is 120 dB SPL, the threshold of pain (a choice since section 41, 110 dB if nothing is chosen). `amp(dB)` gives the amplitude. No compressor: nothing makes anything else quieter. The sum is cut off at full scale, then comes the volume of the menu. With the engines off the cockpit is therefore really quiet, the player turns up the computer once.
 - **Planes**: `cockpit`, `outside`, `wind`, `wall` in `[sound]` of the plane file, in dBA. `Sound::level` runs the engine unheard for 0.7 s when a plane is heard for the first time, measures it like the ear (`Weight`, A-weighting) and sets it to these levels. `volume` is only read for older files.
 - **Everything else** has a factor `K_...` with the level it leads to. Levels fall by 6 dB for twice the distance without a lowest level, closest 15 m for jets and 4 m for propellers. Wind grows with the dynamic pressure and no longer stops growing at 240 kt. Thunder, guns and wrecks of others are muffled in the cockpit.
 - **Voice**: does not run through the mixer, so its volume is set for 84 dB, assuming that the voices of all systems are about as loud as Daniel on the Mac (-21 dB RMS, measured).
@@ -1030,11 +1030,11 @@ Test: `--fly` with `pushlog=1` and `ice=1.1` prints speed and way for every cont
 - **Test**: `--sound <x>levels` prints every plane from the front at 300 m, 1 km and 3 km and fails when it is too quiet at 3 km, does not grow on its way, or idles as loud as it takes off.
 - **Not checked:** nobody has listened to it on loudspeakers yet. No measured table of levels by distance was found, the real values are calculated from the level of the game at 75 m.
 
-## 41. Full scale is 100 dB instead of 120 (user's wish, 2027-01-01)
+## 41. Full scale is a choice, 110 dB instead of 120 (user's wish, 2027-01-01)
 
-**Now** (`FULL` in `core/sound.cpp`): the sum is raised by 20 dB before it is cut off. Everything below 100 dB is 20 dB louder at the same volume of the computer, and the differences between the sounds stay as they were. Nothing else changes: the levels of the planes, `lift`, and the balanced volume without *Realistische Lautstärke*. The voice runs outside the mixer and is already at its loudest, it comes out 1 dB too quiet.
+**Now** (`Sound::full`, *Optionen* below *Realistische Lautstärke*, `top` in the settings): 100, 110 or 120 dB, 110 if nothing is chosen. The sum is raised by the difference to 120 before it is cut off. With 110 everything below is 10 dB louder at the same volume of the computer, and the differences between the sounds stay as they were. Nothing else changes: the levels of the planes, `lift`, and the balanced volume without *Realistische Lautstärke*. The voice runs outside the mixer and is raised with the rest, at 100 dB it is at its loudest and 1 dB too quiet.
 
-**The price:** what is above 100 dB is distorted, and propeller planes are above it also in the cockpit, because of their deep tones. Share of distortion in %, cut off at:
+**Why 110 dB and not 100,** the first wish: what is above full scale is distorted, and propeller planes are above 100 dB also in the cockpit, because of their deep tones. Share of distortion in %, cut off at:
 
 | | 100 dB | 105 dB | 110 dB | 120 dB |
 |---|---|---|---|---|
@@ -1044,6 +1044,6 @@ Test: `--fly` with `pushlog=1` and `ice=1.1` prints speed and way for every cont
 | A320, take-off power, 75 m | 30 | 12 | 1 | 0 |
 | Eurofighter, take-off power, 75 m | 62 | 59 | 53 | 29 |
 
-- The cockpits of the airliners stay clean, apart from hard landings.
+- With 110 dB the cockpits stay clean in normal flight, except for the Bücker and the Eurofighter with afterburner (10 %). Hard landings are cut off. Outside, close to a plane at take-off power, more is cut off than before.
 - Rounding the cut instead of a hard edge changed these numbers by 1 to 2 points. A limiter would be clean, but makes warnings quieter when the engines are loud, which section 35 did away with.
 - **Not checked:** nobody has listened to it in the game yet.
