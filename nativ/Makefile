@@ -121,3 +121,9 @@ panels: build/panels
 build/panels: tests/panels.cpp $(PANELOBJ) $(HDR)
 	@clang++ -std=c++20 -O1 -fno-rtti -ffunction-sections -fdata-sections -w $(shell pkg-config --cflags freetype2 fontconfig 2>/dev/null) tests/panels.cpp $(sort $(PANELOBJ)) -fuse-ld=lld -Wl,--gc-sections -lfreetype -lfontconfig -o $@
 .PHONY: route panels
+# make calm  build/calm: how hard autopilot and autothrust work, in calm and rough air
+CALMSRC := tests/calm.cpp $(filter-out core/airtraffic.cpp core/wire.cpp,$(SRVSRC))
+calm: build/calm
+build/calm: $(CALMSRC) $(HDR)
+	@mkdir -p build; clang++ -std=c++20 -O2 -flto -ffp-contract=off -ffunction-sections -fdata-sections -w $(CALMSRC) $(if $(filter Darwin,$(shell uname)),-Wl$(comma)-dead_strip,-fuse-ld=lld -Wl$(comma)--gc-sections) -o $@
+.PHONY: calm

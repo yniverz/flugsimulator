@@ -39,7 +39,7 @@ struct Ctl { double pitch = 0, roll = 0, yaw = 0, throttle = 0, trim = 0; int fl
 struct StartState { V3 pos{0, 100, 0}; double hdg = 0, speed = 0, pitch = 0, throttle = 0; int flaps = 0; double trim = 0, rpm = 0; bool park = false; double vs = 0; bool gear = true; double n1 = 0; };
 struct LandEvt { bool on = false; double sink, x, z, ias, pitch, roll, t; int bounces; explicit operator bool() const { return on; } };
 struct Impact { std::string msg; V3 pos; Quat q; V3 vel, om; };
-struct Apc { bool on = false; double phi = 0, gam = 0, k = .55, qc = NIL, push = .45; /* how firmly the autopilot may push down */ };
+struct Apc { bool on = false; double phi = 0, gam = 0, k = .55, qc = NIL, push = .45; /* how firmly the autopilot may push down */ double p = 0; /* rate at which the wanted bank changes, rad/s */ };
 struct AfSpeeds { double vls, vs, aprot, amax, gdot, vfe, man; };
 struct Flow { double u, v, w, p, q, r, rho, Vt, qb, agl; };
 struct Load { double X, Y, Z, L, M, N; void add(double fx, double fy, double fz, double x, double y, double z) { X += fx; Y += fy; Z += fz; L += y * fz - z * fy; M += z * fx - x * fz; N += x * fy - y * fx; } };
@@ -51,7 +51,7 @@ struct Aircraft { // propeller plane; Jet derives from it. All fields live here 
   double hdg = 0, pitch = 0, roll = 0, vs = 0, gs = 0, trk = 0, trk0 = 0; Impact impact; bool hidden = false; V3 tint{-1, 0, 0}; double surfP = 0; /* computer planes: main colour (x < 0: as in the plane file), attitude of the last step */ CockpitState *cp = nullptr; Autopilot *apRef = nullptr;
   double ab = 0; /* reheat, 0 to 1 */ bool chuteOn = false; double buffet = 0; /* shaking by the torn-off flow, 0 to 1 */ double cgx = NIL; /* fuel pumped aft: how far the centre of gravity has moved back, m */ double vmo() const; /* limit speed at this height in kt */
   // jets
-  const Plane *pl; double n1[4] = {20, 20, 20, 20}, rev = 0, revT = 0, sb = 0, sbPos = 0, gsp = 0; int abrk = 1; bool abrkOn = false, gspArm = false; double trimI = 0, fbI = 0, gRef = NIL, phRef = NIL, thRef = NIL; Apc apc; bool floor = false, protA = false, flareLaw = false; double dIas = 0, ip = NIL, ff = 0, egt = 400, abP = 0, rI = 0, relT = 0, air = 0, tla = NIL, ndR = 20;
+  const Plane *pl; double n1[4] = {20, 20, 20, 20}, rev = 0, revT = 0, sb = 0, sbPos = 0, gsp = 0; int abrk = 1; bool abrkOn = false, gspArm = false; double trimI = 0, fbI = 0, gRef = NIL, phRef = NIL, thRef = NIL; Apc apc; bool floor = false, protA = false, flareLaw = false; double dIas = 0 /* for the trend arrow of the displays */, ip = NIL, slip = 0 /* sideslip without the quick gusts, for the yaw damper */, ff = 0, egt = 400, abP = 0, rI = 0, relT = 0, air = 0, tla = NIL, ndR = 20;
   GunState gun; FlexS flex; // bent wings, only for the eye
   explicit Aircraft(const Plane *p = nullptr); virtual ~Aircraft() {}
   void init(Env *e) { env = e; fuel = K().fuel0; gearPos = 1; reset({}); }
@@ -82,6 +82,7 @@ struct Autopilot { // Cessna: heading and altitude hold. The A320 fields live he
   virtual void setAth(Aircraft &, bool) {} virtual double target(const Aircraft &) const { return 0; } virtual std::string arm(Aircraft &, Env &) { return {}; }
 };
 struct AutoflightA : Autopilot {
+  V3 wf; double spd = NIL, acc = 0, known = 0; /* wind without the gusts, speed through that air (m/s, as indicated) and its change; for how long the wind is known, s */ double lev = 0, phR = 0, gamR = 0; /* how fast lever, bank and path are moving */ double goal0 = NIL, lc = NIL; /* small change of height: this rate of climb or descent is enough, m/s */ void sense(const Aircraft &ac, double dt);
   AutoflightA() { alt = 3000; }
   void tick(Aircraft &ac, double dt) override; void engage(Aircraft &ac) override; void step(Aircraft &ac, double dt) override; void setAth(Aircraft &ac, bool on) override; double target(const Aircraft &ac) const override; std::string arm(Aircraft &ac, Env &env) override;
   struct Geo { double al, cr, he, te; }; Geo geo(const Aircraft &ac) const;

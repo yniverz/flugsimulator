@@ -569,7 +569,7 @@ The user wants to plan a route over radio beacons and the autopilot to fly it as
 - By hand along the route: only the bars of the flight director move.
 - Cessna, Eurofighter and Concorde follow the course only; the Concorde had inertial navigation for nine points at a time that did just that. That the Eurofighter can do this much is an assumption, its real modes are not public. Me 262 and Bü 131 have no computer.
 
-**The autopilot of the airliners gone over (user's question, same day).** Before, the autothrust held the speed in every climb and the rate of climb was capped; a plane that was too slow could be told to sink. Now, when no rate is chosen: thrust for climb or idle (`Autopilot::thr`), and the pitch holds the speed. `tot` is climb and acceleration together; at least 30 % of it stays with the climb while it speeds up. It goes down in a climb only within about 4 kt of the lowest speed. With a rate chosen by the pilot (V/S) the autothrust holds the speed as before and the climb becomes flatter when the thrust is not enough. Changes of the vertical path are limited to 0.14 g. The Cessna still protects itself from a stall, which the simple autopilots of real ones do not; kept on purpose. Eurofighter and Me 262 are as they were.
+**The autopilot of the airliners gone over (user's question, same day).** Before, the autothrust held the speed in every climb and the rate of climb was capped; a plane that was too slow could be told to sink. Now, when no rate is chosen: thrust for climb or idle (`Autopilot::thr`), and the pitch holds the speed. `tot` is climb and acceleration together; at least 30 % of it stays with the climb while it speeds up. It goes down in a climb only within about 4 kt of the lowest speed. With a rate chosen by the pilot (V/S) the autothrust holds the speed as before and the climb becomes flatter when the thrust is not enough. Changes of the vertical path are limited to 0.14 g (since section 33: 0.08 g). The Cessna still protects itself from a stall, which the simple autopilots of real ones do not; kept on purpose. Eurofighter and Me 262 are as they were.
 
 **Cost index and speed on the way down (user's wish, 2027-01-01).** `Pace` in `flightplan.h` (speed chosen for climb and cruise, cost index, speed on the way down) belongs to the plan and to `Fms`; set in the menu under *Route*, on the way under *Flugplan*, shown on PERF and VNAV. Only for the A320 and the 747 (`econPlane`), the others leave height and speed to the pilot. Left alone, everything is flown as before.
 
@@ -769,3 +769,42 @@ Test: `node tests/respawn.js <program>` (server, four players; about a minute). 
 - Speed on an M4 Max at 2880 x 1800: the interface takes 1.5 ms per picture with the small and 1.9 ms with the large map (before 1.4 for both).
 
 Test: `--menu <out.bmp> do=go,=3,!KeyN,mi:set,mi:v1,mi:u1,...` (buttons by name, `@x:y:x2:y2` drags).
+
+## 33. Autopilot and autothrust as calm as real ones (user's question, 2027-01-01)
+
+The user saw big, quick movements of the thrust and the wheel of the 747 jumping. Measured with `make calm && build/calm [plane] [v]`, usual air (turbulence .15):
+
+| 747-8 | before | now |
+|---|---|---|
+| wheel on the approach, on average | 106 degrees/s, 1,200 changes of direction a minute | 5 degrees/s, 26 |
+| thrust lever in level flight | 42 to 60 %, 1.9 %/s on average | 49 to 54 %, .26 %/s |
+| 300 ft higher: lever goes up to | 94 % | 64 % |
+| roll rate in a turn | 4.9 degrees/s | 3.1 degrees/s |
+
+**What was wrong**
+
+- The computers got the roll rate against the air, with the gusts in it, instead of the one a gyro measures (`Jet::forces` -> `control`). The ailerons ran at their highest speed all the time, in flight by hand as well. This was nearly all of the jumping.
+- The autothrust followed the raw airspeed and its change, so every gust moved the levers.
+- Each change of height, even 300 ft, took full climb thrust.
+- The yaw damper was too weak on the approach: the nose swung with a period of about 15 s and the heading hold followed with the ailerons. Stronger only on the autopilot; by hand as before.
+- In a climb the Concorde kept its reheat beyond Mach 1.7 (`abhi` was ignored), so it reached Mach 2 too early.
+
+**As in reality now** (`AutoflightA`)
+
+| What | Source |
+|---|---|
+| `sense`: speed from the inertial system, the wind in it learned over 10 s | Boeing, US 3,955,071 and 4,189,119 (filter with 10 s, speed changes of about 1 kt/s, 10 to 15 s to reach the speed) |
+| levers 2.3 degrees/s, faster only below the lowest speed; the servo could do 13 | Boeing, US 4,912,642 |
+| levers close with 2 to 3.5 degrees/s in the flare, faster when the plane is fast | Boeing, US 6,186,447 |
+| roll rate of 3 degrees/s, beginning and ending softly | Honeywell, US 5,023,796 (2 to 3 degrees/s) |
+| path changes with .08 g, more only when the speed is far off | Sperry, US 4,377,848 (.05 g, which nobody notices, up to .10 g) |
+| small change of height (`lc`): Boeing in two minutes, Airbus with 1,000 ft/min below 1,200 ft, the autothrust holds the speed | pilots quoting the manuals (PPRuNe); the manuals themselves were not at hand. At least 500 ft/min: our choice |
+| no lasting oscillation, no excessive changes of power | EASA, AMC No. 1 to CS 25.1329 |
+
+The thrust also follows the path (`path`): when the nose goes up, thrust comes before speed is lost; when there is too much speed, that pays for the climb. In the flare thrust only goes down. `routeNext` begins turns earlier, because airliners roll in more slowly.
+
+**Estimates:** gains of the loops, .08 g, how fast levers begin to move. No document with the figures of the 747-8 or the A320 was found. The patents describe what the makers of these systems do, not what is set in one type.
+**Left as it was:** the strength of the turbulence, which shakes a 747 as much as a small plane outside of clouds. In rough air on the approach the 747 therefore still needs full wheel now and then. The Eurofighter stays quicker on purpose.
+
+Landings in 24 gust patterns each, 747: usual air 161 ft/min on average, 249 at most, 785 m behind the threshold (before 135, 235, 792); storm with 20 kt 247 and 627 ft/min, at most 19 m beside the centre line (before 265, 828 and once 476 m).
+`tests/calm.cpp` has limits and GitHub runs it. The version before fails 18 of them.

@@ -125,6 +125,6 @@ Route routeOf(const Flight &f, const NavData &nav, const Plane &pl, const Ground
   if (to) addArrival(r, *to, q.end >= 0 && q.end < to->ends() ? q.end : bestEnd(*to, pl, wind.dir, wind.kt, true), pl, ground); layRoute(r); layHeights(r, pl, q.cruise, q.pace, ground); return r;
 }
 size_t routeNext(const Route &r, size_t i, const V2 &pos, double gs, double bank) {
-  if (r.p.size() < 2) return 0; i = std::clamp<size_t>(i, 1, r.p.size() - 1); while (i + 1 < r.p.size()) { const V2 &a = r.p[i].p, &b = r.p[i - 1].p, &c = r.p[i + 1].p; const double d = dist(pos, a), turn = std::fabs(wrapPi((courseTo(a, c) - courseTo(b, a)) * DEG)), lead = clamp(sq(gs) / 9.81 / std::tan(bank * DEG) * std::tan(jsMin(turn, 2.2) / 2) + gs * 3 * jsMin(turn, 1), 300, jsMax(12000, gs * 70)); /* begins the turn early enough to come out on the next leg */
+  if (r.p.size() < 2) return 0; i = std::clamp<size_t>(i, 1, r.p.size() - 1); while (i + 1 < r.p.size()) { const V2 &a = r.p[i].p, &b = r.p[i - 1].p, &c = r.p[i + 1].p; const double d = dist(pos, a), turn = std::fabs(wrapPi((courseTo(a, c) - courseTo(b, a)) * DEG)), lead = clamp(sq(gs) / 9.81 / std::tan(bank * DEG) * std::tan(jsMin(turn, 2.2) / 2) + gs * (std::fabs(bank - 25) < 1 ? 5 : 3) /* airliners roll slowly */ * jsMin(turn, 1), 300, jsMax(12000, gs * 70)); /* begins the turn early enough to come out on the next leg */
     const double l = jsMax(dist(a, b), 1), past = ((pos.x - a.x) * (a.x - b.x) + (pos.y - a.y) * (a.y - b.y)) / l; if (d < lead || (past > 0 && d < jsMax(9000, gs * 40))) i++; else break; } return i;
 }
