@@ -356,4 +356,5 @@ const FS_CLOUD = L =>`],
   ['return vec4(S*A+skyCol(normalize(vec3(d.x,max(d.y,0.)+.01,d.z)))*(1.-A)*(1.-T),T); }\nuniform', 'return vec4(veil(S*A+skyCol(normalize(vec3(d.x,max(d.y,0.)+.01,d.z)))*(1.-A)*(1.-T),T,r),T); }\nuniform']);
 require('./patches_guns.js')(R, module.exports.programs);
 require('./patches_weather.js')(R); // after everything that asks for the clouds
+require('./patches_clouds.js')(R, module.exports.programs); // after the weather: it changes its formulas
 module.exports.programs.push(['terrR', 'VS_TERR_R', 'FS_TERR_R'], ['surfR', 'VS_FULL', 'FS_SURF_R'], ['treeR', 'VS_TREE_R', 'FS_TREE'], ['treeDR', 'VS_TREE_R', 'FS_TREED'], ['skyR', 'VS_FULL', 'FS_SKY_R'], ['clip', 'VS_CLIP', 'FS_CLIP']); // these six have to stay the last ones: they are only compiled when a server with a map is used

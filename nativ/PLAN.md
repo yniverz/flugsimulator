@@ -847,3 +847,36 @@ Shorter, but firmer: a flare that waits for a soft touch is the same one that fl
 **Wet runways** (`Weather::wet`, `wetGrip`): rain made no difference. Brakes and side grip now follow 14 CFR 25.109(d)(2), grooved runway, tyres with 200 psi, .8 for the anti-skid. At 140 kt full brakes hold with .20 instead of .55. The autobrake hardly notices, it asks for less than that. Estimates: the same curve for all planes, also light ones with soft tyres, and for the side grip. The planes of the computer brake as on a dry runway.
 
 **Tests:** `make landing && build/landing [plane] [v]` and `make turns && build/turns`, both with limits; GitHub runs them. The version before breaks 32 of them.
+
+## 35. Clouds with a shape of their own (user's wish, 2027-01-01)
+
+**The user's findings:** the clouds of the real weather are based on real data but do not look real; from above they look like cotton candy, the same everywhere, without a big order.
+
+**Why:** all kinds of cloud came out of one noise with a threshold. A rain front 6 to 7 km thick with an even top was drawn as thousands of equal heaps of 4 km. The largest pattern (97 km) counted for 16 %. And the cells of the weather model (2 km, cover nearly always 0 or 1) were taken for the shapes of clouds: tents and pillars between two cells.
+
+**Now** the weather says what a region is like, and the game makes clouds of that kind there:
+
+| Step | Where |
+|---|---|
+| 1. Regions: share of the sky, base, top, kind (1 a sheet, 0 heaps, -1 a thunderstorm), smoothed over 8 to 30 km | `WxMap::regions`; without real weather the kind of weather in the menu, the same everywhere |
+| 2. Order (512 x 512 points, 250 m): wide clearings, rows along the wind, groups; fewer heaps over water, more over hills (only the invented world); how far inside a sheet a place is | `FS_CFLD` in `tools/patches_clouds.js` |
+| 3. Shapes (2048 x 2048 points, 62.5 m; upper clouds 1024 x 1024): each heap is made of domes of four sizes, sheets have waves and thin out towards their edge | `FS_CSHP` |
+| 4. Into the texture of the sky, with how much a point stands out above its surroundings (dark creases) | `FS_CFIN` |
+| 5. The cloud shader looks the shape up. The noise only moves it to and fro, differently at each height, and eats at the edge | `densN` |
+
+- `Renderer::cloudTick` (`core/cloudmap.cpp`) makes a new map after 3 km of flight, 400 m of wind or new weather, in 14 slices, one for each picture. All at once it takes 3 to 6 ms (M4 Max); `--shot ... regen=1 bench=30` measures it.
+- The program reads the middle 64 km back (`shapeAt`): turbulence, rain, sun on the plane and the view from the tower use the same clouds as the picture. `--shot ... covtest=1` prints them.
+- **Two cloud programs** (`cloud`, `cloudn`): with both formulas in one shader the cloud pass took 10 to 25 times as long, also where only one of them was used. `SHON` decides when the shader is compiled.
+- `shapes=0` with `--shot` shows the clouds of before. The thunderstorm of the menu still uses them.
+
+**Compared with a picture of Landsat 8** (Madagascar, 20 January 2015, NASA Earth Observatory), areas of 23 x 18 km, counted by brightness, one scene only:
+
+| | Landsat | before | now |
+|---|---|---|---|
+| clouds | 150 to 160 | 32 to 54 | 70 to 124 |
+| share of the five largest | 51 to 57 % | 75 to 93 % | 60 to 66 % |
+
+**Speed** (M4 Max, 1600 x 1000, high, nine views, three runs each in turn with the version before, median): six views the same or up to 0.5 ms faster, rain +0.3 ms (6.6 -> 6.9), edge of a front from above +0.4 ms (3.7 -> 4.1), below a thick front +1.1 ms (6.8 -> 7.9). Not measured: other graphics cards, browsers.
+**Memory of the graphics card:** about 100 MB more.
+
+**Simplified:** one top and one base for each place and layer, so no anvils and no overhangs larger than what the noise makes. Thunderstorms of the real weather are a block with domes. Heaps do not grow and vanish, they travel with the wind. A gap or an edge can be some kilometres away from where it is in reality. The edge of a very thick sheet can still show faint vertical lines from below.
