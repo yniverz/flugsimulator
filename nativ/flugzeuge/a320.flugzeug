@@ -188,6 +188,10 @@ vortexspan 26.8
 [sound]
 fan 2900
 buzz 82
+cockpit 72              # dBA, engines at take-off power. measured on the flight deck over whole flights: 74 dBA (Lower and Bagshaw, Internoise 96); 96 dBA below a fly-over at 400 ft
+outside 100             # dBA at 75 m
+wind 73                 # dBA in the cockpit at 250 kt
+wall 30                 # dB that the cockpit keeps out
 
 [view]
 shadow 24

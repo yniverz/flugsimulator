@@ -815,3 +815,24 @@ The thrust also follows the path (`path`): when the nose goes up, thrust comes b
 
 Landings in 24 gust patterns each, 747: usual air 161 ft/min on average, 249 at most, 785 m behind the threshold (before 135, 235, 792); storm with 20 kt 247 and 627 ft/min, at most 19 m beside the centre line (before 265, 828 and once 476 m).
 `tests/calm.cpp` has limits and GitHub runs it. The version before fails 18 of them.
+
+## 34. Real loudness (user's wish, 2027-01-01)
+
+The user noticed that warnings in the cockpit became quieter when the engines got loud. The whole mix ran through the compressor of the browser version. No exceptions for warnings were wanted, but one real scale: the loudest sound is where ears begin to hurt, everything else lies below it as in reality, and what is louder is cut off as by a real microphone.
+
+- **Scale** (`core/sound.cpp`): full scale is 120 dB SPL, the threshold of pain. `amp(dB)` gives the amplitude. No compressor: nothing makes anything else quieter. The sum is cut off at full scale, then comes the volume of the menu. With the engines off the cockpit is therefore really quiet, the player turns up the computer once.
+- **Planes**: `cockpit`, `outside`, `wind`, `wall` in `[sound]` of the plane file, in dBA. `Sound::level` runs the engine unheard for 0.7 s when a plane is heard for the first time, measures it like the ear (`Weight`, A-weighting) and sets it to these levels. `volume` is only read for older files.
+- **Everything else** has a factor `K_...` with the level it leads to. Levels fall by 6 dB for twice the distance without a lowest level, closest 15 m for jets and 4 m for propellers. Wind grows with the dynamic pressure and no longer stops growing at 240 kt. Thunder, guns and wrecks of others are muffled in the cockpit.
+- **Voice**: does not run through the mixer, so its volume is set for 84 dB, assuming that the voices of all systems are about as loud as Daniel on the Mac (-21 dB RMS, measured).
+- **Test**: `<app> --sound <x>levels` prints the level of every sound for every plane, without cutting off, and fails when a plane or the chime is not as loud as it should be.
+
+| | dBA | Source |
+|---|---|---|
+| A320, 747-400, Concorde, flight deck, whole flights | 74, 74 to 79, 74 to 78 | Lower and Bagshaw, Internoise 96 |
+| Cessna 172: take-off run, climb, cruise | 94, 89, 83 to 92 | table in a study of sailplane noise, measurements of owners |
+| A320 passing 400 ft above | 96 | ANP database |
+| Warnings | 15 to 25 dB above what the noise hides, below 90 | Patterson, CAA Paper 82017 |
+| Fast jets, cockpit | 95 to 110, up to 120 dB fast and low | NATO, press |
+
+**Estimates:** everything about the Me 262, the Bücker and the 747-8 outside, the Eurofighter from the F-16 and F-35, horn, rain, tyres, flaps, thunder, crashes, guns beyond the GAU-8. **Missing:** fans and air conditioning of airliners, which in reality keep a flight deck at some 55 to 60 dBA with the engines off.
+`tests/sounddiff.js` no longer matches the original since then, on purpose: loudness differs, the noises themselves are the same.

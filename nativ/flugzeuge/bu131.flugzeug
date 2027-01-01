@@ -134,6 +134,10 @@ smoke .33 -.40 -.85
 
 [sound]
 horn 0                  # no stall warning, the pilot feels it
+cockpit 98              # dBA, engines at take-off power. estimates for an open cockpit
+outside 102             # dBA at 18 m
+wind 98                 # dBA in the cockpit at 100 kt
+wall 0                 # dB that the cockpit keeps out
 
 [view]
 shadow 6

@@ -204,8 +204,11 @@ vortexspan 53.6
 [sound]                 # sound of the fan: blade frequency at full power, rotation; four big slow fans hum lower than the A320's
 fan 1050
 buzz 44
-volume 1.35
 low .75
+cockpit 70              # dBA, engines at take-off power. 747-400, whole flights: 74 to 79 dBA (Lower and Bagshaw); outside an estimate from thrust
+outside 105             # dBA at 75 m
+wind 75                 # dBA in the cockpit at 250 kt
+wall 32                 # dB that the cockpit keeps out
 
 [view]
 shadow 46

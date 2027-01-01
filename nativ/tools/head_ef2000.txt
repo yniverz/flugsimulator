@@ -206,9 +206,12 @@ contrailwidth .55
 [sound]
 fan 3300
 buzz 120
-volume 1.25
 low .85
 horn 0
+cockpit 97              # dBA, engines at take-off power. estimates: fast jets have 95 to 110 dB in the cockpit, up to 120 dB fast and low (NATO); outside without reheat, from the F-16 and F-35
+outside 118             # dBA at 75 m
+wind 88                 # dBA in the cockpit at 250 kt
+wall 20                 # dB that the cockpit keeps out
 
 [guns]
 cannon "BK 27"          # Mauser BK 27, revolver cannon in the starboard wing root
