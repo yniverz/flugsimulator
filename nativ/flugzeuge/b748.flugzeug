@@ -150,7 +150,7 @@ vle 320
 vlo 270
 vrot 155
 brakelo 1.6
-brakemed 2.7
+brakemed 2.3
 fuellow 8000
 flare 24                # height in m where the autopilot starts to flare
 

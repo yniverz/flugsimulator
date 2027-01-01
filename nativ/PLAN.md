@@ -275,7 +275,7 @@ Learned: never index past a struct member (`(&v.x)[i]`), the optimiser breaks it
 
 **Watching others (2026-12-25)**
 - Crashes of other players: only the impact travels (last `NState`: place, speed, attitude, rotation, kind, fuel); fire, explosion and debris come from an own `Wreck` in `Game::wrecks` (at most 4, 600 particles each, 3 minutes). A camera that follows the plane stays for 14 s. In the cockpit the particles need the projection of the world (`setUbo(F, 16)`) and are cut out where the cockpit is (`uAcT`).
-- Name tags (Y, on German keyboards Y and Z both work) in every camera. In the cockpit `Renderer::probeCockpit` reads single pixels of the cockpit picture through a buffer a few frames later, so tags disappear behind posts and panels without waiting for the graphics card.
+- Name tags (Y, on German keyboards Y and Z both work) in every camera. Players always; planes of the computer in the air within 15 km, farther after a movement of the mouse outside, on the ground only within 500 m. In the cockpit `Renderer::probeCockpit` reads single pixels of the cockpit picture through a buffer a few frames later, so tags disappear behind posts and panels without waiting for the graphics card.
 - Camera 5 "Vom Tower" (C, Shift+4): closest tower, same telephoto logic as camera 3. Steinalm and Inselfeld got a small tower (native version only, left out of the comparison with the original).
 - Way of a plane of the computer (Shift+Y, button "Weg"): `AirTraffic::route`, `Renderer::drawRoute`; faint where hills or houses are in front. Players who do not fly the traffic get the routes one by one behind the traffic message. On the ground exact; in the air it leaves out holding and the exact curve of turns (`--ai` prints how far planes are from the line of 40 s before: median 12 m on the way, more while turning).
 - Callsigns: `Bot::call`, fixed for each number and visit, invented airlines and registrations; the same list is `CALL` in `server/radar.js`. A click on a line of the tower's list is the same as a click on the plane.
@@ -676,6 +676,7 @@ Tests: `node server/tools/test_live.js`, with `--net` against the stations; `--s
 | Hull glitches far away | the depth buffer of the whole picture cannot tell skin and cabin apart from some kilometres away when the near plane is close. `drawHi` has a depth range of its own now, and up to four other planes get the same treatment (`pickFar`, `drawFar`, `blurZ`). Windows are only cut open where the depth allows it. Views with more than 1.8 times zoom use `nearTele` |
 | Plane in a cloud | `nearC`: the number of steps changed with the distance, so part of the plane had another brightness, with a hard edge. Steps are continuous now, and the more cloud there is in front, the more it takes the colour of the cloud around, so the plane vanishes completely |
 | Matt patches on the hull | the dark area in the user's picture was not dirt but wing and engine, mirrored in the paint after sunset. `finishmore` of the A320 mirrors them softly now, like the 747-8. Dirt takes less of the reflection away as well |
+| Dark patch on the hull above the wing (1 January 2027) | not dirt and no mirror image: `aOp` keeps the open sky of a corner as a round cone, but beside a wing it is none. Flat reflections along the hull counted as covered and got the dark `fill` instead of the sky, on the 747-8 and the A320, depending on the light. Paint now uses the cone only in gaps (share of the sky below .35, fading out to .60); wing, engines and tail are traced exactly by `selfR` anyway. Compared with photos of five 747s on Wikimedia Commons, none has such a patch |
 
 **Air in clouds** (`Game::cloudAir`, `Weather::cl`, `Weather::step`). The game asks `Renderer::cloudAt` where the clouds are; physics, server and tests know nothing of it and get the same numbers as before. Cumulus: rising in the core, sinking in a shell around it, rough, thermals below the base. Overcast and rain: weak. Thunderstorm: strong, in cells of a few kilometres. The turbulence is averaged over the plane, so a 747 does not feel the small eddies, and it rolls the plane by the rule of MIL-F-8785C. The wings bend by themselves (`flex.cpp`). It does not depend on the slider for turbulence.
 The strengths are estimates, no measured tables were reachable. Result, 100 s each: Cessna in *Wolkig* 0.6 to 1.3 g, A320 in *Gewitter* 0.3 to 1.8 g with 2 m of movement at the wing tips, 747-8 up to 4 m, Eurofighter -0.4 to 2.3 g. The storm landings of `--regplane 1` and `2` still work; a steady updraft below the whole deck, as first tried, let the A320 fly into the ground.
@@ -816,7 +817,38 @@ The thrust also follows the path (`path`): when the nose goes up, thrust comes b
 Landings in 24 gust patterns each, 747: usual air 161 ft/min on average, 249 at most, 785 m behind the threshold (before 135, 235, 792); storm with 20 kt 247 and 627 ft/min, at most 19 m beside the centre line (before 265, 828 and once 476 m).
 `tests/calm.cpp` has limits and GitHub runs it. The version before fails 18 of them.
 
-## 34. Real loudness (user's wish, 2027-01-01)
+## 34. Turns at waypoints, landings of the autopilot in storms, wet runways (user's reports, 2027-01-01)
+
+The user saw three things in the 747: after a waypoint it turned the other way first, in heavy weather the autopilot let it hover to the end of the runway, and the distance to stop looked odd.
+
+**What was wrong**
+
+- Since section 33 airliners roll in and out slowly, but the steering did not know it. After a turn of 30 degrees the 747 went on turning for 6 degrees and banked 17 degrees to the other side to come back (4 before section 33). `Fms::steer` now takes into account how far the plane still turns during the next 2 s.
+- Points close together: turns begin up to 7 NM early, on a leg of 6 NM that is before the leg itself. `routeNext` went on to the leg after next at once, and the plane turned up to 36 degrees away from the line on the display. Two turns that do not fit into a leg now share it. A plane that already flies on the next leg, because it caught the localizer early, goes on to it. Not when the next leg leads back (turn of more than 120 degrees): that one lies beside the present leg, and the turning point would be left out.
+- Turns of more than about 110 degrees began too late, because the way ahead was limited to 70 s of flight. Now 110 s.
+- On the localizer the same slow rolling let the plane swing wider and wider close to the runway; some landings in a storm ended beside it. Same cure with 3 s, and the correction no longer grows as much close to the runway (1.8 instead of 2.6).
+- In the flare the nose of the 747, the Concorde and the Eurofighter could only be pushed down with .05 g, so after a gust they hardly came down again. Now .15 g above 12 m, .06 g below 3 m. The 747 and the Concorde also flare to .7 m/s instead of .55, with a softer hand (`k` 1.5 instead of 2).
+- The levers stopped on their way to idle when a gust lifted the plane above 9 m again. Once they close they now go on closing.
+
+| 747-8, 24 gust patterns each | touches down behind the threshold, average / most | ft/min, average / most |
+|---|---|---|
+| usual air, before | 764 / 891 m | 178 / 287 |
+| now | 602 / 657 m | 213 / 305 |
+| rain, 12 kt, before | 808 / 1,100 m | 178 / 313 |
+| now | 619 / 858 m | 271 / 423 |
+| storm, 20 kt across, before | 1,024 / 1,668 m | 282 / 451 |
+| now | 667 / 1,010 m | 312 / 690 |
+| storm, 15 kt from behind, before | 1,088 / 1,511 m | 279 / 540 |
+| now | 701 / 954 m | 300 / 588 |
+
+Shorter, but firmer: a flare that waits for a soft touch is the same one that floats. With wind and turbulence at their most (30 kt, 1) the 747 no longer floats to the end, but about one landing in eight still ends beside the runway; nobody lands with the autopilot in such weather (747-400: 25 kt of head wind, after Wikipedia).
+
+**Distance to stop:** autobrake 2 was right (1.6 m/s2, the 747-400 has 5 ft/s2), autobrake 4 was too strong: 2.3 instead of 2.7 m/s2 (7.5 ft/s2). Both figures come from pilots on PPRuNe, not from Boeing. Without wind the 747 now needs 1,615 m with 2 and 1,155 m with 4.
+**Wet runways** (`Weather::wet`, `wetGrip`): rain made no difference. Brakes and side grip now follow 14 CFR 25.109(d)(2), grooved runway, tyres with 200 psi, .8 for the anti-skid. At 140 kt full brakes hold with .20 instead of .55. The autobrake hardly notices, it asks for less than that. Estimates: the same curve for all planes, also light ones with soft tyres, and for the side grip. The planes of the computer brake as on a dry runway.
+
+**Tests:** `make landing && build/landing [plane] [v]` and `make turns && build/turns`, both with limits; GitHub runs them. The version before breaks 32 of them.
+
+## 35. Real loudness (user's wish, 2027-01-01)
 
 The user noticed that warnings in the cockpit became quieter when the engines got loud. The whole mix ran through the compressor of the browser version. No exceptions for warnings were wanted, but one real scale: the loudest sound is where ears begin to hurt, everything else lies below it as in reality, and what is louder is cut off as by a real microphone.
 
