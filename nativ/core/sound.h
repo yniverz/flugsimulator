@@ -1,5 +1,5 @@
 #pragma once
-// Port of audio.js: everything is synthesised. A small sound engine with the rules of WebAudio (automation, filters), on one scale of real levels: full scale is the threshold of pain.
+// Port of audio.js: everything is synthesised. A small sound engine with the rules of WebAudio (automation, filters), on one scale of real levels: full scale is 100 dB (FULL).
 #include "physics.h"
 #include <map>
 #include <memory>
