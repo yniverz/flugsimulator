@@ -127,3 +127,13 @@ calm: build/calm
 build/calm: $(CALMSRC) $(HDR)
 	@mkdir -p build; clang++ -std=c++20 -O2 -flto -ffp-contract=off -ffunction-sections -fdata-sections -w $(CALMSRC) $(if $(filter Darwin,$(shell uname)),-Wl$(comma)-dead_strip,-fuse-ld=lld -Wl$(comma)--gc-sections) -o $@
 .PHONY: calm
+# make landing  build/landing: landings of the autopilot in rough air; make turns  build/turns: turns at the points of a route
+LANDSRC := tests/landing.cpp $(filter-out tests/calm.cpp,$(CALMSRC))
+landing: build/landing
+build/landing: $(LANDSRC) $(HDR)
+	@mkdir -p build; clang++ -std=c++20 -O2 -flto -ffp-contract=off -ffunction-sections -fdata-sections -w $(LANDSRC) $(if $(filter Darwin,$(shell uname)),-Wl$(comma)-dead_strip,-fuse-ld=lld -Wl$(comma)--gc-sections) -o $@
+TURNSRC := tests/turns.cpp $(filter-out tests/route.cpp,$(ROUTESRC))
+turns: build/turns
+build/turns: $(TURNSRC) $(HDR)
+	@mkdir -p build; clang++ -std=c++20 -O2 -flto -ffp-contract=off -ffunction-sections -fdata-sections -w $(TURNSRC) $(if $(filter Darwin,$(shell uname)),-Wl$(comma)-dead_strip,-fuse-ld=lld -Wl$(comma)--gc-sections) -o $@
+.PHONY: landing turns

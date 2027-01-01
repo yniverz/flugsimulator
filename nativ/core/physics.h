@@ -25,7 +25,7 @@ constexpr int MAXGUN = 8; struct GunState { // guns of a plane (core/guns.h): ma
 struct Plane;
 struct Isa { double T, p, rho; }; Isa isa(double h); double sound(double h); /* speed of sound */ double casOf(double tas, double h), tasFrom(double cas, double h); /* true speed <-> what the airspeed indicator shows, all in m/s */
 struct Weather {
-  double dir = 250, speed = 0, turb = 0; V3 g; double rg = 0, gust = 0; Rng r{7}; int nl = 0; double lh[6] = {}; V3 lv[6]; /* real weather: the wind at some heights above the ground instead of speed and direction (wxmap.h) */
+  double dir = 250, speed = 0, turb = 0, wet = 0; /* water on the runways, 0 to 1 */ V3 g; double rg = 0, gust = 0; Rng r{7}; int nl = 0; double lh[6] = {}; V3 lv[6]; /* real weather: the wind at some heights above the ground instead of speed and direction (wxmap.h) */
   struct InCloud { double w = 0, sig = 0, L = 200, b = 11; } cl; /* where the plane is: rising or sinking air in and around clouds (m/s), strength of the turbulence in them (m/s), size of its eddies and span of the plane (m); set by the game (Game::cloudAir), nobody else knows clouds */ V3 gc, gd; double wc = 0, rc = 0; Rng rcl{11}; void still() { cl = {}; gc = gd = {}; wc = rc = 0; }
   double gauss(); V3 mean(double agl) const; V3 step(double dt, double agl, double tas, double slopeLift);
 };
@@ -82,7 +82,7 @@ struct Autopilot { // Cessna: heading and altitude hold. The A320 fields live he
   virtual void setAth(Aircraft &, bool) {} virtual double target(const Aircraft &) const { return 0; } virtual std::string arm(Aircraft &, Env &) { return {}; }
 };
 struct AutoflightA : Autopilot {
-  V3 wf; double spd = NIL, acc = 0, known = 0; /* wind without the gusts, speed through that air (m/s, as indicated) and its change; for how long the wind is known, s */ double lev = 0, phR = 0, gamR = 0; /* how fast lever, bank and path are moving */ double goal0 = NIL, lc = NIL; /* small change of height: this rate of climb or descent is enough, m/s */ void sense(const Aircraft &ac, double dt);
+  V3 wf; double spd = NIL, acc = 0, known = 0; /* wind without the gusts, speed through that air (m/s, as indicated) and its change; for how long the wind is known, s */ double lev = 0, phR = 0, gamR = 0; /* how fast lever, bank and path are moving */ bool closing = false; /* the levers are on their way to idle for the landing */ double goal0 = NIL, lc = NIL; /* small change of height: this rate of climb or descent is enough, m/s */ void sense(const Aircraft &ac, double dt);
   AutoflightA() { alt = 3000; }
   void tick(Aircraft &ac, double dt) override; void engage(Aircraft &ac) override; void step(Aircraft &ac, double dt) override; void setAth(Aircraft &ac, bool on) override; double target(const Aircraft &ac) const override; std::string arm(Aircraft &ac, Env &env) override;
   struct Geo { double al, cr, he, te; }; Geo geo(const Aircraft &ac) const;

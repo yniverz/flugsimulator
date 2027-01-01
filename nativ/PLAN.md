@@ -815,3 +815,34 @@ The thrust also follows the path (`path`): when the nose goes up, thrust comes b
 
 Landings in 24 gust patterns each, 747: usual air 161 ft/min on average, 249 at most, 785 m behind the threshold (before 135, 235, 792); storm with 20 kt 247 and 627 ft/min, at most 19 m beside the centre line (before 265, 828 and once 476 m).
 `tests/calm.cpp` has limits and GitHub runs it. The version before fails 18 of them.
+
+## 34. Turns at waypoints, landings of the autopilot in storms, wet runways (user's reports, 2027-01-01)
+
+The user saw three things in the 747: after a waypoint it turned the other way first, in heavy weather the autopilot let it hover to the end of the runway, and the distance to stop looked odd.
+
+**What was wrong**
+
+- Since section 33 airliners roll in and out slowly, but the steering did not know it. After a turn of 30 degrees the 747 went on turning for 6 degrees and banked 17 degrees to the other side to come back (4 before section 33). `Fms::steer` now takes into account how far the plane still turns during the next 2 s.
+- Points close together: turns begin up to 7 NM early, on a leg of 6 NM that is before the leg itself. `routeNext` went on to the leg after next at once, and the plane turned up to 36 degrees away from the line on the display. Two turns that do not fit into a leg now share it. A plane that already flies on the next leg, because it caught the localizer early, goes on to it.
+- Turns of more than about 110 degrees began too late, because the way ahead was limited to 70 s of flight. Now 110 s.
+- On the localizer the same slow rolling let the plane swing wider and wider close to the runway; some landings in a storm ended beside it. Same cure with 3 s, and the correction no longer grows as much close to the runway (1.8 instead of 2.6).
+- In the flare the nose of the 747, the Concorde and the Eurofighter could only be pushed down with .05 g, so after a gust they hardly came down again. Now .15 g above 12 m, .06 g below 3 m. The 747 and the Concorde also flare to .7 m/s instead of .55, with a softer hand (`k` 1.5 instead of 2).
+- The levers stopped on their way to idle when a gust lifted the plane above 9 m again. Once they close they now go on closing.
+
+| 747-8, 24 gust patterns each | touches down behind the threshold, average / most | ft/min, average / most |
+|---|---|---|
+| usual air, before | 764 / 891 m | 178 / 287 |
+| now | 602 / 657 m | 213 / 305 |
+| rain, 12 kt, before | 808 / 1,100 m | 178 / 313 |
+| now | 619 / 858 m | 271 / 423 |
+| storm, 20 kt across, before | 1,024 / 1,668 m | 282 / 451 |
+| now | 667 / 1,010 m | 312 / 690 |
+| storm, 15 kt from behind, before | 1,088 / 1,511 m | 279 / 540 |
+| now | 701 / 954 m | 300 / 588 |
+
+Shorter, but firmer: a flare that waits for a soft touch is the same one that floats. With wind and turbulence at their most (30 kt, 1) the 747 no longer floats to the end, but about one landing in eight still ends beside the runway; nobody lands with the autopilot in such weather (747-400: 25 kt of head wind, after Wikipedia).
+
+**Distance to stop:** autobrake 2 was right (1.6 m/s2, the 747-400 has 5 ft/s2), autobrake 4 was too strong: 2.3 instead of 2.7 m/s2 (7.5 ft/s2). Both figures come from pilots on PPRuNe, not from Boeing. Without wind the 747 now needs 1,615 m with 2 and 1,155 m with 4.
+**Wet runways** (`Weather::wet`, `wetGrip`): rain made no difference. Brakes and side grip now follow 14 CFR 25.109(d)(2), grooved runway, tyres with 200 psi, .8 for the anti-skid. At 140 kt full brakes hold with .20 instead of .55. The autobrake hardly notices, it asks for less than that. Estimates: the same curve for all planes, also light ones with soft tyres, and for the side grip. The planes of the computer brake as on a dry runway.
+
+**Tests:** `make landing && build/landing [plane] [v]` and `make turns && build/turns`, both with limits; GitHub runs them. The version before breaks 32 of them.

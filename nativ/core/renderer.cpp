@@ -225,7 +225,7 @@ void Renderer::render(const Scene &S, double dt) {
 }
 double Renderer::cloudN(double x, double z) const { return nzR(x / 46000, z / 46000) * .46 + nzR((.8 * x - .6 * z) / 14500 + .37, (.6 * x + .8 * z) / 14500 + .37) * .38 + nzR((.92 * x + .39 * z) / 97000 + .71, (-.39 * x + .92 * z) / 97000 + .71) * .16; } // cloud cover, same formula as in the shader (tools/patches.js)
 static const V2 WXM{31300, 17900}; // as in tools/patches_weather.js
-SkyEnv Renderer::skyAt(const V3 &p) const { if (!wx.on) return env; SkyEnv e = env; const WxCell c = wx.at(p.x, p.z); e.rain = c.rain; e.storm = c.storm; e.shift = p.y >= c.top; e.cover = e.shift ? c.cover2 : c.cover; e.base = e.shift ? c.base2 : c.base; e.top = e.shift ? c.top2 : c.top; return e; }
+SkyEnv Renderer::skyAt(const V3 &p) const { if (!wx.on) return env; SkyEnv e = env; const WxCell c = wx.at(p.x, p.z); e.rain = c.rain; e.wet = c.wet; e.storm = c.storm; e.shift = p.y >= c.top; e.cover = e.shift ? c.cover2 : c.cover; e.base = e.shift ? c.base2 : c.base; e.top = e.shift ? c.top2 : c.top; return e; }
 void Renderer::wxTick(double dt, const V3 &cam, bool now) { // four times a second and in small steps: the light of the sky is worked out again for every new value
   if (!wx.on) return; wx.tick(dt); const double g = world ? jsMax(world->height(cam.x, cam.z), 0) : 0; wxGr = now ? g : lerp(wxGr, g, 1 - std::exp(-dt / 8)); if (!now && (wxT -= dt) > 0) return; wxT = .25; const WxCell c = wx.at(cam.x, cam.z); bool any; wx.range(cam.x, cam.z, 75000, wxLo, wxHi, any); auto step = [](double v, double s) { return jsRound(v / s) * s; };
   // the light: only clouds above the camera take it away

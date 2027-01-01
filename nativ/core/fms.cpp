@@ -41,7 +41,7 @@ void Fms::update(const Aircraft &ac, double dt) {
 bool Fms::steer(const Aircraft &ac, double most, double &bank) { // turns early onto the next line; far away from it at 45 degrees towards it
   if (!ready() || !flown) return false; const V2 me = posOf(ac), &a = r.p[leg - 1].p, &q = r.p[leg].p; course = courseTo(a, q); const double h = course * DEG, dx = me.x - a.x, dz = me.y - a.y, V = jsMax(ac.gs, 30); cross = dx * std::cos(h) + dz * std::sin(h); const double al = (q.x - me.x) * std::sin(h) - (q.y - me.y) * std::cos(h), len = far(a, q);
   double want = courseTo(me, q) * DEG; if (al > 0 && len > 50) { const double x = std::fabs(cross), R = V * V / (9.81 * std::tan(most * .85)), lin = x / (V * (ac.jet() ? 20 : 12)), arc = std::acos(clamp(1 - x / R, -1, 1)); double off = jsMin(jsMin(lin, arc), 45 * DEG); if (x > 500) off = jsMax(off, jsMin(std::atan2(x, al), 1.5)); want = h - sgn(cross) * off; } else cross = 0;
-  bank = clamp(wrapPi(want - ac.trk * DEG) * 1.7 * V / 72, -most, most); return true;
+  const double out = ac.jet() && ac.pl->jp.law <= 0 ? 2 : 0; /* s: an airliner rolls slowly and turns on meanwhile, so it has to begin to roll out early */ bank = clamp((wrapPi(want - ac.trk * DEG) - 9.81 * std::tan(ac.roll * DEG) / V * out) * 1.7 * V / 72, -most, most); return true;
 }
 // ---------------------------------------------------------------- height
 bool Fms::height(const Aircraft &ac, double window, double &goal, double &vs, const char *&what) {
