@@ -21,6 +21,7 @@ The game's interface is in German.
 - **Seven planes:** Cessna 172 and Airbus A320, and in the native version also the Boeing 747-8, the Bücker Bü 131 Jungmann (a biplane of 1936 with two open cockpits), the Messerschmitt Me 262 (the first jet fighter in service), the Eurofighter Typhoon (as built today: Mach 2, reheat, head-up display) and the Concorde (Mach 2 at 60,000 ft, drooping nose, round gauges and a flight engineer's station), each with its own flight model, 3D cockpit, clickable controls and working displays
 - **Planning a flight** on a map before anything is loaded: start on a runway, a stand, the final approach or anywhere in the air with height, speed and course; a route over radio beacons, named points or any place, with destination, heights that have to be kept and a height profile, which can be stored
 - **Flight computer** in the A320 and the 747-8: the autopilot flies the planned route by itself, course, height and speed, from the first turn after take-off to the ILS (NAV, CLB, DES; LNAV, VNAV), with the pages of the computer in the cockpit. In the Cessna, the Eurofighter and the Concorde the autopilot follows the course, height and power stay with the pilot. The two planes of the 1930s and 40s have none, as in reality
+- **Map in flight** with runway numbers, approach lines, names, heights and speeds of the other planes, radio beacons and the route; it can be moved around, turned into the direction of flight, or switched to a black navigation display with compass, route, traffic, ILS and the state of the autopilot
 - **Autopilot** with ILS approach and automatic landing in the jets; Airbus fly-by-wire or a conventional yoke
 - **Air traffic:** planes of the computer park, taxi, take off, fly and land at all three airports, airliners pass high above, flying schools practise circuits; everybody leaves again after a while. Click one in an outside view (or press Tab) and the cameras follow it; the tower shows the planned order and gives you your own slot
 - **Multiplayer:** everybody on a server flies in the same world, with shared weather, time and air traffic; own plane files are passed on automatically, and so are flight plans. The server also hands out the game for the browser: one click on its flight radar and you can join. See [server/README.md](server/README.md)
@@ -123,7 +124,7 @@ Every plane is a readable text file, see [`nativ/flugzeuge/`](nativ/flugzeuge/) 
 | L, Tab, C, 0 | while watching without a plane: list on and off, next plane, cameras, free camera |
 | Enter, Shift + Enter | tower: who lands and starts when; ask for your own slot or give it back. On servers with the real world also at every airfield there, see [server/README.md](server/README.md#the-tower) |
 | Y, Shift + Y | name tags; way of the computer's plane you are watching |
-| N | map: small and following the plane, large, off |
+| N | map: small, large, off. Wheel: scale; drag it to look around, a button brings it back to the plane. The cogwheel on it chooses between a land map and a navigation display as in an airliner, north or the direction of flight on top, and what is named |
 | P, R, Esc | parking brake, restart, pause with settings (weather, time, traffic, graphics) and the way back to the menu |
 
 The full list is in the game's help.

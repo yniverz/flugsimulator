@@ -20,4 +20,7 @@ struct Painter {
   double bw(const std::string &t, bool pri) { return pri ? wid(t, 15, 600) + 44 : wid(t, 15) + 38; }
   void slider(const std::string &id, double x, double cy, double w, double k) { const double tx = x + 8 + (w - 16) * clamp(k, 0, 1); hit(id, x, cy - 8, w, 16); box(x, cy - 4, w, 8, 4, rgb(0x858585)); box(x + .8, cy - 3.2, w - 1.6, 6.4, 3.2, rgb(0x3b3b3b)); g.save(); g.beginPath(); g.rect(x, cy - 5, tx - x, 10); g.clip(); box(x, cy - 4, w, 8, 4, ACC); g.restore(); g.fillStyle(hot(id) ? rgb(0xffb25a) : ACC); g.beginPath(); g.arc(tx, cy, 8, 0, 2 * PI); g.fill(); }
 };
+// signs of the maps and small helpers, menu.cpp
+static constexpr Col RT = rgb(0xc2188f), RTD = rgb(0x7d0d5c), INK = rgb(0x22303a); // route, its edge, letters on the land
+void clipped(Painter &p, double x, double y, double w, double h, const std::function<void()> &f); void halo(Painter &p, const std::string &t, double x, double y, double sz, int wt, Col c, Align al = A_LEFT, Col edge = rgba(255, 255, 255, .85)); void planeMark(Painter &p, double x, double y, double hdg, Col c, Col edge = rgb(0x5a2f00), double z = 1); void aidMark(Painter &p, const NavAid &a, double x, double y, Col c); std::string apLine(const ApInfo &a);
 double seg(Painter &p, const std::string &id, double x, double y, double w, const std::vector<std::string> &t, int on, int perRow); // joined buttons in rows; returns the height

@@ -480,7 +480,8 @@ The user wants a menu that does not have the world loaded behind it, with a deta
 | `core/flightplan.*` | airfields of both worlds in one list (`NavData`), start (`Begin`), fixes and destination (`FlightPlan`), the route worked out from them (`routeOf`: height, speed, course, time at each point, climb and descent, ground below), which point is next (`routeNext`, turns early). Knows neither game nor drawing: **a flight computer should start here** |
 | `core/start.cpp` | menu -> world -> flight and back: `Game::go`, `build`, `realWait`, `toMenu`, `plannedStart` |
 | `core/mapview.*` | the land of the map: the invented world is sketched once at 40 m per point (`mapSketch`, same shaders as the world), the real one comes from overview and tiles of the server |
-| `core/menu.cpp`, `painter.h` | the page, the settings in flight (`dMenu`), the small map in flight (`drawMini`) |
+| `core/menu.cpp`, `painter.h` | the page, the settings in flight (`dMenu`) |
+| `core/minimap.cpp` | the map in flight, section 32 |
 
 - `Game::Menu` means: no world is drawn or moved. Before the first flight `Game::W` is null and `built` false. After a flight the world stays in memory (the next start is quick), but rests, and so does the sound.
 - `Game::rw` exists as soon as a server with a map is connected, first only with overview, airfields and tiles for the map. It is in use for flying only when `W == rw.get()`. Whatever arrives from the net before there is a world is made up for in `meet`.
@@ -745,3 +746,17 @@ Setting `Opt::respawn`, off by default: *Hilfen*, *Nach einem Absturz sofort neu
 Why not in the same moment: the server keeps only the newest state of each player and passes it on every 50 ms. A new flight right behind the crash would overwrite it, and the others would see neither wreck nor message.
 
 Test: `node tests/respawn.js <program>` (server, four players; about a minute). `--net` knows `respawn=1`.
+
+## 32. Map in flight (user's wish, 2027-01-01)
+
+`core/minimap.cpp`, one drawing for both sizes (`Game::map` 1 small, 2 large). Before, the large one was a fixed picture of the whole world and only the small one followed the plane.
+
+- **Two kinds** (`Opt::mapNd`): the land of the menu's map, or a navigation display on black. The second uses `drawRoute` of the displays in the cockpit, so the route looks the same there. Around it: compass, chosen course (magenta), direction over the ground (green), the way of the next 30 seconds, the arc where the chosen height is reached, traffic as diamonds with the difference in height in hundreds of feet, the ILS within 15 NM, modes and values of the autopilot.
+- **Direction** (`Opt::mapUp`): `Mini::rot` is the course on top. All signs go through `Ui::miniP`, the pictures of the land are turned in the shader of the interface (`uA`, `uP`; nothing else may leave them changed). A turned map asks for the tiles of a square 1.41 times as large.
+- **Moved by hand** (`miFree`): place and direction stay, only the planes move, until *Zurück zum Flugzeug*. The wheel then keeps the place under the mouse.
+- **Settings**: cogwheel on the map, `Opt::mapSh` holds the seven marks (`MapShow`). Stored as `mapNd`, `mapUp`, `mapSh`.
+- The mouse over an airfield, a beacon or a plane shows details, a click on a plane lets the camera follow it, as in the list of the tower.
+- Letters give way to each other (`Room`): own plane, route, players, planes of the computer, runway numbers, airfields, beacons. A player always has a name.
+- Speed on an M4 Max at 2880 x 1800: the interface takes 1.5 ms per picture with the small and 1.9 ms with the large map (before 1.4 for both).
+
+Test: `--menu <out.bmp> do=go,=3,!KeyN,mi:set,mi:v1,mi:u1,...` (buttons by name, `@x:y:x2:y2` drags).

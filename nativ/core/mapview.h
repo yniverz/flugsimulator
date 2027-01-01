@@ -13,7 +13,7 @@ struct MapView {
   void draw(const std::function<void(const Pic &, double x0, double y0, double x1, double y1)> &f); // the pictures in view, coarse ones first
   double ground(double x, double z) const; // metres above the sea, coarse
   V2 toMap(double x, double y) const { return {at.cx + (x - X - W / 2) / at.k, at.cz + (y - Y - H / 2) / at.k}; } V2 toWin(double x, double z) const { return {X + W / 2 + (x - at.cx) * at.k, Y + H / 2 + (z - at.cz) * at.k}; } V2 toWin(const V2 &p) const { return toWin(p.x, p.y); }
-  void fit(double x0, double z0, double x1, double z1, double edge = 60); void zoom(double f, double x, double y); void move(double dx, double dy); void go(double x, double z, double k = 0); bool ready() const { return at.k > 0; } bool loading() const { return waits; }
+  void fit(double x0, double z0, double x1, double z1, double edge = 60); void zoom(double f, double x, double y); void move(double dx, double dy); void go(double x, double z, double k = 0); bool ready() const { return at.k > 0; } bool loading() const { return waits; } V2 inside(double x, double z) const { return !at.k ? V2{x, z} : V2{clamp(x, lim[0], lim[2]), clamp(z, lim[1], lim[3])}; }
 private:
   RealWorld *rw = nullptr; std::string id; bool started = false, waits = false, real = false; /* whose view `at` is */ At other; Pic base[2]; std::vector<float> h; int hn = 0; std::map<std::string, Pic> tiles; double lim[4] = {-40960, -40960, 40960, 40960}; void keep(); void paint(Pic &p, const Tex &height, const Tex &mat, double cell);
 };
