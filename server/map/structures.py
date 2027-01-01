@@ -77,7 +77,7 @@ def build(ov, bb, height, log=None):  # height(x, z): ground of the game. Return
             o[i] = v
             for m, l, j in adj[i]:
                 w = v - l * grade(j) * (1.6 if sign < 0 else 1)
-                if w > max(o[m], .05): heapq.heappush(h, (-w, m))
+                if w > max(o[m], .02): heapq.heappush(h, (-w, m))
         for _ in range(12):  # round at the top and at the foot
             a = o.copy()
             for i in np.flatnonzero(o > 0):
@@ -125,7 +125,7 @@ def build(ov, bb, height, log=None):  # height(x, z): ground of the game. Return
         g, k, hw = W[w][:3]
         if k < 0: last = None; continue
         d = max(abs(y[a] - ground[a]), abs(y[b] - ground[b])); up_ = y[a] + y[b] - ground[a] - ground[b] > 0
-        t_ = BRIDGE if kind > 0 else (TUNNEL if min(mouth[a], mouth[b]) < INSIDE else None) if kind < 0 else None if d < .22 else DAM if up_ else CUT
+        t_ = BRIDGE if kind > 0 else (TUNNEL if min(mouth[a], mouth[b]) < INSIDE else None) if kind < 0 else None if d < .07 else DAM if up_ else CUT
         if t_ is None: last = None; continue
         if last and last[0] == w and last[1] == t_ and out[-1][5][-1][3] == a: out[-1][5].append((x[b], y[b], z[b], b, run + l)); run += l
         else:

@@ -38,7 +38,12 @@ const FS_CLOS = GL_HEAD + \`uniform sampler2D uS; uniform float uTx; out vec4 o;
 void main(){ const float R=26.; ivec2 p=ivec2(gl_FragCoord.xy),m=textureSize(uS,0)-1; vec4 t=texelFetch(uS,p,0); o=vec4(t.r,0.,0.,0.); if((1.-t.r)*80.>79.) return; float F=1e3; int s=uTx<3.?2:1,n=int(ceil(R/(uTx*float(s)))); for(int j=-n;j<=n;j++) for(int i=-n;i<=n;i++){ float l=length(vec2(i,j))*uTx*float(s); if(l>R+2.) continue; float e=(1.-texelFetch(uS,(p+ivec2(i,j)*s)&m,0).g)*40.; if(e>R-uTx*2.) F=min(F,l+max(R-e,0.)); } o.g=clamp(.5+(F-R)/32.,0.,1.); }\`;
 const VS_TERR_R = cutR(VS_TERR, 'uniform highp sampler2D uHgt;', 'void main(){', REAL_G + REAL_H + 'uniform int uPass; out vec3 vRel; out vec2 vW;\\n');
 const FS_SURF_R = fixR(FS_SURF, [['texelFetch(uB,clamp(c,ivec2(0),ivec2(uN-1)),0)', 'texelFetch(uB,c&(uN-1),0)']]);
-let terrR = FS_TERR('//LAYOUT\\n');
+const meadR = s => s.replace('#ifndef REALG', () => \`#define REALG
+#define GORG uOrg
+#define MOWN (mix(smoothstep(.7,3.1,gVerge),1.,step(20.,fp))*mownR(w))
+float mownR(vec2 w){ float k=1.; for(int i=0;i<uNR;i++){ vec2 d=w-uRA[i].xy; float a=uRA[i].z; vec2 q=abs(vec2(dot(d,vec2(sin(a),-cos(a))),dot(d,vec2(cos(a),sin(a)))))-vec2(uRA[i].w,uRB[i].x); k=min(k,smoothstep(62.,96.,max(q.x,q.y))); } return k; }
+#ifndef REALG\`);
+let terrR = FS_TERR('//LAYOUT\\n'); const MEAD_R = meadR(terrR.slice(terrR.indexOf('#ifndef REALG'), terrR.indexOf('void main(){ float dist='))); // the cuts below would take it away
 terrR = cutR(terrR, '//LAYOUT', 'float kl(float v)', REAL_G + 'uniform sampler2D uMat2,uFarM,uFarM2,uOvM; uniform vec4 uRA[8],uRB[8]; uniform int uNR; // runways: middle, direction, half length; half width, surface, first line of lettering, height of the lettering\\n' + REAL_C);
 terrR = cutR(terrR, 'void airport(int i,vec2 w', 'void main(){ float dist=', \`void runway(int i,vec2 w,float fp,inout vec3 alb,inout float rough,inout float grassy){
   vec2 d=w-uRA[i].xy; float a=uRA[i].z,hl=uRA[i].w,hw=uRB[i].x; vec2 q=vec2(dot(d,vec2(sin(a),-cos(a))),dot(d,vec2(cos(a),sin(a)))); vec2 o=abs(q)-vec2(hl,hw); if(max(o.x,o.y)>90.) return;
@@ -55,7 +60,7 @@ terrR = cutR(terrR, 'void airport(int i,vec2 w', 'void main(){ float dist=', \`v
   vec2 dq=vec2(v/(min(hw,24.)*.62)+.5,(u-44.)/uRB[i].w); if(all(greaterThan(dq,vec2(0)))&&all(lessThan(dq,vec2(1)))){ float idx=uRB[i].z+(q.x<0.?0.:1.); m=max(m,textureLod(uDig,vec2(dq.x,(idx+dq.y)/16.),max(log2(fp*9.),0.)).r); }
   c=mix(c,vec3(.62)*(.75+.3*n2),m*(.88-.35*rub)); alb=mix(alb,c,rw); rough=mix(rough,.7,rw); grassy*=1.-rw; }
 \`);
-terrR = cutR(terrR, 'void main(){ float dist=', 'vec3 vd=vRel/dist;', \`uniform highp usampler2DArray uLine; uniform vec4 uLV[4]; // exact shapes of roads, see core/linenet.h: corner of the tile in this layer, first texel of its pieces (0: none)
+terrR = cutR(terrR, 'void main(){ float dist=', 'vec3 vd=vRel/dist;', MEAD_R + \`uniform highp usampler2DArray uLine; uniform vec4 uLV[4]; // exact shapes of roads, see core/linenet.h: corner of the tile in this layer, first texel of its pieces (0: none)
 uvec4 LT(int i,int l){ return texelFetch(uLine,ivec3(i&1023,i>>10,l),0); }
 float crs(vec2 a,vec2 b){ return a.x*b.y-a.y*b.x; }
 float fw(vec2 n){ return max(abs(dot(gX,n))+abs(dot(gY,n)),.004); }
@@ -69,11 +74,11 @@ bool net(vec2 w,float bu,float ap,float fill,vec4 nA,vec4 nB,inout vec3 alb,inou
   float bu0=bu; vec2 cp=(vec2(ic)+vec2(.371,.437))*10.; int wn[2]=int[2](int(ce>>28u&3u),int(ce>>30u)); vec2 ad=vec2(1e3); vec2 af=vec2(1.);
   for(;i<n;i++){ uint it=LT((o+i)>>2,l)[(o+i)&3]; if((it&0x40000000u)==0u) break; int k=base+int(it&0x3FFFFFFFu)*2; vec4 g=uintBitsToFloat(LT(k,l)); int c=int(LT(k+1,l).y)-20; vec2 d=g.zw-g.xy,q=p-g.xy; float L=max(dot(d,d),1e-6),e=length(q-d*clamp(dot(q,d)/L,0.,1.)),s1=crs(d,cp-g.xy),s2=crs(d,q); if((s1>0.)!=(s2>0.)){ vec2 m=p-cp; if((crs(m,g.xy-cp)>0.)!=(crs(m,g.zw-cp)>0.)) wn[c]+=s2>0.?1:-1; } if(e<ad[c]){ ad[c]=e; af[c]=fw(vec2(-d.y,d.x)/sqrt(L)); } }
   float pk=sat(.5+(wn[1]>0?1.:-1.)*ad.y/af.y), cn=max(sat(.5+(wn[0]>0?1.:-1.)*ad.x/af.x),fill); if(i==n&&pk+cn<=0.) return true; float n1=tn(w,4.3).r, n2=tn(w,1.15).g, cl=sat(1.-ff*2.2); // fine grain of the surface
-  if(pk>0.){ vec3 c=vec3(.083,.083,.086)*(.72+.34*n1+.26*nA.g); alb=mix(alb,c,pk); } if(cn>0.) alb=mix(alb,slabs(w,ff,nA,nB,ap),cn); float pav=max(pk,cn), under=0.; hard=pav; rg.y*=1.-pav; pvd=max(pvd,pav);
+  if(pk>0.){ vec3 c=vec3(.083,.083,.086)*(.72+.34*n1+.26*nA.g); alb=mix(alb,c,pk); } if(cn>0.) alb=mix(alb,slabs(w,ff,nA,nB,ap),cn); gVerge=min(min(ad.x,ad.y),max(ap-3.,0.)*.5); float pav=max(pk,cn), under=0.; hard=pav; rg.y*=1.-pav; pvd=max(pvd,pav);
   float td=1e3,tl=1e3,tf=1.,lf=1.,big=0.,tg=0.,hm=0.; vec2 tnn=vec2(0); // taxiways
   float bd=1e9,bt=0.; int bi=-1; vec2 br=vec2(0),bn=vec2(0);
   for(;i<=n;i++){ uint it=i<n?LT((o+i)>>2,l)[(o+i)&3]:0x80000000u;
-    if((it>>31u)!=0u&&bi>=0){ uvec4 at=LT(bi+1,l); float hw=uintBitsToFloat(at.x),run=uintBitsToFloat(at.z)+bt,lk=uintBitsToFloat(at.w); int c=int(at.y&255u); bool one=at.y>255u; float e=sqrt(bd),fA=fw(bn),fL=fw(vec2(bn.y,-bn.x)),s=dot(br,bn),d=e-hw;
+    if((it>>31u)!=0u&&bi>=0){ uvec4 at=LT(bi+1,l); float hw=uintBitsToFloat(at.x),run=uintBitsToFloat(at.z)+bt,lk=uintBitsToFloat(at.w); int c=int(at.y&255u); bool one=at.y>255u; float e=sqrt(bd),fA=fw(bn),fL=fw(vec2(bn.y,-bn.x)),s=dot(br,bn),d=e-hw; if(c!=7&&c!=9&&c!=22) gVerge=min(gVerge,c==11||c==12?max(d-5.,0.)*.55:d);
       if(c==11||c==12){ vec2 nn=br/max(e,1e-3); float kk=hw*1.3*smoothstep(.85,.1,dot(nn,tnn)),h=kk>0.?max(kk-abs(d-td),0.)/kk:0.,nd=min(d,td)-h*h*kk*.25; if(d<td){ tnn=nn; tf=fA; big=hw; tg=c==12?1.:0.; } td=nd; if(e<tl){ tl=e; lf=fA; } }
       else if(c==22){ float m=max(cvL(s-.9,.15,fA),cvL(s-.3,.15,fA)); m=max(m,max(cvL(s+.3,.15,fA),cvL(s+.9,.15,fA))*dash(run,.9,.9,fL)); hm=max(hm,m*step(0.,1.5-abs(s))*step(d,0.)); }
       else if(c==9){ float bl=sat(.5-(e-1.75-.5*n1)/max(fA,.3))*(1.-under); alb=mix(alb,vec3(.128,.112,.098)*(.55+.55*n2+.35*n1),bl); float sl=cvL((fract(run/.6)-.5)*.6,.13,min(fL,.6))*cvL(s,1.3,fA)*(1.-under); alb=mix(alb,vec3(.17,.165,.155),sl*.75); alb=mix(alb,vec3(.035,.025,.02),cvL(abs(s)-.7525,.07,fA)*.8*step(d,.5)); alb=mix(alb,vec3(.34,.33,.32),cvL(abs(s)-.7525,.034,fA)*step(d,.5)); rg.y*=1.-bl; pvd=max(pvd,bl*.5); hard=max(hard,bl*.5); }

@@ -116,7 +116,7 @@ def more(x0, z0, flags, types_, built):  # what newer games know in addition, a 
             if not ok[i]: i += 1; continue
             j = i
             while j < len(ok) and ok[j]: j += 1
-            S.append((k, int(round(h * 10)), kind, f & (1 | (2 if i == 0 else 0) | (4 if j == len(ok) else 0)) | (8 if i else 0) | (16 if j < len(ok) else 0), j - i + 1, int(run[i]) & 65535)); P.append(p[i:j + 1]); i = j
+            S.append((k, int(round(h * 10)), kind, f & (1 | (2 if i == 0 else 0) | (4 if j == len(ok) else 0)) | (8 if i else 0) | (16 if j < len(ok) else 0), j - i + 1 + (i > 0) + (j < len(ok)), int(run[i]) & 65535)); P.append(p[max(i - 1, 0):j + 2]); i = j  # 8, 16: goes on in the next tile, one more point at this end tells in which direction
     p = np.concatenate(P) if P else np.zeros((0, 3)); s = np.array(S, int).reshape(-1, 6); q = lambda v: np.round(v).astype(np.int64)
     return struct.pack('<BBHIHHI', 1, 0, len(flags), len(types_), len(S), 0, len(p)) + np.array(flags, np.uint8).tobytes() + np.asarray(types_, np.uint8).tobytes() + b''.join(s[:, c].astype(np.uint8).tobytes() for c in range(4)) + u16(s[:, 4]) + u16(s[:, 5]) + u16(q((p[:, 0] - x0 + 64) * 8)) + u16(q((p[:, 2] - z0 + 64) * 8)) + u16(q((p[:, 1] + 200) * 16)), bool(len(S) or any(flags) or len(types_))
 def tiles(ov, bb, want, apron, built=(), field=(), gates=()):  # want: numbers of the 5.12 km tiles; returns {(x, z): (bytes, bytes of more)}
