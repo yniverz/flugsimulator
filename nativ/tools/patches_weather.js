@@ -9,8 +9,6 @@ module.exports = R => {
 vec2 wxUV(vec2 p){ return clamp((p-uWm.xy)*uWm.z,.5/128.,1.-.5/128.)*vec2(.5,1./3.)+vec2(0.,1./3.); }
 vec4 wxLow(vec2 p){ return textureLod(uSky,wxUV(p),0.); }
 vec4 wxMid(vec2 p){ return textureLod(uSky,wxUV(p)+vec2(.5,0.),0.); }
-// The same without the filter of the graphics card (k: 0 low, 128 the clouds above): that one knows only 256 places between two cells, steps of 8 m. Where the tops rise by kilometres from one cell to the next, each of them is a terrace of 10 to 20 m in the cloud
-vec4 wxFine(vec2 p,int k){ vec2 u=clamp((p-uWm.xy)*uWm.z*128.-.5,0.,127.); ivec2 a=ivec2(u),b=min(a+1,127); vec2 f=u-vec2(a); ivec2 o=ivec2(k,128); return mix(mix(texelFetch(uSky,a+o,0),texelFetch(uSky,ivec2(b.x,a.y)+o,0),f.x),mix(texelFetch(uSky,ivec2(a.x,b.y)+o,0),texelFetch(uSky,b+o,0),f.x),f.y); }
 const vec2 WXM=vec2(31300.,17900.); // the clouds above have another pattern than the low ones`);
   // cover: where the noise is above a threshold
   P('float cloudCov(vec2 p){ p-=uCloudP.zw;', 'float covC(vec2 p,float C){ p-=uCloudP.zw;');
@@ -19,7 +17,7 @@ const vec2 WXM=vec2(31300.,17900.); // the clouds above have another pattern tha
   return mix(1.,.10,smoothstep(.12,.75,covC(p,wxLow(p).x))*smoothstep(a.z,a.y,w.y))*mix(1.,.25,smoothstep(.12,.75,covC(q+WXM,wxMid(q).x))*smoothstep(b.z,b.y,w.y)); }`);
   // density: low clouds up to their tops, above that the others
   P('float densR(vec3 p,float alt,bool fine,vec3 pf){', `// base, top, cover and darkness of the cloud layer at this place and height
-vec4 layer(vec2 p,float alt,out float mid){ mid=0.; if(uWm.z<=0.) return vec4(uCloudP.xy,uHaze.z,.45*uWx.w+.25*uWx.x); vec4 m=wxFine(p,0); float dk=m.w; if(alt>=m.z){ m=wxFine(p,128); mid=1.; } return vec4(m.yz,m.x,.45*dk); }
+vec4 layer(vec2 p,float alt,out float mid){ mid=0.; if(uWm.z<=0.) return vec4(uCloudP.xy,uHaze.z,.45*uWx.w+.25*uWx.x); vec4 m=wxLow(p); float dk=m.w; if(alt>=m.z){ m=wxMid(p); mid=1.; } return vec4(m.yz,m.x,.45*dk); }
 float densR(vec3 p,float alt,bool fine,vec3 pf){ float mid; vec4 Y=layer(p.xz,alt,mid);`);
   inside('float densR(vec3 p,float alt,bool fine,vec3 pf){', '// coordinates in the wake', [['float h=(alt-uCloudP.x)/(uCloudP.y-uCloudP.x);', 'float h=(alt-Y.x)/(Y.y-Y.x);'], ['uHaze.z', 'Y.z', 2], ['900./(uCloudP.y-uCloudP.x)', '900./(Y.y-Y.x)'], ['float c=cloudCov(p.xz);', 'float c=covC(p.xz+WXM*mid,Y.z);']]);
   inside('vec3 cldL(vec3 p,float alt,float de,float p0,float p1){', 'float cldM(', [['float hh=(alt-uCloudP.x)/(uCloudP.y-uCloudP.x);', 'float mid; vec4 Y=layer(p.xz,alt,mid); float hh=clamp((alt-Y.x)/(Y.y-Y.x),0.,1.);'], ['(1.-.45*uWx.w-.25*uWx.x)', '(1.-Y.w)'], ['uHaze.z', 'Y.z']]);
