@@ -868,3 +868,15 @@ The user noticed that warnings in the cockpit became quieter when the engines go
 
 **Estimates:** everything about the Me 262, the Bücker and the 747-8 outside, the Eurofighter from the F-16 and F-35, horn, rain, tyres, flaps, thunder, crashes, guns beyond the GAU-8. **Missing:** fans and air conditioning of airliners, which in reality keep a flight deck at some 55 to 60 dBA with the engines off.
 `tests/sounddiff.js` no longer matches the original since then, on purpose: loudness differs, the noises themselves are the same.
+
+## 36. Noises of the airframe, sound by direction, real loudness as a setting (user's wish, 2027-01-01)
+
+- **Setting** *Optionen → Realistische Lautstärke* (`Opt::real`, on by default). Off: levels and compressor of version 826b5a6 again (`levels(false, ...)`, `Comp`), the new noises and directions stay. Check: `<app> --sound <x>before<y>` plays any test scene with the old levels and without the new things, compared with a program of 826b5a6 it is the same to the last digits (guns, switch, ride, pass; the mixed scene within 0.2 dB).
+- **Mistake of section 35 repaired:** `Aircraft::ias` is in m/s, the new wind took it for knots and was 11 dB too quiet. The test had the same mistake.
+- **Direction** (`aimAt`): the delay line has three tracks, fan or propeller, jet or exhaust, everything else. Each tap weighs them by the angle between the nose and the ear, both at the moment when the sound left the plane (`Sound::travel`, `angle`), so a plane that flies past whines first and roars afterwards. The jet moves forward with more power, is dull to the rear and bright to the front. Reverse thrust blows forward. `outside` holds for the loudest direction. Measured: angles and pitch of the jet (F-35, James et al., AIAA 2015-2375). Estimated: the curves between, the fan, propeller and exhaust, `front`.
+- **Airframe** (`Body`, `Sound::source`), only in the cockpit:
+  - Shaking in g from the load of the flight model (faster than 0.3 s), plus what it does not have: runway, grass, torn-off flow, airbrakes, gear in the wind, reverse, idle of a piston engine.
+  - Loose parts jump and bounce, ten resonances from 290 to 3100 Hz; panels creak when the load changes; a dull drumming below 62 Hz.
+  - Wheels over joints and lights of the runway (nose first, then the others), nose wheel coming down after the main wheels, locks and doors of the gear with hydraulics, air conditioning of airliners and fighters.
+  - In usual air (0.01 g) hardly to be heard, rough air (0.05 g) 68 dBA, storm (0.15 g) 77 dBA, hard landing 80 dBA in an A320 with 69 to 77 dBA of wind and engines. All of these are estimates, no measurement was found.
+- **Test**: `--sound <x>levels` also prints six directions, four strengths of shaking, a landing, rolling and the gear, and fails when a plane sounds the same from everywhere.

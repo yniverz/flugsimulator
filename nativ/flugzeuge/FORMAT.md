@@ -354,7 +354,10 @@ Everything `a320.flugzeug` and `b748.flugzeug` use and the text above does not e
 | `fan buzz low` | sound: blade frequency at full power in Hz, rotation in Hz, pitch of the jet against that of the A320 (1) |
 | `cockpit outside wind` | real loudness in dBA: engines at take-off power without reheat in the cockpit and outside (75 m from a jet, 18 m from a propeller), wind in the cockpit at 250 kt (propeller: 100 kt). Left out: 74, 100, 73 for jets, 93, 100, 80 for propellers. The game measures its own noise and sets it to these levels; 120 dB, the threshold of pain, is the loudest the loudspeaker can play, everything above is cut off |
 | `wall` | how many dB the cockpit keeps out (thunder, guns of others); 0 for an open one |
-| `volume` | older files: makes the engines louder or quieter by this factor |
+| `front` | jets: how many dB the fan, loudest to the front (about 50 degrees from the nose), is below the jet, loudest to the rear (120 to 150 degrees). High: old engines without a big fan. Left out: 8. `outside` holds for the loudest direction |
+| `fans` | air conditioning and cooling of the instruments in the cockpit in dBA; left out: none |
+| `rattle` | loose parts: how many dB more (or, negative, less) it rattles and creaks than in an A320 when the plane shakes |
+| `volume` | loudness of the engines with *Realistische Lautstärke* switched off, A320: 1. Without `cockpit` and `outside` also with it switched on |
 | `near far ambient debris` | nearest and furthest distance drawn of the plane seen from the pilot's seat, share of the sky's light in the cockpit, size of the pieces of the wreck and its smoke |
 | `shatter` | speed in m/s at an impact from which the plane breaks into all its pieces |
 
