@@ -337,6 +337,15 @@ require('./patches_real.js')(R);
 // Share of the sky in a pixel: the sky writes a large number into the alpha value, all others at most 1 (the fan 8 or 64, taken out by FS_RSV), so their mean over the samples of the pixel is that share. Works in WebGL too, where the single samples cannot be read
 R['shaders.js'].push(['const FS_SKY = L =>', "const GL_SKA = '#define SKY 1024.\\n';\nconst FS_SKY = L =>"], ['const FS_COMP = GL_HEAD +', 'const FS_COMP = GL_HEAD + GL_SKA +'], [t => { const f = t.indexOf('const FS_SKY = L =>'), k = 'o=vec4(min(c,vec3(400.)),1.); }`;', a = t.indexOf(k, f); if (f < 0 || a < 0) throw new Error('end of the sky not found'); return t.slice(0, a) + 'o=vec4(min(c,vec3(400.)),1024.); }`;' + t.slice(a + k.length); }, ''],
   ['void main(){ vec3 b=texelFetch(uWorld,ivec2(gl_FragCoord.xy),0).rgb; o=vec4(b,1.);', 'void main(){ o=texelFetch(uWorld,ivec2(gl_FragCoord.xy),0); vec3 b=o.rgb; float sk=o.a;'], ['if(al<=0.) return; c/=ws;', 'if(al<=0.) return; c/=ws; sk*=max(1.-al/ws,0.);'], ['o=vec4(c/max(1.-L,.004),1.); }`;', 'o=vec4(c/max(1.-L,.004),sk); }`;']);
+// ---------------------------------------------------------------- Haze in front of a long lens (`uVe`): it lay on the ground and on planes, but not on clouds, although those are further away. At dawn a plane was then a pale flat shape in front of a dark cloud. Now clouds get the same haze, each at its own distance
+R['shaders.js'].push(['const FS_CLOUD = L =>', `const GL_VEIL = \`uniform vec4 uVe; uniform vec3 uSk;
+vec3 veil(vec3 S,float T,vec3 rel){ if(uVe.x<=0.) return S; vec3 d=normalize(rel); return mix(mix(skyCol(normalize(vec3(d.x,max(d.y,-.015)+.012,d.z))),uSk,uVe.w)*(1.-T),S,exp(-uVe.x*odInt(0.,rel.y,length(rel),uVe.y))); } // S: light of a cloud that lets T through
+\`;
+const FS_CLOUD = L =>`],
+  ['layout(location=1) out vec4 oD; uniform sampler2D uDepth;', 'layout(location=1) out vec4 oD; ` + GL_VEIL + `uniform sampler2D uDepth;'],
+  ['rel+vec3(0.,dot(rel.xz,rel.xz)/12742e3,0.),A)*(1.-T); float fd=', 'rel+vec3(0.,dot(rel.xz,rel.xz)/12742e3,0.),A)*(1.-T); S=veil(S,T,rel); float fd='],
+  ['uniform vec4 uVe; uniform vec3 uSk; in vec2 vUV;', '` + GL_VEIL + `in vec2 vUV;'],
+  ['return vec4(S*A+skyCol(normalize(vec3(d.x,max(d.y,0.)+.01,d.z)))*(1.-A)*(1.-T),T); }\nuniform', 'return vec4(veil(S*A+skyCol(normalize(vec3(d.x,max(d.y,0.)+.01,d.z)))*(1.-A)*(1.-T),T,r),T); }\nuniform']);
 require('./patches_guns.js')(R, module.exports.programs);
 require('./patches_weather.js')(R); // after everything that asks for the clouds
 module.exports.programs.push(['terrR', 'VS_TERR_R', 'FS_TERR_R'], ['surfR', 'VS_FULL', 'FS_SURF_R'], ['treeR', 'VS_TREE_R', 'FS_TREE'], ['treeDR', 'VS_TREE_R', 'FS_TREED'], ['skyR', 'VS_FULL', 'FS_SKY_R'], ['clip', 'VS_CLIP', 'FS_CLIP']); // these six have to stay the last ones: they are only compiled when a server with a map is used
