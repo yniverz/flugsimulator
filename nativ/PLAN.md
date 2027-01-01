@@ -900,7 +900,7 @@ The user noticed that warnings in the cockpit became quieter when the engines go
 **Speed** (M4 Max, 1600 x 1000, high, nine views, three runs each in turn with the version before, median): six views the same or up to 0.5 ms faster, rain +0.3 ms (6.6 -> 6.9), edge of a front from above +0.4 ms (3.7 -> 4.1), below a thick front +1.1 ms (6.8 -> 7.9). Not measured: other graphics cards, browsers.
 **Memory of the graphics card:** about 100 MB more.
 
-**Simplified:** one top and one base for each place and layer, so no overhangs larger than what the noise makes. Heaps do not grow and vanish, they travel with the wind. A gap or an edge can be some kilometres away from where it is in reality. The edge of a very thick sheet can still show faint vertical lines from below.
+**Simplified:** one top and one base for each place and layer, so no overhangs larger than what the noise makes.  A gap or an edge can be some kilometres away from where it is in reality. The edge of a very thick sheet can still show faint vertical lines from below.
 
 ### Thunderstorms (2027-01-01)
 
@@ -914,4 +914,12 @@ Model: the photo of a cumulonimbus over Africa from the space station (NASA Eart
 - **Menu:** lightning comes out of a tower, turbulence and heavy rain are where the storm is (`skyAt`, `rainAt`, `lightning`). Flight into one: up to 11 m/s rising, 6 m/s of turbulence.
 - **Speed** (M4 Max, 1600 x 1000, high, before -> now): menu from the ground 7.6 -> 8.2 ms, from 9 km 5.9 -> 5.7, invented summer storm 6.4 -> 7.4, below it in the rain 7.8 -> 10.1.
 
-**Not tested with real data:** there was no thunderstorm in Germany on this day; the pictures of the map come from an invented message `V`. **Simplified:** storms do not grow, rain away or split. Close to the ground the foot of a tower can look like a column. With the menu storm the sky keeps its grey light everywhere, also in gaps and above the clouds.
+**Not tested with real data:** there was no thunderstorm in Germany on this day; the pictures of the map come from an invented message `V`. **Simplified:** storms do not split. Close to the ground the foot of a tower can look like a column.
+
+### Clouds live (2027-01-01)
+
+- **Life** (`life()` in `tools/patches_clouds.js`): everything comes, grows and fades, then something else begins in its cell. Groups 25 to 43 minutes, single domes 7 to 18, towers on a storm 22, storms of the menu 90 (`menuStorm`). NASA gives 5 to 40 minutes for fair weather clouds. The storms of the real weather follow radar and model. Young domes come from below, and the noise wells up with 0.9 m/s.
+- A new map every 1.6 s, still in slices. From one to the next the picture changes by 1.55 of 255 on average (fair weather, standing camera); the same moment drawn twice differs by 1.32. The regions are only worked out again when the weather changes.
+- **The same clouds for all players:** until now every game counted the way of the wind from its own start, so nobody saw the clouds of the others. Message `X` of the server (after every `Q`): its time, way of the wind to the east and south, clock of the clouds. Games older than this ignore it, newer ones on an older server go on by themselves. Two games on one server: less than 1 m off; the clock fades in, at the start up to 60 s off for about half a minute.
+- **Sky at the camera** (`envCam`, `skyTick`): overcast, rain and thunderstorm of the menu made the sky grey everywhere, also above the clouds. Now 40 places within 9 km say how much of it is covered above the camera.
+- `--shot ... ct=600`: the clouds ten minutes later.
