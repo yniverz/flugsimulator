@@ -420,7 +420,7 @@ The user asked for a Eurofighter of the current generation and for what was miss
 
 Sources: Wikipedia (Eurofighter Typhoon after Jane's, Brassey's and others; Eurojet EJ200 after the Rolls-Royce data sheet): 15.96 x 10.95 x 5.28 m, 51.2 m2, 53 degrees, 11,000 / 16,000 / 23,500 kg, 4,500 kg of fuel, 2 x 60 / 90 kN, 21 to 23 and 47 to 49 g/kNs, Mach 2.0 (design; the Austrian army names 2,495 km/h), 1,530 km/h at sea level, Mach 1.5 without reheat, 315 m/s, +9/-3 g, less than 8 s from brakes off to lift-off; skybrary: 300 m take-off run, 700 m for landing. `build/perf ef2000` compares 10 of them.
 Estimates: outline (drawings were not reachable from here), inertia, drag polar, stall and approach speeds (140 kt at 13.5 t), roll rate, gear limit 290 kt, size of the parachute, autobrake (a help of the game). The flight without reheat is fitted to the maker's Mach 1.5; an evaluation in Singapore measured 1.21 with weapons.
-Not modelled: missiles (dummies; the gun came later, section 29), radar, helmet display, arrester hook, refuelling, low speed recovery on its own, fuel tanks outside.
+Not modelled: missiles (dummies; the gun came later, section 30), radar, helmet display, arrester hook, refuelling, low speed recovery on its own, fuel tanks outside.
 Tests: `--regplane 5`, `--shot x.bmp jet=5 ab=1 n1=100 alpha= sb= rev=1`.
 
 ## 17. The real world (user's wish, 2026-12-26)
@@ -444,7 +444,7 @@ Offline and on servers without a map nothing changes: the invented world, made b
 
 **Protocol:** no new version. The game adds `karte1` to its greeting, the server adds id, name, credits and "can search places" to message `I`. `T`: planes of the computer nearby. `O`: search for a place and its answer. Older games are refused by servers with a map, with an explanation.
 
-**Planes of the computer:** `server/flights.js`, not `airtraffic.cpp`: that one knows only three airports and their fixed taxiways. Stand, push-back, taxi, take-off, route, approach, back to a stand; one plane at a time on a runway, 85 s or more between two landings. Nobody stays for ever here either (`job`): jets leave the map after one or two landings, light planes go into the hangar after a few flights or leave the map when its edge is closer than 60 km, flying schools fly circuits at the smaller airfields, one school at each. After the start of the server new jets come from outside, light planes from a stand with no player within 3 km. There is no tower for slots over the real world yet.
+**Planes of the computer:** `server/flights.js`, not `airtraffic.cpp`: that one knows only three airports and their fixed taxiways. Stand, push-back, taxi, take-off, route, approach, back to a stand; one plane at a time on a runway, 85 s or more between two landings. Nobody stays for ever here either (`job`): jets leave the map after one or two landings, light planes go into the hangar after a few flights or leave the map when its edge is closer than 60 km, flying schools fly circuits at the smaller airfields, one school at each. After the start of the server new jets come from outside, light planes from a stand with no player within 3 km. Times on the runways, for players too: `server/tower.js`, see section 29.
 
 **Who gets how much traffic (user's wish, 2026-12-26):** `server/busy.js`, real movements by ICAO code; `pull` and `choose` in `flights.js` share the planes out by it. Before, only small, medium and large counted: Frankfurt had 1 jet movement in 1.5 hours, Ramstein 7. Now about 20 an hour at Frankfurt with traffic 2 or 3 (in reality 52 on average), a fifth to a quarter of all. The 747 goes by the square of the number, so mostly to the hubs. Military airfields get no airliners. Within 25 km of a player four times as much and a little extra, within 70 km twice. Nobody flies to an airfield without a free stand of the right size; before, such planes vanished on the runway. Jets stay 20 to 70 minutes and are not counted while they are parked, so there are more planes in all (about 210 instead of 155 with traffic 3). `RULES`: Frankfurt never lands on 18/36 and only starts on 18. Runways are not used from both ends at once. In a queue only those who wait for each other in a circle may pass, as in `airtraffic.cpp`.
 
@@ -686,7 +686,29 @@ The places were measured from the meshes: section through each seat beside the e
 
 *Not modelled:* they do not move (stick, head, breathing). Parked airliners have a crew as well, because a type has one flight deck for all.
 
-## 29. Guns (user's wish, 2026-12-31)
+## 29. Tower over the real world (user's wish, 2026-12-31)
+
+The invented world had it alone and on servers (`AirTraffic::tower`), the real one did not: its planes are flown by `server/flights.js`, which knew only distances between two landings.
+
+| File | |
+|---|---|
+| `server/tower.js` | order at an airfield (`order`, `place`), slots of the players (`request`, `serve`), what the planes of the computer have to ask (`held`, `given`, `apart`, `behind`), message `Z` |
+| `core/tower.cpp` | choice of the airfield, wish to the server, answers, German texts. The lists are the same as in the invented world (`air->board`, `air->slots`), but `atcAp`, `ask.ap` and `RwyMove::ap` count through `RealWorld::fields` |
+| `server/tools/test_tower.js` | eight players who fly in and roll out, on made-up airfields (also on GitHub) or on a map |
+
+**Protocol:** no new version. `Z` in both directions as text, fields in the comments of `tower.js`. The byte behind the own state is 0 over the real world. Older servers do not answer; the game says so after 8 s.
+
+- `gap(a, b)` is the only place with distances. Two kinds of relation between runways (`related`): 2 the same or crossing, everything counts; 1 parallel and closer than 760 m, only the wake counts. `slotFor` in `flights.js` uses it too, so the planes of the computer now also keep 2 minutes behind a 747.
+- Sources: wake categories and times for landing as in the English Wikipedia (which gives ICAO Doc 4444), read in December 2026. **From memory, not looked up:** 2 minutes for take-offs, the 760 m, 1.5 minutes for heavy behind heavy at take-off. Runway occupancy (65 to 85 s) as before in `flights.js`.
+- On final approach the place in the air counts, not the time agreed on. A start that is ready and has to wait never loses its slot. `ends` remembers the direction (`dir`) while the wind is weak; before, light planes and jets could get opposite directions in a calm.
+- A plane of the computer goes around when a player is less than 35 s in front (`behind`), a player when the runway is not free 14 s before it.
+- The runway a player needs is guessed from the weight (`towerSend`).
+- Jams that only long runs with several `SEED`s showed, all of them fixed: "line up" has to stand until it is taken back (otherwise the crossing runway is given away meanwhile); a plane of the computer that waits for its runway while it stands on a crossing one goes first; `jammed` also knows planes that wait for a runway on which the other one stands; starts go in the order in which they were due (`due`), otherwise somebody who is not served at once goes to the end of the queue again and again.
+- Results: on the map `muenchen` 3 hours with 8 players: about 50 movements of players among 440, 0 to 3 sent around, nobody too close; 20 players at Munich alone: 70 in two hours, nobody waited more than 15 minutes longer than told. Planes of the computer without players: go-arounds 19 in two hours before, 21 now (mean of four runs), most of them at Starnberg-Landstetten.
+- In the game: `--real` with `atc=<s>` (and `wind=`) in the file of views writes down what the tower says.
+- *Not there:* taxi routes, vectors and heights from approach control, departure routes, spoken radio, night closures, slots of Eurocontrol with their window of 15 minutes.
+
+## 30. Guns (user's wish, 2026-12-31)
 
 The user wants to shoot as in real fighters, as realistic as possible in look, smoke and sound, and so that later planes only need numbers. Armed are the planes that really are: Eurofighter and Me 262.
 

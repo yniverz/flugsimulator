@@ -121,7 +121,7 @@ Every plane is a readable text file, see [`nativ/flugzeuge/`](nativ/flugzeuge/) 
 | Shift + 4 | camera on the closest tower |
 | Click, Tab, X | from outside: look at another plane, next plane, back to your own |
 | L, Tab, C, 0 | while watching without a plane: list on and off, next plane, cameras, free camera |
-| Enter, Shift + Enter | tower: who lands and starts when; ask for your own slot or give it back |
+| Enter, Shift + Enter | tower: who lands and starts when; ask for your own slot or give it back. On servers with the real world also at every airfield there, see [server/README.md](server/README.md#the-tower) |
 | Y, Shift + Y | name tags; way of the computer's plane you are watching |
 | N | map: small and following the plane, large, off |
 | P, R, Esc | parking brake, restart, pause with settings (weather, time, traffic, graphics) and the way back to the menu |

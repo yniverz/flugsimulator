@@ -36,7 +36,7 @@ jobs:
           make perf && build/perf
           make guns && build/guns
           make route && printf "0\n1\n2\n5\n6\n" | xargs -P4 -n1 build/route
-          make server-check && node ../server/tools/test_traffic.js 12 && node ../server/tools/test_radar.js && node ../server/tools/test_live.js && node ../server/tools/test_update.js
+          make server-check && node ../server/tools/test_traffic.js 12 && node ../server/tools/test_tower.js 6 && node ../server/tools/test_radar.js && node ../server/tools/test_live.js && node ../server/tools/test_update.js
           build/linux/flugsimulator --load flugzeuge/*.flugzeug
           mkdir out && cp build/linux/flugsimulator out/Flugsimulator-Linux && cp build/win/Flugsimulator.exe out/
         working-directory: nativ
