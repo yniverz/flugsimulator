@@ -357,4 +357,4 @@ const FS_CLOUD = L =>`],
 require('./patches_guns.js')(R, module.exports.programs);
 require('./patches_weather.js')(R); // after everything that asks for the clouds
 require('./patches_clouds.js')(R, module.exports.programs); // after the weather: it changes its formulas
-module.exports.programs.push(['terrR', 'VS_TERR_R', 'FS_TERR_R'], ['surfR', 'VS_FULL', 'FS_SURF_R'], ['treeR', 'VS_TREE_R', 'FS_TREE'], ['treeDR', 'VS_TREE_R', 'FS_TREED'], ['skyR', 'VS_FULL', 'FS_SKY_R'], ['clip', 'VS_CLIP', 'FS_CLIP']); // these six have to stay the last ones: they are only compiled when a server with a map is used
+module.exports.programs.push(['terrR', 'VS_TERR_R', 'FS_TERR_R'], ['surfR', 'VS_FULL', 'FS_SURF_R'], ['treeR', 'VS_TREE_R', 'FS_TREE'], ['treeDR', 'VS_TREE_R', 'FS_TREED'], ['skyR', 'VS_FULL', 'FS_SKY_R'], ['clip', 'VS_CLIP', 'FS_CLIP'], ['clos', 'VS_FULL', 'FS_CLOS']); // these seven have to stay the last ones: they are only compiled when a server with a map is used
