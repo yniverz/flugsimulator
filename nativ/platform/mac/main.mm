@@ -18,7 +18,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <vector>
-View view; static NSWindow *win; static NSOpenGLContext *ctx; static bool quit = false; static int curKind = 0;
+View view; static NSWindow *win; static NSOpenGLContext *ctx; static bool quit = false; static int curKind = 0; static bool held = false, jump = false;
 
 // macOS virtual key codes -> browser e.code
 static const char *codeOf(unsigned short k) {
@@ -36,7 +36,7 @@ static bool readPlane(NSURL *u, PlatFile &f) { NSNumber *n; [u getResourceValue:
 - (BOOL)isOpaque { return YES; }
 - (BOOL)acceptsFirstMouse:(NSEvent *)e { return YES; }
 - (void)send:(Event::Kind)k ev:(NSEvent *)n { Event e{k}; mods(e, n.modifierFlags); NSPoint p = [self convertPoint:n.locationInWindow fromView:nil]; e.x = p.x; e.y = self.bounds.size.height - p.y; e.t = n.timestamp; static double lx, ly; // the position has fractions of a point, deltaX is rounded to whole ones; at the edge of the screen only deltaX goes on
-  auto part = [](double pos, double sys) { return std::fabs(pos) < std::fabs(sys) - 1.5 ? sys : pos; }; if (k == Event::MouseMove) { e.dx = part(e.x - lx, n.deltaX); e.dy = part(e.y - ly, n.deltaY); } lx = e.x; ly = e.y; if (k != Event::MouseMove) e.button = n.buttonNumber == 1 ? 2 : n.buttonNumber == 2 ? 1 : (int)n.buttonNumber; appEvent(e); }
+  auto part = [](double pos, double sys) { return std::fabs(pos) < std::fabs(sys) - 1.5 ? sys : pos; }; if (k == Event::MouseMove) { if (held && jump) { jump = false; return; } /* still counts the way to the middle */ e.dx = held ? n.deltaX : part(e.x - lx, n.deltaX); e.dy = held ? n.deltaY : part(e.y - ly, n.deltaY); } lx = e.x; ly = e.y; if (k != Event::MouseMove) e.button = n.buttonNumber == 1 ? 2 : n.buttonNumber == 2 ? 1 : (int)n.buttonNumber; appEvent(e); }
 - (void)mouseDown:(NSEvent *)e { [self send:Event::MouseDown ev:e]; } - (void)rightMouseDown:(NSEvent *)e { [self send:Event::MouseDown ev:e]; } - (void)otherMouseDown:(NSEvent *)e { [self send:Event::MouseDown ev:e]; }
 - (void)mouseUp:(NSEvent *)e { [self send:Event::MouseUp ev:e]; } - (void)rightMouseUp:(NSEvent *)e { [self send:Event::MouseUp ev:e]; } - (void)otherMouseUp:(NSEvent *)e { [self send:Event::MouseUp ev:e]; }
 - (void)mouseMoved:(NSEvent *)e { [self send:Event::MouseMove ev:e]; } - (void)mouseDragged:(NSEvent *)e { [self send:Event::MouseMove ev:e]; } - (void)rightMouseDragged:(NSEvent *)e { [self send:Event::MouseMove ev:e]; } - (void)otherMouseDragged:(NSEvent *)e { [self send:Event::MouseMove ev:e]; }
@@ -95,6 +95,10 @@ void platFatal(const char *m) { platLog(m); if (!appHeadless) @autoreleasepool {
 bool platIsFullscreen() { return win.styleMask & NSWindowStyleMaskFullScreen; }
 void platFullscreen(bool on) { if (on != platIsFullscreen()) [win toggleFullScreen:nil]; }
 void platCursor(int k) { if (k == curKind || !win) return; if (curKind == 2) [NSCursor unhide]; if (k == 2) [NSCursor hide]; curKind = k; [win invalidateCursorRectsForView:win.contentView]; }
+static void pointerTo(double x, double y) { NSView *v = win.contentView; const NSPoint p = [win convertPointToScreen:[v convertPoint:NSMakePoint(x, v.bounds.size.height - y) toView:nil]]; CGWarpMouseCursorPosition(CGPointMake(p.x, NSScreen.screens[0].frame.size.height - p.y)); }
+bool platHold(bool on, double x, double y) { // the pointer stands still in the middle of the window, only its deltaX and deltaY go on
+  if (!win || on == held) return win != nil; if (on && !win.isKeyWindow) return false; held = on; if (on) { const NSSize s = win.contentView.bounds.size; pointerTo(s.width / 2, s.height / 2); jump = true; [NSCursor hide]; } else { pointerTo(x, y); [NSCursor unhide]; } CGAssociateMouseAndMouseCursorPosition(!on); return true;
+}
 void platTitle(const char *t) { win.title = @(t); }
 static NSString *dir() { return [NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, YES)[0] stringByAppendingPathComponent:@"Flugsimulator"]; }
 std::string platLoad(const char *n) { @autoreleasepool { NSData *d = [NSData dataWithContentsOfFile:[dir() stringByAppendingPathComponent:@(n)]]; return d ? std::string((const char *)d.bytes, d.length) : std::string(); } }

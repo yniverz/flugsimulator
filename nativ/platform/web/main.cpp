@@ -56,6 +56,13 @@ bool platIsFullscreen() { EmscriptenFullscreenChangeEvent e; return emscripten_g
 void platFullscreen(bool on) { if (on) emscripten_request_fullscreen("html", false); else emscripten_exit_fullscreen(); }
 EM_JS(void, jsCursor, (int k), { Module.canvas.style.cursor = ["", 'pointer', 'none', 'move'][k]; });
 void platCursor(int k) { static int cur = 0; if (k != cur) jsCursor(cur = k); }
+// The browser gives the mouse only after a click or a key, and takes it back with Esc, which the page then does not get to see
+static bool held = false, escDn = false, later = false; static double escT = -9;
+EM_JS(void, jsHold, (int on), { if (!on) { if (document.pointerLockElement) document.exitPointerLock(); return; } const c = Module.canvas, no = () => Module.ccall('webFreed', null, ['number'], [0]); if (!c.requestPointerLock) return void setTimeout(no); const p = c.requestPointerLock(); if (p && p.catch) p.catch(() => {}); /* pointerlockerror follows */ });
+bool platHold(bool on, double, double) { if (on != held) { held = on; later = on && escDn; /* going on with Esc: letting go of the key would free the mouse again */ if (!later) jsHold(on); } return true; }
+extern "C" EMSCRIPTEN_KEEPALIVE void webFreed(int taken) { // refused or taken away
+  if (!held) return; held = false; appEvent({Event::Blur}); if (taken) emscripten_async_call([](void *) { if (view.focused && !escDn && platNow() - escT > .4) { Event e{Event::KeyDown}; e.code = "Escape"; appEvent(e); e.kind = Event::KeyUp; appEvent(e); } }, nullptr, 60); // another window in front: no pause
+}
 void platTitle(const char *t) { emscripten_set_window_title(t); }
 std::string platClipboard() { return {}; } // the browser hands over the text by itself, see webText
 
@@ -122,13 +129,13 @@ void platGet(const char *, size_t) {} int platGetPoll(std::string &, std::string
 static double lx, ly; static bool pressed = false; // a button that went down on the picture
 static bool shortcut(const EmscriptenKeyboardEvent *k) { return k->metaKey || (k->ctrlKey && !k->altKey); } // Ctrl + Alt is AltGr on Windows
 static EM_BOOL onKey(int type, const EmscriptenKeyboardEvent *k, void *) {
-  jsWake(); const bool dn = type == EMSCRIPTEN_EVENT_KEYDOWN; Event e{dn ? Event::KeyDown : Event::KeyUp}; e.code = k->code; e.repeat = k->repeat; e.shift = k->shiftKey; e.ctrl = k->ctrlKey; e.alt = k->altKey; e.meta = k->metaKey; appEvent(e);
+  jsWake(); const bool dn = type == EMSCRIPTEN_EVENT_KEYDOWN; Event e{dn ? Event::KeyDown : Event::KeyUp}; e.code = k->code; if (!strcmp(k->code, "Escape")) { escDn = dn; if (dn) escT = platNow(); else if (later) { later = false; if (held) jsHold(1); } } e.repeat = k->repeat; e.shift = k->shiftKey; e.ctrl = k->ctrlKey; e.alt = k->altKey; e.meta = k->metaKey; appEvent(e);
   if (shortcut(k) || (k->code[0] == 'F' && k->code[1] >= '1' && k->code[1] <= '9')) return false; // reload, full screen, copy and paste stay with the browser
   if (dn) { const char *q = k->key; if (*q) { utf8(q); if (!*q) { Event t{Event::Text}; t.text = k->key; appEvent(t); } } } return true;
 }
 static EM_BOOL onMouse(int type, const EmscriptenMouseEvent *m, void *) {
   const bool dn = type == EMSCRIPTEN_EVENT_MOUSEDOWN; if (type != EMSCRIPTEN_EVENT_MOUSEMOVE) { if (dn) pressed = true; else if (!pressed) return false; else pressed = false; jsWake(); }
-  Event e{dn ? Event::MouseDown : type == EMSCRIPTEN_EVENT_MOUSEUP ? Event::MouseUp : Event::MouseMove}; e.shift = m->shiftKey; e.ctrl = m->ctrlKey; e.alt = m->altKey; e.meta = m->metaKey; e.button = m->button; if (m->button > 2) return false; e.x = m->clientX; e.y = m->clientY; e.t = platNow(); if (e.kind == Event::MouseMove) { e.dx = e.x - lx; e.dy = e.y - ly; } lx = e.x; ly = e.y; appEvent(e); return true;
+  Event e{dn ? Event::MouseDown : type == EMSCRIPTEN_EVENT_MOUSEUP ? Event::MouseUp : Event::MouseMove}; e.shift = m->shiftKey; e.ctrl = m->ctrlKey; e.alt = m->altKey; e.meta = m->metaKey; e.button = m->button; if (m->button > 2) return false; e.x = m->clientX; e.y = m->clientY; e.t = platNow(); if (e.kind == Event::MouseMove) { e.dx = held ? m->movementX : e.x - lx; e.dy = held ? m->movementY : e.y - ly; } lx = e.x; ly = e.y; appEvent(e); return true;
 }
 static EM_BOOL onWheel(int, const EmscriptenWheelEvent *w, void *) { const double k = w->deltaMode == DOM_DELTA_PIXEL ? 1 : w->deltaMode == DOM_DELTA_LINE ? 33 : 400; Event e{Event::Wheel}; const auto &m = w->mouse; e.shift = m.shiftKey; e.ctrl = m.ctrlKey; e.x = m.clientX; e.y = m.clientY; e.dx = w->deltaX * k; e.dy = w->deltaY * k; e.up = -e.dy; appEvent(e); return true; }
 extern "C" EMSCRIPTEN_KEEPALIVE void webText(const char *s) { Event t{Event::Text}; t.text = s; appEvent(t); }
@@ -146,7 +153,8 @@ extern "C" EMSCRIPTEN_KEEPALIVE int webMain(const char *args) {
   if (!emscripten_webgl_enable_extension(c, "OES_texture_float_linear")) glFloatLinear = GL_R16F; emscripten_webgl_enable_extension(c, "EXT_float_blend"); emscripten_webgl_enable_extension(c, "EXT_texture_filter_anisotropic"); emscripten_webgl_enable_extension(c, "KHR_parallel_shader_compile"); measure();
   if (appHeadless) { appInit(); return appExit; }
   auto *W = EMSCRIPTEN_EVENT_TARGET_WINDOW; emscripten_set_keydown_callback(W, nullptr, true, onKey); emscripten_set_keyup_callback(W, nullptr, true, onKey); emscripten_set_mousedown_callback("#canvas", nullptr, true, onMouse); emscripten_set_mouseup_callback(W, nullptr, true, onMouse); emscripten_set_mousemove_callback(W, nullptr, true, onMouse); emscripten_set_wheel_callback("#canvas", nullptr, true, onWheel);
-  emscripten_set_blur_callback(W, nullptr, true, [](int, const EmscriptenFocusEvent *, void *) -> EM_BOOL { view.focused = false; appEvent({Event::Blur}); return false; }); emscripten_set_focus_callback(W, nullptr, true, [](int, const EmscriptenFocusEvent *, void *) -> EM_BOOL { view.focused = true; return false; });
+  emscripten_set_blur_callback(W, nullptr, true, [](int, const EmscriptenFocusEvent *, void *) -> EM_BOOL { view.focused = escDn = later = false; appEvent({Event::Blur}); return false; }); emscripten_set_focus_callback(W, nullptr, true, [](int, const EmscriptenFocusEvent *, void *) -> EM_BOOL { view.focused = true; return false; });
+  emscripten_set_pointerlockchange_callback(EMSCRIPTEN_EVENT_TARGET_DOCUMENT, nullptr, true, [](int, const EmscriptenPointerlockChangeEvent *p, void *) -> EM_BOOL { if (!p->isActive) webFreed(1); else if (!held) jsHold(0); return false; }); emscripten_set_pointerlockerror_callback(EMSCRIPTEN_EVENT_TARGET_DOCUMENT, nullptr, true, [](int, const void *, void *) -> EM_BOOL { webFreed(0); return false; });
   emscripten_set_visibilitychange_callback(nullptr, true, [](int, const EmscriptenVisibilityChangeEvent *v, void *) -> EM_BOOL { if (v->hidden) { appEvent({Event::Hide}); jsMute(); } else jsWake(); return false; });
   emscripten_set_beforeunload_callback(nullptr, [](int, const void *, void *) -> const char * { return appFlying() ? "Der Flug geht verloren." : nullptr; }); // W is thrust, and Ctrl + W closes the page
   emscripten_set_webglcontextlost_callback("#canvas", nullptr, true, [](int, const void *, void *) -> EM_BOOL { emscripten_cancel_main_loop(); jsFatal("Die Grafikkarte wurde zurückgesetzt. Bitte die Seite neu laden."); return true; });

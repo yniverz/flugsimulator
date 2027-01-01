@@ -20,6 +20,7 @@ void platQuit();
 void platLog(const char *msg);
 void platFullscreen(bool on); bool platIsFullscreen();
 void platCursor(int kind);              // 0 arrow, 1 hand, 2 hidden, 3 grab
+bool platHold(bool on, double x, double y); // true: the pointer is hidden and cannot leave the window, MouseMove then only counts with dx and dy. false: it is free again, where the system allows it at this place of the window. Returns false if the system refuses; takes it away later: Blur
 void platTitle(const char *t);
 std::string platLoad(const char *name); void platSave(const char *name, const std::string &data); void platDelete(const char *name); /* a file of its own in the folder of the settings */
 struct PlatFile { std::string name, text; }; std::vector<PlatFile> platPlanes(); /* plane files in the folder of the settings and next to the program */ bool platPick(PlatFile &f); /* asks for a plane file */ std::string platExport(const std::vector<PlatFile> &f); /* asks for a folder, returns what happened */

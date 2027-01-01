@@ -220,12 +220,21 @@ static std::string snap;
 void appJoin() { if (G) G->netStart(); }
 bool appLoads() { return G && G->loadDue; }
 void appLoad() { if (!appLoads()) return; G->build(progress); if (G->built) G->go(); }
+static bool away = false; // the system has the pointer, a click in the window brings it back
+static void give(const Event &e) { if (!ui.event(e)) G->event(e); }
+static void holdMouse() { // steering with the mouse holds the pointer in the window. The game then moves a pointer of its own, so everything that can be clicked still works
+  if (!G->holds()) away = false; if (!view.focused) away = true; const bool on = G->holds() && !away; if (on == G->held) return; const double x = G->ptr[0] * view.w / view.scale, y = G->ptr[1] * view.h / view.scale;
+  if (!platHold(on, x, y)) { away = true; return; } G->held = on; if (on) { Event e{Event::MouseMove}; e.x = x; e.y = y; give(e); }
+}
 bool appFrame() {
-  if (!G || flying || reg) return true; if (G->state == Game::Load) return false; if (G->loadDue) { if (WEB) return false; appLoad(); } ui.g = G;
+  if (!G || flying || reg) return true; if (G->state == Game::Load) return false; holdMouse(); if (G->loadDue) { if (WEB) return false; appLoad(); } ui.g = G;
   if (G->state == Game::Menu) { const double t = platNow(); G->frame(t); if (G->state == Game::Menu && !G->loadDue && !ui.stale(t) && snap.empty()) { platSleep(.012); return false; } ui.draw(t); } /* the menu is drawn only when something has changed */
   else { if (!G->pace()) return false; const double t = platNow(); G->frame(t); ui.draw(t); } if (!snap.empty()) { glBindFramebuffer(GL_FRAMEBUFFER, 0); writeBmp(snap, view.w, view.h); snap.clear(); } return true;
 }
 bool appFlying() { return G && (G->state == Game::Fly || (G->state == Game::Pause && G->resumeOn)); }
 void appShot(const char *p) { snap = p; if (G->snd.s) platLog(fmt("sound running for %.1f s", G->snd.seconds()).c_str()); } // stores the next picture of the window (test script)
 void appDrop(const PlatFile &f) { ui.wake(); if (G && G->state != Game::Load) G->importPlane(f.text, f.name, true); }
-void appEvent(const Event &e) { if (!G || G->state == Game::Load) return; ui.wake(); if (e.kind == Event::Hide) return G->pause(true); if (!ui.event(e)) G->event(e); }
+void appEvent(const Event &e) { if (!G || G->state == Game::Load) return; ui.wake(); if (e.kind == Event::Hide) { G->pause(true); return holdMouse(); }
+  Event q = e; if (e.kind == Event::MouseDown || e.kind == Event::MouseUp || e.kind == Event::MouseMove || e.kind == Event::Wheel) { const double w = view.w / view.scale, h = view.h / view.scale; if (e.kind == Event::MouseDown) away = false; if (G->held) { if (e.kind == Event::MouseMove && !G->turning()) { /* turning the camera leaves it where it is */ G->ptr[0] = clamp(G->ptr[0] + e.dx / w, 0, 1); G->ptr[1] = clamp(G->ptr[1] + e.dy / h, 0, 1); } q.x = G->ptr[0] * w; q.y = G->ptr[1] * h; } else if (G->holds()) { G->ptr[0] = clamp(e.x / w, 0, 1); G->ptr[1] = clamp(e.y / h, 0, 1); } }
+  give(q); if (e.kind == Event::Blur) { if (G->holds()) away = true; } holdMouse();
+}

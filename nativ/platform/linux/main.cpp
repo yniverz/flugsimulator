@@ -31,7 +31,7 @@
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
-View view; static Display *dpy; static Window win; static GLXContext ctx; static Atom aDel, aState, aFull; static bool quit = false; static int curKind = 0; static Cursor curs[4];
+View view; static Display *dpy; static Window win; static GLXContext ctx; static Atom aDel, aState, aFull; static bool quit = false; static int curKind = 0; static Cursor curs[4]; static bool held = false; static int midX, midY; static double lx, ly;
 
 // evdev key codes (X11 adds 8) -> browser e.code: the place of the key counts, not the letter on it
 static const char *codeOf(unsigned k) {
@@ -47,12 +47,13 @@ static const char *codeOf(unsigned k) {
 double platNow() { static double t0 = -1; timespec t; clock_gettime(CLOCK_MONOTONIC, &t); const double v = double(t.tv_sec) + t.tv_nsec * 1e-9; if (t0 < 0) t0 = v; return v - t0; }
 void platSleep(double s) { if (s <= 0) return; timespec t{time_t(s), long(std::fmod(s, 1) * 1e9)}; nanosleep(&t, nullptr); }
 static void mods(Event &e, unsigned s) { e.shift = s & ShiftMask; e.ctrl = s & ControlMask; e.meta = s & Mod4Mask; e.alt = s & Mod1Mask; }
+static void middle() { midX = view.w / 2; midY = view.h / 2; XWarpPointer(dpy, None, win, 0, 0, 0, 0, midX, midY); } // room for the next movement
 static void pump() {
-  static double lx, ly; static bool down[256]; const double k = view.scale; while (!quit && XPending(dpy)) { XEvent x; XNextEvent(dpy, &x); switch (x.type) {
+  static bool down[256]; const double k = view.scale; while (!quit && XPending(dpy)) { XEvent x; XNextEvent(dpy, &x); switch (x.type) {
     case KeyPress: { Event e{Event::KeyDown}; mods(e, x.xkey.state); const unsigned c = x.xkey.keycode & 255; e.code = codeOf(c); e.repeat = down[c]; down[c] = true; if (!strcmp(e.code, "F11")) { if (!e.repeat) platFullscreen(!platIsFullscreen()); break; } appEvent(e); char b[16]; KeySym y = 0; XLookupString(&x.xkey, b, sizeof b, &y, nullptr); uint32_t q = (y >= 32 && y < 127) || (y >= 160 && y < 256) ? uint32_t(y) : (y >> 24) == 1 ? uint32_t(y & 0xffffff) : y == 0x20ac ? 0x20ac : y >= XK_KP_0 && y <= XK_KP_9 ? uint32_t('0' + (y - XK_KP_0)) : 0; if (e.ctrl || e.alt || e.meta) q = 0; std::string t; if (q && q < 128) t += char(q); else if (q && q < 0x800) { t += char(0xC0 | q >> 6); t += char(0x80 | (q & 63)); } else if (q && q < 0x10000) { t += char(0xE0 | q >> 12); t += char(0x80 | (q >> 6 & 63)); t += char(0x80 | (q & 63)); } if (!t.empty()) { Event k{Event::Text}; k.text = t.c_str(); appEvent(k); } break; }
     case KeyRelease: { Event e{Event::KeyUp}; mods(e, x.xkey.state); const unsigned c = x.xkey.keycode & 255; down[c] = false; e.code = codeOf(c); appEvent(e); break; }
     case ButtonPress: case ButtonRelease: { const unsigned b = x.xbutton.button; const bool dn = x.type == ButtonPress; Event e{dn ? Event::MouseDown : Event::MouseUp}; mods(e, x.xbutton.state); e.x = x.xbutton.x / k; e.y = x.xbutton.y / k; e.t = x.xbutton.time / 1000.; if (b >= 4 && b <= 7) { if (!dn) break; e.kind = Event::Wheel; e.dy = b == 4 ? -40 : b == 5 ? 40 : 0; e.dx = b == 6 ? -40 : b == 7 ? 40 : 0; e.up = -e.dy; } else if (b <= 3) e.button = int(b) - 1; else break; appEvent(e); break; }
-    case MotionNotify: { Event e{Event::MouseMove}; mods(e, x.xmotion.state); e.x = x.xmotion.x / k; e.y = x.xmotion.y / k; e.t = x.xmotion.time / 1000.; e.dx = e.x - lx; e.dy = e.y - ly; lx = e.x; ly = e.y; appEvent(e); break; }
+    case MotionNotify: { if (held && x.xmotion.x == midX && x.xmotion.y == midY) { lx = midX / k; ly = midY / k; break; } /* put back there by middle() */ Event e{Event::MouseMove}; mods(e, x.xmotion.state); e.x = x.xmotion.x / k; e.y = x.xmotion.y / k; e.t = x.xmotion.time / 1000.; e.dx = e.x - lx; e.dy = e.y - ly; lx = e.x; ly = e.y; if (held && (std::abs(x.xmotion.x - midX) > view.w / 8 || std::abs(x.xmotion.y - midY) > view.h / 8)) middle(); appEvent(e); break; }
     case ConfigureNotify: if (x.xconfigure.width != view.w || x.xconfigure.height != view.h) { view.w = std::max(1, x.xconfigure.width); view.h = std::max(1, x.xconfigure.height); appEvent({Event::Resize}); } break;
     case Expose: appEvent({Event::Resize}); break; /* the menu draws only when something has changed */ case FocusIn: view.focused = true; break; case FocusOut: view.focused = false; memset(down, 0, sizeof down); appEvent({Event::Blur}); break; case UnmapNotify: appEvent({Event::Hide}); break; case MappingNotify: XRefreshKeyboardMapping(&x.xmapping); break; case ClientMessage: if (Atom(x.xclient.data.l[0]) == aDel) quit = true; break;
   } }
@@ -66,7 +67,12 @@ void platLog(const char *m) { fprintf(stdout, "%s\n", m); fflush(stdout); }
 void platFatal(const char *m) { platLog(m); exit(1); }
 bool platIsFullscreen() { if (!win) return false; Atom t; int f; unsigned long n = 0, r; unsigned char *d = nullptr; bool on = false; if (!XGetWindowProperty(dpy, win, aState, 0, 64, False, XA_ATOM, &t, &f, &n, &r, &d) && d) { for (unsigned long i = 0; i < n; i++) on |= ((Atom *)d)[i] == aFull; XFree(d); } return on; }
 void platFullscreen(bool on) { if (!win || on == platIsFullscreen()) return; XEvent e{}; e.xclient.type = ClientMessage; e.xclient.window = win; e.xclient.message_type = aState; e.xclient.format = 32; e.xclient.data.l[0] = on; e.xclient.data.l[1] = long(aFull); e.xclient.data.l[3] = 1; XSendEvent(dpy, DefaultRootWindow(dpy), False, SubstructureNotifyMask | SubstructureRedirectMask, &e); }
-void platCursor(int k) { if (k == curKind || !win) return; curKind = k; if (!curs[k]) { if (k == 2) { char z = 0; XColor c{}; Pixmap p = XCreateBitmapFromData(dpy, win, &z, 1, 1); curs[k] = XCreatePixmapCursor(dpy, p, p, &c, &c, 0, 0); XFreePixmap(dpy, p); } else curs[k] = XCreateFontCursor(dpy, k == 1 ? XC_hand2 : k == 3 ? XC_fleur : XC_left_ptr); } XDefineCursor(dpy, win, curs[k]); }
+static void shape(int k) { if (!curs[k]) { if (k == 2) { char z = 0; XColor c{}; Pixmap p = XCreateBitmapFromData(dpy, win, &z, 1, 1); curs[k] = XCreatePixmapCursor(dpy, p, p, &c, &c, 0, 0); XFreePixmap(dpy, p); } else curs[k] = XCreateFontCursor(dpy, k == 1 ? XC_hand2 : k == 3 ? XC_fleur : XC_left_ptr); } }
+void platCursor(int k) { if (k == curKind || !win) return; curKind = k; shape(k); XDefineCursor(dpy, win, curs[k]); }
+bool platHold(bool on, double x, double y) {
+  if (!win || on == held) return win; if (!on) { held = false; XWarpPointer(dpy, None, win, 0, 0, 0, 0, int(x * view.scale), int(y * view.scale)); XUngrabPointer(dpy, CurrentTime); XFlush(dpy); return true; }
+  shape(2); if (XGrabPointer(dpy, win, False, ButtonPressMask | ButtonReleaseMask | PointerMotionMask, GrabModeAsync, GrabModeAsync, win, curs[2], CurrentTime) != GrabSuccess) return false; middle(); XSync(dpy, False); XEvent e; while (XCheckTypedWindowEvent(dpy, win, MotionNotify, &e)) {} lx = midX / view.scale; ly = midY / view.scale; return held = true;
+}
 void platTitle(const char *t) { if (win) { XStoreName(dpy, win, t); XChangeProperty(dpy, win, XInternAtom(dpy, "_NET_WM_NAME", False), XInternAtom(dpy, "UTF8_STRING", False), 8, PropModeReplace, (const unsigned char *)t, int(strlen(t))); } }
 
 // ---------------------------------------------------------------- files: settings in ~/.config/flugsimulator, planes in Flugzeuge there and next to the program
