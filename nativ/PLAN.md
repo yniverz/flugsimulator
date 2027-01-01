@@ -876,7 +876,21 @@ The user noticed that warnings in the cockpit became quieter when the engines go
 - **Direction** (`aimAt`): the delay line has three tracks, fan or propeller, jet or exhaust, everything else. Each tap weighs them by the angle between the nose and the ear, both at the moment when the sound left the plane (`Sound::travel`, `angle`), so a plane that flies past whines first and roars afterwards. The jet moves forward with more power, is dull to the rear and bright to the front. Reverse thrust blows forward. `outside` holds for the loudest direction. Measured: angles and pitch of the jet (F-35, James et al., AIAA 2015-2375). Estimated: the curves between, the fan, propeller and exhaust, `front`.
 - **Airframe** (`Body`, `Sound::source`), only in the cockpit:
   - Shaking in g from the load of the flight model (faster than 0.3 s), plus what it does not have: runway, grass, torn-off flow, airbrakes, gear in the wind, reverse, idle of a piston engine.
-  - Loose parts knock a few times, short noisy blows without a pitch at irregular moments, a hard jolt lets many jump at once; panels creak when the load changes; a dull drumming below 62 Hz. **The first version rang at fixed pitches in steady pulses of 45 to 135 Hz: the user took it for garbled announcements.** The test of the levels now measures how much like a voice it is (before more than 90 %, now about 15 %).
+  - Shaking as in recordings from cabins: 20 to 28 soft bumps a second at irregular moments (rise some 8 ms, 10 dB down after 12 ms), nearly everything between 60 and 400 Hz, above only a weak shiver; a dull drumming below 62 Hz. **Two attempts before failed:** parts that rang at fixed pitches sounded like garbled announcements, hard short knocks up to 4 kHz like crunching.
   - Wheels over joints and lights of the runway (nose first, then the others), nose wheel coming down after the main wheels, locks and doors of the gear with hydraulics, air conditioning of airliners and fighters.
-  - In usual air (0.01 g) hardly to be heard, rough air (0.05 g) 69 dBA, storm (0.15 g) 76 dBA, hard landing 83 dBA in an A320 with 69 to 77 dBA of wind and engines. All of these are estimates, no measurement was found.
+  - In usual air (0.01 g) hardly to be heard, rough air (0.05 g) 64 dBA, storm (0.15 g) 72 dBA, hard landing 83 dBA in an A320 with 69 to 77 dBA of wind and engines. Sound and rhythm are measured, how loud it is per g is an estimate.
+- **Compared with real recordings** (Wikimedia Commons, measured in the browser, nothing of them is in the game): "Start einer Airbus A320 (Air Berlin)" by Huhu Uet, CC BY 3.0; "Schiphol, landen van een Boeing 737" and "Boeing 737, vliegen, landen, taxien" by Beeld en Geluid, CC BY-SA 3.0; "Sound inside the Copa Airlines flight during landing" by Wilfredo Rodriguez, CC0. Share of each third of an octave in dB, real and here:
+
+| | 160 | 250 | 400 | 630 | 1000 | 1600 | 2500 | 4000 | 6300 Hz |
+|---|---|---|---|---|---|---|---|---|---|
+| A320 coming, real | -25 | -24 | -15 | -11 | -8 | -9 | -3 | -13 | -22 |
+| here | -23 | -21 | -18 | -15 | -14 | -10 | -4 | -4 | -16 |
+| just past, real | -10 | -6 | -7 | -7 | -8 | -12 | -15 | -20 | -20 |
+| here | -12 | -9 | -6 | -6 | -9 | -12 | -14 | -18 | -23 |
+| cabin after touchdown, real | -5 | -6 | -14 | -22 | -30 | -36 | -39 | -42 | -45 |
+| here | -7 | -12 | -19 | -24 | -28 | -29 | -32 | -35 | -40 |
+
+  - The fan (`Fan`) is no whistle but a bundle of tones one revolution apart around that of the blades ("buzz saw", the tips are faster than sound), with a flutter of some 7 Hz; real 43 to 60 % of the power are tones, here 52 %. They vanish the moment the plane has passed. With little power a wide hiss from 1 to 6 kHz remains. The recorded A320 has 22 blades (V2500, 2200 Hz), ours 35 (CFM56, 2600 Hz), therefore the difference at 4000 Hz.
+  - The jet is higher and wider than before, quieter with less power, and the air swallows high tones with distance (`damp`).
+  - Wind in the cockpit is mostly low tones, as in the cabin of the 737. The squeal of the tyres is hardly heard through the floor.
 - **Test**: `--sound <x>levels` also prints six directions, four strengths of shaking, a landing, rolling and the gear, and fails when a plane sounds the same from everywhere.
