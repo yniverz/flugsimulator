@@ -1029,3 +1029,19 @@ Test: `--fly` with `pushlog=1` and `ice=1.1` prints speed and way for every cont
 - Thunder, crashes and fire have their levels from the distance as before. Guns are raised together with the plane that fires them.
 - **Test**: `--sound <x>levels` prints every plane from the front at 300 m, 1 km and 3 km and fails when it is too quiet at 3 km, does not grow on its way, or idles as loud as it takes off.
 - **Not checked:** nobody has listened to it on loudspeakers yet. No measured table of levels by distance was found, the real values are calculated from the level of the game at 75 m.
+
+## 40. All planes nearby are heard, not only the one the camera looks at (user's report, 2027-01-01)
+
+**The user's finding:** with the free camera beside another plane nothing is heard of it until it is chosen.
+
+**Why:** there was only one `Source`, that of the plane the camera follows. Only the guns and crashes of others were heard.
+
+**Now** (`Sound::others`): every picture the game passes on all other planes, the own one too while the camera follows another. The four loudest within 8 km are computed (`MOST`, two in the browser), each as a `Sound` of its own without a loudspeaker, with its own direction, delay, pitch and lift. They are added up before full scale and before the compressor of the balanced volume.
+
+- **Which ones:** `guess` estimates the level from distance, power and speed. Below 25 dBA (without lift) nothing is computed. One that is heard stays until another is 4 dB louder. From 5.6 to 8 km they fade out, because the delay line ends at 9 km.
+- **Getting ready** (`warm`) is spread over some 20 pictures, .12 s of sound each, so none has to wait.
+- **Choosing a plane** that is heard already swaps `Source` and `Heard` of both: its sound goes on, nothing is computed anew. Otherwise `change` as before, and the plane before goes on being heard. What belongs to the ear (rain, wrecks, loudness, compressor) moved from `Source` to `Synth`.
+- **In the cockpit** others come through the wall (`wall` of the own plane, above 700 Hz nothing, no lift). When the camera rides on a plane, its own speed counts for the pitch too (`SoundIn::carry`).
+- **Cost** (M4 Max): .8 % of one core for one plane, 3 % for five. 21 MB for each other plane, only once it is needed.
+- **Test**: `--sound <x>others` fails when a plane is not as loud as if the camera looked at it, when the loudness jumps on choosing, when the cockpit wall does not count, when a fly-past sounds wrong or too many are computed. `--fly ... ai=3 skip=60 hear=1` does it in the game with the free camera. The scene of the original and all others (`--sound`) are the same as before, bit by bit.
+- **Not checked:** nobody has listened to it yet, and how much time it takes in the browser is not measured.
