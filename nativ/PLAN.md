@@ -880,7 +880,7 @@ The user noticed that warnings in the cockpit became quieter when the engines go
 | Step | Where |
 |---|---|
 | 1. Regions: share of the sky, base, top, kind (1 a sheet, 0 heaps, -1 a thunderstorm), smoothed over 8 to 30 km | `WxMap::regions`; without real weather the kind of weather in the menu, the same everywhere |
-| 2. Order (512 x 512 points, 250 m): wide clearings, rows along the wind, groups; fewer heaps over water, more over hills (only the invented world); how far inside a sheet a place is | `FS_CFLD` in `tools/patches_clouds.js` |
+| 2. Order (512 x 512 points, 250 m): wide clearings, rows along the wind, groups; fewer heaps over water, more over hills; how far inside a sheet a place is | `FS_CFLD` in `tools/patches_clouds.js` |
 | 3. Shapes (2048 x 2048 points, 62.5 m; upper clouds 1024 x 1024): each heap is made of domes of four sizes, sheets have waves and thin out towards their edge | `FS_CSHP` |
 | 4. Into the texture of the sky, with how much a point stands out above its surroundings (dark creases) | `FS_CFIN` |
 | 5. The cloud shader looks the shape up. The noise only moves it to and fro, differently at each height, and eats at the edge | `densN` |
@@ -914,7 +914,7 @@ Model: the photo of a cumulonimbus over Africa from the space station (NASA Eart
 - **Menu:** lightning comes out of a tower, turbulence and heavy rain are where the storm is (`skyAt`, `rainAt`, `lightning`). Flight into one: up to 11 m/s rising, 6 m/s of turbulence.
 - **Speed** (M4 Max, 1600 x 1000, high, before -> now): menu from the ground 7.6 -> 8.2 ms, from 9 km 5.9 -> 5.7, invented summer storm 6.4 -> 7.4, below it in the rain 7.8 -> 10.1.
 
-**Not tested with real data:** there was no thunderstorm in Germany on this day; the pictures of the map come from an invented message `V`. **Simplified:** storms do not split. Close to the ground the foot of a tower can look like a column.
+**Not tested with real data:** there was no thunderstorm in Germany on this day; the pictures of the map come from an invented message `V`. **Simplified:** storms do not split.
 
 ### Clouds live (2027-01-01)
 
@@ -923,3 +923,25 @@ Model: the photo of a cumulonimbus over Africa from the space station (NASA Eart
 - **The same clouds for all players:** until now every game counted the way of the wind from its own start, so nobody saw the clouds of the others. Message `X` of the server (after every `Q`): its time, way of the wind to the east and south, clock of the clouds. Games older than this ignore it, newer ones on an older server go on by themselves. Two games on one server: less than 1 m off; the clock fades in, at the start up to 60 s off for about half a minute.
 - **Sky at the camera** (`envCam`, `skyTick`): overcast, rain and thunderstorm of the menu made the sky grey everywhere, also above the clouds. Now 40 places within 9 km say how much of it is covered above the camera.
 - `--shot ... ct=600`: the clouds ten minutes later.
+
+### From close up, land, low quality (2027-01-01)
+
+- **Surface of a cloud:** a ray came to rest anywhere in the first 100 m of a cloud, so from close up everything was a blur. Now the place where the cloud begins is halved in (three times on high quality, two on medium, one on low), and from there on the steps are short and grow. `hs` and `te_` in the loop of the cloud shader.
+- **Light:** at the surface more sun arrives, everything burned out to white. Less sun (0.7), light that was scattered many times gets less deep into the cloud, less light of the sky (0.74), darker creases in sheets.
+- A third displacement of the shape with eddies of 7 to 25 m: the 62 m between two points of the map showed as flat walls on heaps some hundred metres away. The dark creases are looked up at the displaced place too, otherwise they are stripes down the sides.
+- **No heaps within a narrow strip at the edge of a thick sheet:** its base is kilometres higher, and between two points of the map that made a wall. The fine noise decides where the edge of a sheet is, no longer how thick it is.
+- **Water and hills over every map:** the program works out how well heaps grow on the grid of the weather, over the real world from the overview of the whole map (`RealWorld::coarse`). Lake Constance stays clear, heaps stand along its shores.
+- **Low quality** has a map of half the size in each direction (`shapeHalf`, `SHQ`): about 25 MB instead of 100.
+- **Rain** is an even grey and no longer lit like a cloud: below a storm 12.1 -> 8.5 ms.
+- A game that connected again could keep the regions of the weather before; fixed.
+
+**Speed** (M4 Max, 1600 x 1000, version before all of this -> now):
+
+| View | low | medium | high |
+|---|---|---|---|
+| fair weather from 600 m | 5.0 -> 5.7 | 8.4 -> 8.6 | 8.2 -> 8.7 |
+| below a thick front | 3.2 -> 4.4 | 5.2 -> 7.7 | 7.8 -> 9.9 |
+| storm of the menu, ground | 5.0 -> 5.6 | 7.6 -> 7.9 | 8.2 -> 9.2 |
+| storm of the menu, 9 km | 3.7 -> 4.2 | 5.0 -> 6.2 | 6.1 -> 7.5 |
+| storm of the weather map | 3.4 -> 4.6 | 5.0 -> 7.1 | 6.4 -> 8.2 |
+| in the rain below it | 4.5 -> 4.9 | 6.7 -> 7.3 | 7.1 -> 8.5 |

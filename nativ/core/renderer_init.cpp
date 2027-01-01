@@ -4,12 +4,12 @@
 #include <cstring>
 const Quality QUAL[3] = {{"niedrig", 640, 2048, 192, 1, 1, 2400, 700, 20, 256, 30, 3, .7, 1, 2, 1024}, {"mittel", 1408, 4096, 384, 1, 4, 6000, 1500, 30, 512, 42, 2, .85, 1.5, 4, 2048}, {"hoch", 1792, 4096, 512, 1, 4, 9000, 2100, 32, 512, 60, 2, 1, 2, 4, 2048}};
 void Renderer::init(int quality, void (*tick)(const char *, double), bool detail) {
-  full = detail; qi = quality; q = QUAL[quality]; tick("Shader werden übersetzt …", .05); progsStart();
+  full = detail; qi = quality; shapeHalf = quality ? 0 : 1; q = QUAL[quality]; tick("Shader werden übersetzt …", .05); progsStart();
 #ifndef __EMSCRIPTEN__ // always on in WebGL 2
   glEnable(GL_PROGRAM_POINT_SIZE); glEnable(GL_TEXTURE_CUBE_MAP_SEAMLESS);
 #endif
   map.run(q.N, false, tick);
-  { Tex t = mkTex(1024, 1024, GL_R8); tTS = t.id; fTS = mkFbo({tTS}); t = mkTex(3072, 2048, GL_RGBA16F); /* below the sky, above the weather map and its bounds, see tools/patches_weather.js; the rest is for the shapes of the clouds, see tools/patches_clouds.js */ tSky = t.id; fSky = mkFbo({tSky}); }
+  { Tex t = mkTex(1024, 1024, GL_R8); tTS = t.id; fTS = mkFbo({tTS}); t = mkTex(3072 >> shapeHalf, 2048 >> shapeHalf, GL_RGBA16F); /* below the sky, above the weather map and its bounds, see tools/patches_weather.js; the rest is for the shapes of the clouds, see tools/patches_clouds.js */ tSky = t.id; fSky = mkFbo({tSky}); }
   tick("Städte und Flugplätze …", .65); world = new World(std::move(map.H), q.N, std::move(map.matPx), map.MN); world->nz = map.nz.data(); initGeo(); initCars(); tick("Bäume wachsen …", .72); bakeFlora(q.fl); tick("Flugzeug …", .78); initAircraft(); tick("Instrumente …", .86); initPanelTex(); initShadow(); initEnv(); initTrails(); initWake(); resize();
   for (int i = 0; i < P_terrR; i++) { progsPoll(i); if (i % 4 == 0) tick("Shader werden fertiggestellt …", .88 + i / double(P_terrR) * .1); }
   for (int k : {P_terr, P_tree, P_treeD}) { const Program &u = useProg(k); glUniform4fv(u["uRb[0]"], 4, rbU); glUniform2fv(u["uRs[0]"], NROAD, rsU); } { Tex t = mkTex(96, 96 * NTOWN, GL_RGBA8, {.filt = GL_NEAREST, .data = world->city.data()}); bindTex(23, t.id); }
