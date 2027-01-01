@@ -177,7 +177,7 @@ void Renderer::render(const Scene &S, double dt) {
   const int q0 = qi, qCab = full ? qi : 0; // the cockpit as with the lowest quality: a coarser grid of light, no contact shadows and so no extra pass for the depth
   if (cabOn) { if (!full) surfaceFar(true); qi = qCab; cabinShadow(ps, model, aRel, Ra); qi = q0; if (!full) surfaceFar(false); glPolygonOffset(1.5f, 2); }
   if (!inside && !wk && !ac.hidden) { deckShadow(ac, ps, model, aRel, Ra, deckPx(model, 0, std::tan(S.fov / 2), h)); glPolygonOffset(1.5f, 2); } else deckSh = 0, deckNear = false;
-  for (int z = 0; z < nt; z++) { const int k = todo[z]; Cas &K = cas[k]; glBindFramebuffer(GL_FRAMEBUFFER, K.f); glViewport(0, 0, q.sh, q.sh); glClear(GL_DEPTH_BUFFER_BIT); for (int j = 0; j < 4; j++) casV[j] = float(cv3[k][j]); treeSel(K.p, K.ext * 1.42, k + 1, &cam); drawTrees(1, casV); drawBld(1, K.p, K.ext * 1.4, casV); if (k < 2) { drawCars(1, casV); props(2, cam); drawOthers(S, 2, cam); } } glDisable(GL_POLYGON_OFFSET_FILL);
+  for (int z = 0; z < nt; z++) { const int k = todo[z]; Cas &K = cas[k]; glBindFramebuffer(GL_FRAMEBUFFER, K.f); glViewport(0, 0, q.sh, q.sh); glClear(GL_DEPTH_BUFFER_BIT); for (int j = 0; j < 4; j++) casV[j] = float(cv3[k][j]); treeSel(K.p, K.ext * 1.42, k + 1, &cam); drawTrees(1, casV); drawBld(1, K.p, K.ext * 1.4, casV); if (W.real) drawStructures(1, K.p, K.ext * 1.4, casV); if (k < 2) { drawCars(1, casV); props(2, cam); drawOthers(S, 2, cam); } } glDisable(GL_POLYGON_OFFSET_FILL);
   mark("1 shadows");
   // reflections on the Airbus
   shB = jsMax(.0012, agA / jsMax(lt.dir.y, .1) * .0094 / 2 / (2 * shE)); envOn = 0; const auto lamps = ownLights(S, Ra, inside); double refl = 0; if (!inside && !ac.hidden && (ac.jet() || lk.u[75 * 4] > .5f)) { drawEnv(S); if (env3.age == 0) refl = wk ? 1 : 2; } if (env3.age < 1e8) env3.age++;
@@ -186,7 +186,7 @@ void Renderer::render(const Scene &S, double dt) {
   // world
   glBindFramebuffer(GL_FRAMEBUFFER, fMS); glViewport(0, 0, w, h); glClearColor(0, 0, 0, 1); glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT); panelLight = lerp(.22, .55, lt.night) / jsMax(exp, .05); const double sunV = S.sunVis, curv = S.camDist > 400 ? 1 : 0; envOn = refl; if (wk) drawWreck(*wk, 0, cam, ty->p->look.base, sunV); for (Wreck *o : S.wrecks) if (V::len(o->focus - cam) < 12000) { TypeGfx *const t0 = ty; ty = &type(*o->sp); bindTex(12, ty->reg); drawWreck(*o, 0, cam, ty->p->look.base, 1); ty = t0; bindTex(12, ty->reg); } const HiBox hb = noHi ? HiBox{} : hiBox(S, ac, bent(aRel, {}), VP); farO.clear(); if (!noHi) pickFar(S, VP); if (!inside && !ac.hidden && !hb.on) drawAc(ps, model, 0, 0, colourOf(ac), lit, curv, sunV); envOn = 0;
   mark("3 aircraft");
-  props(0, cam); bindTex(12, ty->reg); drawOthers(S, 0, cam); drawBld(0, cam, 16000 * jsMin(S.zoomK, 3)); mark("4 buildings"); drawCars(0, nullptr); drawTerr(cam, S.zoomK);
+  props(0, cam); bindTex(12, ty->reg); drawOthers(S, 0, cam); if (W.real) drawStructures(0, cam, 9000 * jsMin(S.zoomK, 2)); drawBld(0, cam, 16000 * jsMin(S.zoomK, 3)); mark("4 buildings"); drawCars(0, nullptr); drawTerr(cam, S.zoomK);
   mark("5 terrain"); drawGrass(S); mark("5b grass");
   { const double a = q.trees, b = q.treeN, k = jsMin(S.zoomK, 5); q.trees = a * k; q.treeN = b * jsMin(k, 4); treeSel(cam, q.trees); drawTrees(0); q.trees = a; q.treeN = b; }
   mark("6 trees");

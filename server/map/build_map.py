@@ -8,7 +8,7 @@
 # The result is <name>.karte; start the server with: node server.js --map <name>.karte
 import argparse, gzip, hashlib, json, math, multiprocessing as mp, os, struct, sys, time, zlib
 import numpy as np, pyarrow as pa, pyarrow.compute as pc, shapely
-import airports, geo, ground, raster, sources as S, vector
+import airports, geo, ground, raster, sources as S, structures, vector
 from raster import CELL, FCELL, FTILE, NT, OCELL, Q, TILE
 
 REGIONS = {'muenchen': ('München und Alpen', (10.85, 47.42, 12.55, 48.52)), 'deutschland': ('Deutschland', (5.85, 47.25, 15.05, 55.10))}
@@ -53,13 +53,15 @@ def level(cache, g):  # height of a lake: the middle one of the heights inside, 
 
 def box_deg(x0, z0, x1, z1, m=0): lo, la = geo.inv(np.array([x0 - m, x1 + m, x0 - m, x1 + m, (x0 + x1) / 2, (x0 + x1) / 2]), np.array([z0 - m, z0 - m, z1 + m, z1 + m, z0 - m, z1 + m])); return float(lo.min()), float(la.min()), float(lo.max()), float(la.max())
 def block(job):
-    cache, rel, bx, bz, nb, want, strips, pavement = job; bb = box_deg(bx * TILE, bz * TILE, (bx + nb) * TILE, (bz + nb) * TILE, 3400); ov = S.Overture(cache, rel, lambda *a: 0)
-    water, lakes, roads = shapes(ov, bb); h, sh, info = raster.near(cache, bx, bz, nb, water, [(g, level(cache, g)) for g in lakes], roads, strips); o = []
+    cache, rel, bx, bz, nb, want, strips, pavement, gates = job; bb = box_deg(bx * TILE, bz * TILE, (bx + nb) * TILE, (bz + nb) * TILE, 3400); ov = S.Overture(cache, rel, lambda *a: 0)
+    water, lakes, roads = shapes(ov, bb); h, sh, info, (wide_, ox, oz) = raster.near(cache, bx, bz, nb, water, [(g, level(cache, g)) for g in lakes], roads, strips); o = []
     for j in range(nb):
         for i in range(nb):
             if (bx + i, bz + j) not in want: continue
             s = np.s_[j * NT:(j + 1) * NT, i * NT:(i + 1) * NT]; o.append((f'n_{bx + i}_{bz + j}', tile(h[s], [a[s] for a in sh])))
-    o += [(f'v_{x}_{z}', d) for (x, z), d in vector.tiles(ov, bb, [(2 * (bx + i) + u, 2 * (bz + j) + v) for j in range(nb) for i in range(nb) if (bx + i, bz + j) in want for v in (0, 1) for u in (0, 1)], pavement).items()]
+    from scipy import ndimage as nd
+    height = lambda x, z: nd.map_coordinates(wide_, [(np.asarray(z) - oz) / CELL, (np.asarray(x) - ox) / CELL], order=1, mode='nearest'); M = 1200; built = structures.build(ov, box_deg(bx * TILE - M, bz * TILE - M, (bx + nb) * TILE + M, (bz + nb) * TILE + M), height)
+    for (x, z), (d, e) in vector.tiles(ov, bb, [(2 * (bx + i) + u, 2 * (bz + j) + v) for j in range(nb) for i in range(nb) if (bx + i, bz + j) in want for v in (0, 1) for u in (0, 1)], pavement, built, strips, gates).items(): o += [(f'v_{x}_{z}', d)] + ([(f'x_{x}_{z}', e)] if e else [])
     return o, info, (bx, bz, h[::16, ::16].astype('f4'), [a[::16, ::16] for a in sh])
 
 def main():
@@ -74,9 +76,9 @@ def main():
     for t in ('infra', 'water', 'segment', 'building'): ov.fetch(t, wide)
     deg = [box_deg(i * TILE, j * TILE, (i + 1) * TILE, (j + 1) * TILE, 3600) for i, j in want]; one = lambda s: sorted({(la, lo) for b in deg for la in range(int(math.floor(b[1] / s)) * s, int(math.floor(b[3])) + 1, s) for lo in range(int(math.floor(b[0] / s)) * s, int(math.floor(b[2])) + 1, s)})
     S.fetch_all(a.cache, 'dem', one(1), log); S.fetch_all(a.cache, 'wc', one(3), log); log('everything is here')
-    ap, areas, items = airports.build(a.cache, ov, wide, log); taxi = vector.taxiways(items, ap); ap = [q for q in ap if (math.floor(q['x'] / TILE), math.floor(q['z'] / TILE)) in want]; strips = [(g if g.area < 4e7 else None) for g in areas]; strips = [g for g in strips if g] + [shapely.LineString(r['p']).buffer(r['w'] / 2 + 60) for q in ap for r in q['runways']]
-    land = ground.build(ap, items, ov, log); os.makedirs(a.out, exist_ok=True); pk = Pack(os.path.join(a.out, key + '.karte')); jobs = [(a.cache, ov.rel, i, j, nb, want, [g for g in strips if g.intersects(shapely.box(i * TILE - 4000, j * TILE - 4000, (i + nb) * TILE + 4000, (j + nb) * TILE + 4000))], [q for q in taxi if q[0].intersects(shapely.box(i * TILE - 100, j * TILE - 100, (i + nb) * TILE + 100, (j + nb) * TILE + 100))]) for j in range(z0 - z0 % nb, z1 + 1, nb) for i in range(x0 - x0 % nb, x1 + 1, nb) if any((i + u, j + v) in want for u in range(nb) for v in range(nb))]
-    jobs = [(q[0], q[1], q[2], q[3], q[4], {w for w in want if 0 <= w[0] - q[2] < nb and 0 <= w[1] - q[3] < nb}, q[6], q[7]) for q in jobs]; small = []; n = 0
+    ap, areas, items = airports.build(a.cache, ov, wide, log); taxi = vector.taxiways(items, ap); gates = [g for g in (flat(shapely.from_wkb(r['geometry'])) for r in items if r['class'] == 'airport_gate') if g.geom_type == 'Point']; ap = [q for q in ap if (math.floor(q['x'] / TILE), math.floor(q['z'] / TILE)) in want]; strips = [(g if g.area < 4e7 else None) for g in areas]; strips = [g for g in strips if g] + [shapely.LineString(r['p']).buffer(r['w'] / 2 + 60) for q in ap for r in q['runways']]
+    land = ground.build(ap, items, ov, log); os.makedirs(a.out, exist_ok=True); pk = Pack(os.path.join(a.out, key + '.karte')); jobs = [(a.cache, ov.rel, i, j, nb, want, [g for g in strips if g.intersects(shapely.box(i * TILE - 4000, j * TILE - 4000, (i + nb) * TILE + 4000, (j + nb) * TILE + 4000))], [q for q in taxi if q[0].intersects(shapely.box(i * TILE - 100, j * TILE - 100, (i + nb) * TILE + 100, (j + nb) * TILE + 100))], [q for q in gates if i * TILE - 300 < q.x < (i + nb) * TILE + 300 and j * TILE - 300 < q.y < (j + nb) * TILE + 300]) for j in range(z0 - z0 % nb, z1 + 1, nb) for i in range(x0 - x0 % nb, x1 + 1, nb) if any((i + u, j + v) in want for u in range(nb) for v in range(nb))]
+    jobs = [(q[0], q[1], q[2], q[3], q[4], {w for w in want if 0 <= w[0] - q[2] < nb and 0 <= w[1] - q[3] < nb}, q[6], q[7], q[8]) for q in jobs]; small = []; n = 0
     with mp.get_context('spawn').Pool(a.jobs, maxtasksperchild=8) as pool:
         for out, info, s in pool.imap_unordered(block, jobs):
             for k, d in out: pk.add(k, d)

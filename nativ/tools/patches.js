@@ -342,6 +342,7 @@ require('./patches_deck.js')(R, module.exports.programs); // after the cabin: it
 require('./patches_surface.js')(R);
 require('./patches_flex.js')(R); // after the finish: it needs the way to the corners as those patches leave it
 require('./patches_real.js')(R);
+require('./patches_buildings.js')(R);
 require('./patches_grass.js')(R); // after the real world: it takes its ground
 // Share of the sky in a pixel: the sky writes a large number into the alpha value, all others at most 1 (the fan 8 or 64, taken out by FS_RSV), so their mean over the samples of the pixel is that share. Works in WebGL too, where the single samples cannot be read
 R['shaders.js'].push(['const FS_SKY = L =>', "const GL_SKA = '#define SKY 1024.\\n';\nconst FS_SKY = L =>"], ['const FS_COMP = GL_HEAD +', 'const FS_COMP = GL_HEAD + GL_SKA +'], [t => { const f = t.indexOf('const FS_SKY = L =>'), k = 'o=vec4(min(c,vec3(400.)),1.); }`;', a = t.indexOf(k, f); if (f < 0 || a < 0) throw new Error('end of the sky not found'); return t.slice(0, a) + 'o=vec4(min(c,vec3(400.)),1024.); }`;' + t.slice(a + k.length); }, ''],
@@ -358,4 +359,4 @@ const FS_CLOUD = L =>`],
 require('./patches_guns.js')(R, module.exports.programs);
 require('./patches_weather.js')(R); // after everything that asks for the clouds
 require('./patches_clouds.js')(R, module.exports.programs); // after the weather: it changes its formulas
-module.exports.programs.push(['terrR', 'VS_TERR_R', 'FS_TERR_R'], ['surfR', 'VS_FULL', 'FS_SURF_R'], ['treeR', 'VS_TREE_R', 'FS_TREE'], ['treeDR', 'VS_TREE_R', 'FS_TREED'], ['skyR', 'VS_FULL', 'FS_SKY_R'], ['clip', 'VS_CLIP', 'FS_CLIP'], ['clos', 'VS_FULL', 'FS_CLOS'], ['grassR', 'VS_GRASS(1)', 'FS_GRASS'], ['gbakeR', 'VS_GBAKE', 'FS_GBAKE_R'], ['grass', 'VS_GRASS(0)', 'FS_GRASS'], ['gbake', 'VS_GBAKE', 'FS_GBAKE(L)']); // from terrR on they have to stay the last ones: they are only compiled when they are needed, those with R over a map of the real world
+module.exports.programs.push(['terrR', 'VS_TERR_R', 'FS_TERR_R'], ['surfR', 'VS_FULL', 'FS_SURF_R'], ['treeR', 'VS_TREE_R', 'FS_TREE'], ['treeDR', 'VS_TREE_R', 'FS_TREED'], ['skyR', 'VS_FULL', 'FS_SKY_R'], ['clip', 'VS_CLIP', 'FS_CLIP'], ['clos', 'VS_FULL', 'FS_CLOS'], ['grassR', 'VS_GRASS(1)', 'FS_GRASS'], ['gbakeR', 'VS_GBAKE', 'FS_GBAKE_R'], ['str', 'VS_STR', 'FS_STR'], ['strD', 'VS_STR', 'FS_NONE'], ['grass', 'VS_GRASS(0)', 'FS_GRASS'], ['gbake', 'VS_GBAKE', 'FS_GBAKE(L)']); // from terrR on they have to stay the last ones: they are only compiled when they are needed, those with R over a map of the real world

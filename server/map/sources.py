@@ -47,7 +47,7 @@ class Remote(io.RawIOBase):
 
 THEMES = {  # name -> folder, columns
     'building': ('theme=buildings/type=building/', ['height', 'num_floors', 'is_underground', 'subtype', 'class', 'roof_shape', 'geometry', 'bbox']),
-    'segment': ('theme=transportation/type=segment/', ['subtype', 'class', 'road_flags', 'rail_flags', 'width_rules', 'level_rules', 'geometry', 'bbox']),
+    'segment': ('theme=transportation/type=segment/', ['subtype', 'class', 'road_flags', 'rail_flags', 'width_rules', 'level_rules', 'access_restrictions', 'geometry', 'bbox']),
     'infra': ('theme=base/type=infrastructure/', ['subtype', 'class', 'names', 'source_tags', 'surface', 'height', 'geometry', 'bbox']),
     'water': ('theme=base/type=water/', ['subtype', 'class', 'is_intermittent', 'geometry', 'bbox']),
 }
@@ -73,7 +73,7 @@ class Overture:
         with cf.ThreadPoolExecutor(24) as ex: r = [q for l in ex.map(one, files) for q in l]
         store(f, json.dumps(r).encode()); return r
     def parts(s, theme, bb): return [q for q in s.index(theme) if q[3] <= bb[2] and q[5] >= bb[0] and q[4] <= bb[3] and q[6] >= bb[1]]
-    def _file(s, theme, q): return os.path.join(s.dir, theme, f'{os.path.basename(q[0])[:10]}-{q[2]:03d}.parquet')
+    def _file(s, theme, q): return os.path.join(s.dir, {'segment': 'segment2'}.get(theme, theme), f'{os.path.basename(q[0])[:10]}-{q[2]:03d}.parquet')
     def fetch(s, theme, bb):  # downloads what is missing
         todo = [q for q in s.parts(theme, bb) if not os.path.exists(s._file(theme, q))]; done = 0; t0 = time.time()
         def one(q):
