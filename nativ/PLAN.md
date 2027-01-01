@@ -1051,3 +1051,39 @@ Test: `--fly` with `pushlog=1` and `ice=1.1` prints speed and way for every cont
 - **Cost** (M4 Max): .8 % of one core for one plane, 3 % for five. 21 MB for each other plane, only once it is needed.
 - **Test**: `--sound <x>others` fails when a plane is not as loud as if the camera looked at it, when the loudness jumps on choosing, when the cockpit wall does not count, when a fly-past sounds wrong or too many are computed. `--fly ... ai=3 skip=60 hear=1` does it in the game with the free camera. The scene of the original and all others (`--sound`) are the same as before, bit by bit.
 - **Not checked:** nobody has listened to it yet, and how much time it takes in the browser is not measured.
+
+## 41. A more realistic ground (user's wish, 2027-01-01)
+
+**The user's wish:** taxiways with proper lines, real grass that does not eat the time of a picture, buildings that are not all homes, roads that look like roads, bridges and tunnels. In three rounds with pictures; after the second: closed ends of bridges, real approach lights, grass that does not stop after 130 m, taller and uneven meadows.
+
+**Roads, taxiways, aprons** (`core/linenet.*`, `net` in `tools/patches_real.js`). They were painted into pictures with half a metre per point, so every line was wider than in reality and its place a number of 8 bits. Now the ground shader gets the shapes themselves:
+- Per tile of 5.12 km one layer of an integer texture: 512 x 512 cells of 10 m, the pieces that touch each cell, and the pieces with class, width and distance from the start. The pixel measures its distance to all pieces of its cell. The four tiles around the camera lie in four layers by odd and even numbers.
+- Ways that go on straight at a crossing are joined, corners become arcs. Made in four steps of 1 to 5 ms, one per picture; after a jump all at once.
+- The pictures of before stay for far away, for streams and to keep trees off.
+- Aprons of the map are only the places to park. What lies between an apron, a taxiway and a hall is closed on the graphics card (`FS_CLOS`: grown by 26 m and shrunk again), only when that picture is painted.
+
+**Grass and crops** (`core/grass.cpp`, `tools/patches_grass.js`). Blades come from the vertex shader, without any stored mesh. The ground shader itself paints a small picture of the ground around the camera: colour, and what grows how tall. So blades have the colour of the ground and stop at roads without knowing any.
+- Near belt to 130 m, cells of 4 m; far belt to 460 m (medium 300 m, low none), cells of 16 m, a blade stands for a tuft and is never thinner than a pixel. Fewer with the distance, none pops in.
+- `meadow`: communities of plants of some metres with height (.33 to .98 m) and colour of their own, tussocks, rare spots laid flat. The same function colours and shapes the ground beyond the blades. Mown beside roads, taxiways and runways.
+
+**Bridges, ramps, tunnels.** `server/map/structures.py` works out heights (see `server/README.md`), `core/structures.cpp` makes decks, railings, piers, slopes, walls and the first 40 m of tunnels. The ground cannot have holes: what lies below it is drawn first, then a lid that writes only depth, then the ground. Decks can be hit (`deckAt`), below them is room to fly. Built in parts of 1 ms: at once it took up to 150 ms over Munich.
+
+**Buildings** (`tools/patches_buildings.js`). The kind comes from the map (`TYPES` in `server/map/vector.py`), near gates and aprons terminals and hangars are recognised. On older maps the game guesses (`guessType`).
+
+**Runway lights** (`core/fixtures.cpp`): stems, masts with cross bars, boxes of the PAPI. Approach, threshold and end lights shine in one direction.
+
+**Found on the way:** trees grew through large roofs, because the height of a building was taken for its depth when the places without trees were painted.
+
+**Cost** (M4 Max, 1920 x 1080, ms per picture, two runs each, map of Munich):
+
+| | taxiway | meadow | terminal | bridge | city from 300 m |
+|---|---|---|---|---|---|
+| high, before | 7.8, 7.7 | 6.1, 6.4 | 4.3, 4.3 | 6.2, 4.9 | 8.2, 8.4 |
+| high, now | 9.1, 9.9 | 8.2, 8.5 | 5.5, 5.5 | 6.4, 6.7 | 9.4, 9.7 |
+| medium, before | 6.9, 7.0 | 4.6, 4.9 | 3.8, 4.0 | 4.1, 4.2 | 6.9, 7.9 |
+| medium, now | 7.9, 7.8 | 5.4, 6.2 | 5.0, 5.3 | 5.2, 6.4 | 8.8, 9.9 |
+
+**Tests:** `--real ... bench=60` times a view, `prof=1` its parts, `go=4` flies on by 4 m per picture, `slow=20` names what was done before every picture that took longer. New views in `tests/views_real.txt`.
+
+**Weaknesses:** the invented world has the grass, but no masts for its lights and the roads of before. No blades on the slopes of ramps. Tanks are boxes. Between some hangars and their apron a strip of grass is left. Markings fade after some hundred metres. Only the first 40 m of a tunnel exist.
+**Not checked:** slower graphics cards; how fast it is in the browser (all shaders compile there with WebGL 2).

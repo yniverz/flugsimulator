@@ -27,7 +27,7 @@ The game's interface is in German.
 - **Multiplayer:** everybody on a server flies in the same world, with shared weather, time and air traffic; own plane files are passed on automatically, and so are flight plans. The server also hands out the game for the browser: one click on its flight radar and you can join. See [server/README.md](server/README.md)
 - **Watching without a plane:** *Zuschauen* in the menu puts you into the world as an invisible spectator. A list shows the other players and the planes of the computer, with a filter for one or the other; choose somebody there or on the map of the menu before you start, and change at any time in flight with the list, Tab or a click
 - **Real weather and time**, on servers that switch it on: clouds, rain, thunderstorms and wind of this moment where they really are; also only one of the two, for example real weather at a time you choose. See [server/README.md](server/README.md#real-weather)
-- **The real world**, on servers that have a map: terrain, forests, roads, buildings and airfields of Germany at their true places, streamed while flying. See [server/README.md](server/README.md#the-real-world)
+- **The real world**, on servers that have a map: terrain, forests, roads with their markings, bridges and tunnels, 21 kinds of buildings and airfields of Germany at their true places, streamed while flying. Around the camera grow grass, flowers and crops. See [server/README.md](server/README.md#the-real-world)
 - **World** with towns, moving traffic, bridges, airports, mountains and sea, by day and night and in different weather
 - **Pilots** in the seats, seen from outside
 - **Air:** clouds shake the plane and bend its wings, wakes curl clouds and contrails

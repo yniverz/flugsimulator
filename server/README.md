@@ -111,11 +111,13 @@ node server.js --map muenchen.karte
 
 | Region | |
 |---|---|
-| `muenchen` | Munich to the Alps: 76 MB, about 4 minutes with 4 processor cores, for trying out |
+| `muenchen` | Munich to the Alps: 79 MB, about 4 minutes with 4 processor cores, for trying out |
 | `deutschland` | all of Germany: 1.3 GB, about 65 minutes with 4 processor cores, before that about 20 minutes for 17 GB of downloads |
 | `--box 6.8 50.6 7.6 51.4 --name rheinland` | any part of Germany: west, south, east, north |
 
 - `--cache` is the folder for the downloads (reused next time), `--out` the one for the map, `--jobs` the number of processes. Each process needs up to 2 GB of memory.
+- **Maps built before January 2027** still work, with the new roads, grass and guessed kinds of buildings, but without bridges, tunnels, one-way roads and the true kinds: that is in additional tiles (`x_...`, about 4 % more). Build the map again to get them; a cache of before is used again, only the roads are fetched once more. Older games can use new maps, they do not ask for these tiles.
+- How high a bridge is, no map says. `map/structures.py` works it out: it has to clear what it crosses (6 m for roads, 7.2 m for railways), and the roads to it rise no steeper than 3.5 to 6 %. In reality some are higher or lower.
 - The server reads tiles from the file when they are asked for, so a large map needs little memory: about 170 MB in all with Germany and full traffic.
 - A player loads about 15 to 25 MB at the start and some more along the way, 20 MB for 100 km in an A320. Only the player decides whether the game keeps tiles on the disk; that is off at first.
 - **Tiles and the radar page can be loaded without the password.** They hold nothing but public data; positions of players are on the radar page as before.

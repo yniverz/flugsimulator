@@ -7,4 +7,10 @@ high field=EDDM u=0 v=0 alt=9000 hdg=180 pitch=-15 wx=1
 runway start=rwy field=EDDM type=1
 stand start=park field=EDDM type=1
 flight start=cruise field=EDDM type=1 secs=205
+terminal field=EDDM u=-1000 v=500 agl=35 hdg=60 pitch=-8
+approach field=EDDM u=-2456 v=1.6 agl=2.6 hdg=-8 pitch=-7 fov=45
+bridge x=82.706 z=312.10 agl=40 hdg=-60 pitch=-14
+tunnel x=71.935 z=316.44 agl=7 hdg=-167 pitch=-14
+motorway x=105.703 z=285.621 agl=12 hdg=49 pitch=-12
+meadow x=106.16 z=284.50 agl=2 hdg=-90 pitch=-6
 night field=EDDM u=-3500 v=300 agl=250 hdg=10 pitch=-8 hour=22.5
