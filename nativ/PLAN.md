@@ -648,14 +648,19 @@ The user's decision: only servers have it, switched on with an option, and not o
 | `server/wxgrid.js` | the grid, message `V`, declination and time of the highest sun, closest kind of weather for older games |
 | `server/live.js` | gives every player 128 x 128 cells around the place, again after 30 km or with new data; clock; wind for the planes of the computer |
 | `core/wxmap.*` | reads message `V`, fades from one map to the next in 40 s, says what is at a place |
-| `tools/patches_weather.js` | the cloud shaders ask the map for cover, base and top. The map lies in the upper half of the texture of the sky, because many shaders are at the limit of 16 textures |
+| `tools/patches_weather.js` | the cloud shaders ask the map for cover, base and top. The map lies above the picture of the sky in the same texture, because many shaders are at the limit of 16 textures |
 | `Renderer::wxTick`, `skyAt` | `env` becomes the weather at the camera (light, rain, haze); clouds elsewhere come from the map |
 
 - **Without a map nothing changes:** `uWm.z` is 0. Pictures of clear, cloudy, overcast and thunderstorm before and after: not one pixel differs.
 - **Cover** in the presets is a value for the noise, not a share of the sky: 0.5 covers 6 %. `coverOf()` in `wxmap.cpp` turns a real share into that value (counted over 100 x 100 km).
 - **Protocol:** no new version. A game says `wetter1` as the fifth field of `H`; only then it gets `V`. `V` from a game: where it is going to start.
 - **Weather and time separately** (user's wish, 2026-12-31): `--live-weather`, `--live-time`, `--live` is both. The clock is in `server/server.js`. Fields 15 to 18 of `I`, only on such servers: 1 when the time is real, otherwise 0; with 1 also latitude, declination and time of the highest sun, because without a map nothing else tells the game the date. Without field 15 (older server) real weather means real time: `Game::realTime()`.
-- **Empty air** between the lowest base and the highest top is skipped (`wxGap`), but not exactly to the edge of the layer: that drew lines like on a map of heights.
+- **Empty air** between the lowest base and the highest top is skipped (`wxGap`). The steps in between are counted without looking, so a ray comes out where it would be without the skip and keeps its random shift.
+- **Layers and a diagonal grid in the clouds of the real weather** (2027-01-01), on towers whose top rises by kilometres from one cell to the next. Three causes, found with the weather of that night and by changing one thing at a time:
+  The skip took the top at the place of the ray for a plane. Next to a rising top it ended deep inside the cloud, at a depth that depended on the heights and no longer on chance: ribs, and the pattern of `ign()` as a grid. Now `WxMap::picture` also stores the lowest base and the highest top of all cells up to two away, and no skip is longer than one cell.
+  Graphics cards know only 256 places between two cells when they filter, that is 8 m, and 10 to 20 m in the height of a steep top: terraces. `layer()` interpolates by itself now (`wxFine`). Software OpenGL filters exactly and never shows this, it was imitated in the shader.
+  The first step of every ray was shifted, but the next one still had the length from before the shift. Close to the camera steps grow by 1.17 each, so a strip at every step was looked at by no ray: faint lines at fixed distances, also without real weather when the camera is between base and top. Now the shift is spread like the steps grow.
+  Cost of the cloud pass in software: the same without a map, with one the same or up to 23 % less. Not measured on a graphics card.
 - The satellite picture of cloud tops (`satellite/clouds/CTH`) was tried and left out: hardly any tops below 3 km on a day full of low clouds, and 20 minutes old. The model uses satellite and radar itself.
 - Visibility from humidity: medians of 213 stations of one single hour (31 December 2026, 12 UTC). Worth checking again in summer.
 - *Open:* rain curtains seen from far away, snowflakes, real air pressure (QNH) and temperature, moon.
