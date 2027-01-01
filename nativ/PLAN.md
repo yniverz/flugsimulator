@@ -737,3 +737,11 @@ Estimates: explosive and drag of the 27 mm shell, propellant, spread, tracers (w
 Not modelled: jams, wear, heat of the barrels, engines that fail after hits, damage to single parts, cars and houses that break, marks on the ground.
 
 Tests: `make guns && build/guns` (rate, recoil, ballistics, sight, hits; 1 s), `node tests/duel.js <program>` (server and six players: shot down, not shot down, plane of the computer; a minute), `--sound <x>guns.raw` (loudness and rhythm), `--fly` with `fire=1` (`fire=-1`: only ready), `dive=<degrees>`, `prey=<m>` with `ai=3` (behind a plane of the computer, firing). `tracers=` 0 as in the plane file, 1 every shot, 2 none, also with `--net`.
+
+## 31. Back to the start by itself after a crash (user's wish, 2027-01-01)
+
+Setting `Opt::respawn`, off by default: *Hilfen*, *Nach einem Absturz sofort neu starten*. `Game::crashTick` begins the flight again 0.35 s after the crash, whatever brought the plane down, with the camera, zoom and map from before. The reason stands in the message, because the page about the crash never appears. A menu that is open online stays open.
+
+Why not in the same moment: the server keeps only the newest state of each player and passes it on every 50 ms. A new flight right behind the crash would overwrite it, and the others would see neither wreck nor message.
+
+Test: `node tests/respawn.js <program>` (server, four players; about a minute). `--net` knows `respawn=1`.

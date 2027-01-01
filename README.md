@@ -31,7 +31,7 @@ The game's interface is in German.
 - **Pilots** in the seats, seen from outside
 - **Air:** clouds shake the plane and bend its wings, wakes curl clouds and contrails
 - **Guns** in the Eurofighter (Mauser BK 27) and the Me 262 (four MK 108): every shell flies its own path with drag and drop, with recoil, muzzle flash, powder smoke, tracers, spent cases, dust and water where it hits, sound with delay and echo, a computing gunsight and a reflector sight. How many shells are tracers is a setting (*Optionen → Leuchtspur der Bordkanone*): the usual mix, every shot, for example at night, or none. Planes of the computer can be shot down, and other players if both have agreed to it (*Luftkampf mit anderen Spielern* in the menu under *Online*)
-- **Crashes** with break-up, fire and debris, contrails, exhaust shimmer, Doppler sound
+- **Crashes** with break-up, fire and debris, contrails, exhaust shimmer, Doppler sound. *Nach einem Absturz sofort neu starten* in the menu under *Optionen* puts you back at your start by itself, without a key
 - **Cameras:** cockpit, chase, orbit, a spectator with a telephoto lens and a free camera
 
 The original does not have everything: the 747, the Bü 131, the Me 262, the Eurofighter, the Concorde, planes as files, multiplayer, better clouds and edges and more came later.
