@@ -1121,7 +1121,8 @@ After take-off in Munich the plane flew straight over the point behind runway 08
 - `followNext`: the turn begins half of the time for rolling before the arc. `followBank`: keeps to the arc, with the bank it needs and a correction for what is beside it. Off the line as before (45 degrees towards it).
 - First turn after take-off: behind the end of the runway and at least 400 ft above the ground (ICAO Doc 8168: 120 m).
 - `wayOf`: the same steering with a plane that only knows how to roll gives the line for the planner, both maps and all navigation displays. In flight again every second (5 s when no turn is near), .2 ms for 5 points, 3 ms for 80. During a turn it stays where it is, so it shows whether the plane keeps to it.
-- Turns that do not fit (150 degrees right behind the runway, more than 126 degrees) still come out beside the line; the drawn line shows that too.
+- Turns that do not fit (150 degrees right behind the runway, more than 126 degrees) still come out beside the line; the drawn line shows that too. There is no arc to keep to, the plane banks as far as the limit allows, so the line shows the turn from where the plane is.
+- The speed of the line is the planned one at the place of the turn, not that of the next point. That one can be far away: from runway 08L with the destination behind, the next point was 156 NM away on the approach, and the line turned with 1.4 NM instead of 2 (user's report). In the test the A320 flew 2,650 m beside it, now 240 m.
 - A fast plane can circle around a point it is too fast for (Concorde, 747, points close together). The line stops after two circles and goes on with corners, before it went round up to 30,000 points long.
 
 | | before | now |
