@@ -1105,3 +1105,31 @@ Test: `--fly` with `pushlog=1` and `ice=1.1` prints speed and way for every cont
 
 **Weaknesses:** the invented world has the grass, but no masts for its lights and the roads of before. No blades on the slopes of ramps. Tanks are boxes. Between some hangars and their apron a strip of grass is left. Markings fade after some hundred metres. Only the first 40 m of a tunnel exist.
 **Not checked:** slower graphics cards; how fast it is in the browser (all shaders compile there with WebGL 2).
+
+## 43. Turns as a real flight computer flies and draws them (user's report, 2027-01-02)
+
+After take-off in Munich the plane flew straight over the point behind runway 08L and banked hard about 5 s later, although the display showed a turn in front of the point. Wanted: autopilot and route planner as in reality.
+
+**What was wrong**
+
+- At the point behind the runway (`Dep`) no early turn was allowed below 450 m above the ground. An airliner that should begin 1,600 to 3,000 m before the point began at 450 m, a plane that climbed slowly only above the point.
+- The displays drew a curve of their own (radius from the present speed), the planner and the map over the land drew sharp corners. The autopilot knew neither.
+
+**Now** (`flightplan.cpp`, last part; one calculation for all)
+
+- `bendAt`: the arc at a point, from the speed over the ground before and after the turn (wind), 22 degrees of bank for airliners, 17 for the Cessna, 38 for the Eurofighter; up to the limit (25, 20, 45) is left for wind and corrections. Small turns take less bank. Two arcs share a short leg.
+- `followNext`: the turn begins half of the time for rolling before the arc. `followBank`: keeps to the arc, with the bank it needs and a correction for what is beside it. Off the line as before (45 degrees towards it).
+- First turn after take-off: behind the end of the runway and at least 400 ft above the ground (ICAO Doc 8168: 120 m).
+- `wayOf`: the same steering with a plane that only knows how to roll gives the line for the planner, both maps and all navigation displays. In flight again every second (5 s when no turn is near), .2 ms for 5 points, 3 ms for 80. During a turn it stays where it is, so it shows whether the plane keeps to it.
+- Turns that do not fit (150 degrees right behind the runway, more than 126 degrees) still come out beside the line; the drawn line shows that too.
+
+| | before | now |
+|---|---|---|
+| A320, take-off, 46 degrees, calm: beyond the new line | 301 m | 6 m |
+| the same, 20 kt from behind | 1,148 m | 11 m |
+| 747, take-off, 90 degrees, calm | 536 m | 77 m |
+| A320 and 747 on the way, 10 to 90 degrees | limit 320 m | 6 to 20 m |
+
+**Not as in reality:** distances and times still count the corners, not the arcs. The climb after take-off is estimated for the line before the plane flies. Plans of other players on the radar are drawn with corners.
+
+**Tests:** `make turns && build/turns [plane]`, now also take-offs, and how far the plane is from the drawn line.

@@ -24,24 +24,30 @@ double Fms::window(const Aircraft &ac, bool &dn, double ahead) const {
 std::vector<size_t> Fms::lines() const { std::vector<size_t> o; if (r.p.size() < 2) return o; for (size_t i = leg - 1; i < r.p.size(); i++) o.push_back(i); return o; } // the last point passed and all that are still to come
 // ---------------------------------------------------------------- on the way
 void Fms::here(const Aircraft &ac, double m) { // the place of the plane becomes a point of the route: from here on it flies to the next one
-  RoutePt o; o.kind = RoutePt::Start; o.n = "PPOS"; const double h = ac.trk * DEG; o.p = {ac.pos.x + std::sin(h) * m, ac.pos.z - std::cos(h) * m}; o.alt = ac.pos.y / FT; r.p.insert(r.p.begin() + long(std::min(leg, r.p.size())), o); leg = std::min(leg + 1, r.p.size());
+  RoutePt o; o.kind = RoutePt::Start; o.n = "PPOS"; const double h = ac.trk * DEG; o.p = {ac.pos.x + std::sin(h) * m, ac.pos.z - std::cos(h) * m}; o.alt = ac.pos.y / FT; r.p.insert(r.p.begin() + long(std::min(leg, r.p.size())), o); leg = std::min(leg + 1, r.p.size()); fo = {leg, {}}; behind = 0;
 }
 void Fms::lay(const Aircraft &ac) { layRoute(r); wait = 5; if (!flown) return layHeights(r, *pl, cruise, pace, land); layHeights(r, *pl, cruise, pace, land, at(ac), ac.pos.y / FT); }
-void Fms::update(const Aircraft &ac, double dt) {
+void Fms::update(const Aircraft &ac, double dt) { if (r.p.size() < 2 || !pl) return; if (!ac.onGround) { const double H = ac.hdg * DEG, T = ac.trk * DEG, v = std::sqrt(jsMax(ac.tas * ac.tas - ac.vs * ac.vs, 0)), k = clamp(dt / 4, 0, 1); blow.x += (std::sin(T) * ac.gs - std::sin(H) * v - blow.x) * k; blow.y += (-std::cos(T) * ac.gs + std::cos(H) * v - blow.y) * k; } go(ac, dt); if (!ended && r.p.size() > 1) { leg = std::clamp<size_t>(leg, 1, r.p.size() - 1); look(ac, dt); } }
+void Fms::go(const Aircraft &ac, double dt) {
   if (r.p.size() < 2 || !pl) return; const V2 me = posOf(ac);
   if (!flown) { if (ac.onGround || ac.agl < 5) return; flown = true; /* the runway that was really used, when nobody has chosen one or it was another */
     const bool dep = leg < r.p.size() && r.p[leg].kind == RoutePt::Dep; if (!from.empty() && (!dep || std::fabs(wrapPi((r.p[leg].hdg - ac.trk) * DEG)) > 30 * DEG)) { if (dep) r.p.erase(r.p.begin() + long(leg)); here(ac, 0); std::vector<RoutePt> d; addDeparture(d, me, ac.trk, 0, "", *pl); d[0].n = "DEP"; r.p.insert(r.p.begin() + long(leg), d[0]); version++; } keep = ac.pos.y / FT; lay(ac); }
   if (ended) return; if (ac.onGround) { if (leg + 1 >= r.p.size() || far(me, r.p.back().p) < 6000) { ended = true; version++; } return; }
-  if (r.p[leg - 1].n == "PPOS" && std::fabs(wrapPi((courseTo(me, r.p[leg].p) - ac.trk) * DEG)) > 6 * DEG && far(me, r.p[leg].p) > 1500) { r.p[leg - 1].p = me; layRoute(r); wait = jsMin(wait, .3); } /* the line of a direct course begins where the turn ends */
-  const size_t was = leg; if (r.p[leg].kind == RoutePt::Dep) { /* first straight on, no turn close to the ground */ const RoutePt &q = r.p[leg]; const double h = q.hdg * DEG, al = (q.p.x - me.x) * std::sin(h) - (q.p.y - me.y) * std::cos(h); if (al < 0 || (ac.agl > 450 && routeNext(r, leg, me, ac.gs, pl->jp.law > 0 ? 40 : pl->jet ? 25 : 20) > leg)) leg++; if (leg >= r.p.size()) leg = r.p.size() - 1; } else leg = routeNext(r, leg, me, ac.gs, pl->jp.law > 0 ? 40 : pl->jet ? 25 : 20); if (leg != was) version++;
+  if (turnsFirst(r, leg, me, ac.trk * DEG)) wait = jsMin(wait, .3);
+  const size_t was = leg; if (fo.leg != leg) { fo.leg = leg; fo.bend.on = false; } followNext(fo, r, me, ac.trk * DEG, air(ac), bankOf(*pl), ac.agl < 400 * FT); leg = fo.leg; if (leg != was) { version++; behind = fo.bend.on ? leg : 0; }
   const RoutePt &q = r.p[leg], &a = r.p[leg - 1]; dist = far(me, q.p); if (leg + 1 == r.p.size()) { const double l = jsMax(far(a.p, q.p), 1); if (((me.x - q.p.x) * (q.p.x - a.p.x) + (me.y - q.p.y) * (q.p.y - a.p.y)) / l > 0 || dist < jsMin(l * .5, 150)) { ended = true; version++; return; } }
   const double s = at(ac), b = slowAt(); near_ = !nil(b) && s > jsMax(b, r.dist() * .4); { const bool dn = r.prof.size() > 1 && falls(piece(s)); sunk = dn; dev = dn ? ac.pos.y / FT - r.altAt(s) : NIL; if (!dn && (wait -= dt) <= 0) lay(ac); if (dn) now = false; } // on the way down the line stays where it is
 }
 // ---------------------------------------------------------------- course
-bool Fms::steer(const Aircraft &ac, double most, double &bank) { // turns early onto the next line; far away from it at 45 degrees towards it
-  if (!ready() || !flown) return false; const V2 me = posOf(ac), &a = r.p[leg - 1].p, &q = r.p[leg].p; course = courseTo(a, q); const double h = course * DEG, dx = me.x - a.x, dz = me.y - a.y, V = jsMax(ac.gs, 30); cross = dx * std::cos(h) + dz * std::sin(h); const double al = (q.x - me.x) * std::sin(h) - (q.y - me.y) * std::cos(h), len = far(a, q);
-  double want = courseTo(me, q) * DEG; if (al > 0 && len > 50) { const double x = std::fabs(cross), R = V * V / (9.81 * std::tan(most * .85)), lin = x / (V * (ac.jet() ? 20 : 12)), arc = std::acos(clamp(1 - x / R, -1, 1)); double off = jsMin(jsMin(lin, arc), 45 * DEG); if (x > 500) off = jsMax(off, jsMin(std::atan2(x, al), 1.5)); want = h - sgn(cross) * off; } else cross = 0;
-  const double out = ac.jet() && ac.pl->jp.law <= 0 ? 2 : 0; /* s: an airliner rolls slowly and turns on meanwhile, so it has to begin to roll out early */ bank = clamp((wrapPi(want - ac.trk * DEG) - 9.81 * std::tan(ac.roll * DEG) / V * out) * 1.7 * V / 72, -most, most); return true;
+bool Fms::steer(const Aircraft &ac, double most, double &bank) { // the turns are in flightplan.cpp, shared with the line on the displays
+  if (!ready() || !flown) return false; if (fo.leg != leg) { fo.leg = leg; fo.bend.on = false; } bank = followBank(fo, r, posOf(ac), ac.trk * DEG, ac.gs, ac.roll * DEG, bankOf(*pl), most, ac.jet()); cross = fo.cross; course = fo.course; return true;
+}
+Drift Fms::air(const Aircraft &ac) const { return {jsMax(std::sqrt(jsMax(ac.tas * ac.tas - ac.vs * ac.vs, 0)), 20), blow}; }
+void Fms::look(const Aircraft &ac, double dt) { // the line of the displays: what will be flown. It stays where it is during a turn, so that it shows whether the plane keeps to it
+  const V2 me = posOf(ac); const double trk = ac.trk * DEG; const RoutePt &q = r.p[leg]; const double h = q.hdg * DEG, off = std::fabs((me.x - q.p.x) * std::cos(h) + (me.y - q.p.y) * std::sin(h)); if (leg != wayLeg && flown && wayV == version - 1 && !way.empty()) turnT = 300; /* a turn has begun */ const bool to = r.p[leg - 1].n == "PPOS", calm = off < 150 && std::fabs(wrapPi(trk - h)) < 8 * DEG && !fo.bend.on; if (calm || to) turnT = 0; else turnT -= dt;
+  if (leg != wayLeg && turnT > 0) { wayLeg = leg; wayV = version; } if (wayV == version && (turnT > 0 || (wayT -= dt) > 0)) return; wayV = version; wayLeg = leg; wayT = flown && !to && far(me, q.p) > ac.gs * 240 ? 5 : 1; WayFrom w; w.pos = me; w.f = fo; w.f.leg = leg; w.w = blow; if (!flown) { way = wayOf(r, *pl); return; }
+  w.agl = ac.agl; w.climb = jsMax(ac.vs / jsMax(ac.gs, 20), .02); w.tas = air(ac).tas; w.trk = trk; w.roll = ac.roll * DEG; if (to && !calm) { way = wayOf(r, *pl, w); return; }
+  const V2 &a = r.p[leg - 1].p; const double al = jsMax((q.p.x - me.x) * std::sin(h) - (q.p.y - me.y) * std::cos(h), 0), l = far(a, q.p); w.pos = {q.p.x - std::sin(h) * al, q.p.y + std::cos(h) * al}; w.trk = h; w.roll = 0; w.f.bend.on = false; way = wayOf(r, *pl, w); if (al < l) way.insert(way.begin(), {behind == leg ? fo.bend.b : a, leg}); // on the line, also when the plane is beside it
 }
 // ---------------------------------------------------------------- height
 bool Fms::height(const Aircraft &ac, double window, double &goal, double &vs, const char *&what) {
