@@ -1122,6 +1122,7 @@ After take-off in Munich the plane flew straight over the point behind runway 08
 - First turn after take-off: behind the end of the runway and at least 400 ft above the ground (ICAO Doc 8168: 120 m).
 - `wayOf`: the same steering with a plane that only knows how to roll gives the line for the planner, both maps and all navigation displays. In flight again every second (5 s when no turn is near), .2 ms for 5 points, 3 ms for 80. During a turn it stays where it is, so it shows whether the plane keeps to it.
 - Turns that do not fit (150 degrees right behind the runway, more than 126 degrees) still come out beside the line; the drawn line shows that too.
+- A fast plane can circle around a point it is too fast for (Concorde, 747, points close together). The line stops after two circles and goes on with corners, before it went round up to 30,000 points long.
 
 | | before | now |
 |---|---|---|
